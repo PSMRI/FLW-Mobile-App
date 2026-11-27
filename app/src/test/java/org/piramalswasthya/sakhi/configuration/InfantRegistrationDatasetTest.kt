@@ -11,7 +11,11 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.piramalswasthya.sakhi.base.BaseViewModelTest
@@ -167,5 +171,76 @@ class InfantRegistrationDatasetTest : BaseViewModelTest() {
             }
         }
         assertNotNull(ds.listFlow)
+    }
+
+    private fun ids(ds: InfantRegistrationDataset) = ds.listFlow.value.map { it.id }
+
+    @Test
+    fun `view shows resuscitation and referred when baby did not cry and no resuscitation`() = runTest {
+        val ds = InfantRegistrationDataset(context, Languages.ENGLISH)
+        val saved = savedInfant("No", birthDefectLast = false)
+        every { saved.babyCriedAtBirth } returns false
+        every { saved.resuscitation } returns false
+        every { saved.referred } returns "opt1"
+        ds.setUpPage(null, delivery(280, 1), 1, null, saved)
+        val list = ids(ds)
+        assertTrue(list.contains(6))
+        assertTrue(list.contains(7))
+        assertEquals(list.indexOf(5) + 1, list.indexOf(6))
+        assertEquals(list.indexOf(6) + 1, list.indexOf(7))
+    }
+
+    @Test
+    fun `view shows resuscitation but hides referred when resuscitation was done`() = runTest {
+        val ds = InfantRegistrationDataset(context, Languages.ENGLISH)
+        val saved = savedInfant("No", birthDefectLast = false)
+        every { saved.babyCriedAtBirth } returns false
+        every { saved.resuscitation } returns true
+        every { saved.referred } returns null
+        ds.setUpPage(null, delivery(280, 1), 1, null, saved)
+        val list = ids(ds)
+        assertTrue(list.contains(6))
+        assertFalse(list.contains(7))
+    }
+
+    @Test
+    fun `view hides resuscitation and referred when baby cried`() = runTest {
+        val ds = InfantRegistrationDataset(context, Languages.ENGLISH)
+        ds.setUpPage(null, delivery(280, 1), 1, null, savedInfant("No", birthDefectLast = false))
+        val list = ids(ds)
+        assertFalse(list.contains(6))
+        assertFalse(list.contains(7))
+    }
+
+    @Test
+    fun `view hides resuscitation when it was never answered`() = runTest {
+        val ds = InfantRegistrationDataset(context, Languages.ENGLISH)
+        val saved = savedInfant("No", birthDefectLast = false)
+        every { saved.babyCriedAtBirth } returns false
+        every { saved.resuscitation } returns null
+        ds.setUpPage(null, delivery(280, 1), 1, null, saved)
+        val list = ids(ds)
+        assertFalse(list.contains(6))
+        assertFalse(list.contains(7))
+    }
+
+    @Test
+    fun `register changing cried to yes hides and clears resuscitation and referred`() = runTest {
+        val ds = InfantRegistrationDataset(context, Languages.ENGLISH)
+        ds.setUpPage(null, delivery(280, 1), 1, null, null)
+        assertFalse(ids(ds).contains(6))
+
+        ds.updateList(5, 1)
+        assertTrue(ids(ds).contains(6))
+
+        ds.updateList(6, 1)
+        assertTrue(ids(ds).contains(7))
+        val referred = ds.listFlow.value.first { it.id == 7 }
+        referred.value = "opt0"
+
+        ds.updateList(5, 0)
+        assertFalse(ids(ds).contains(6))
+        assertFalse(ids(ds).contains(7))
+        assertNull(referred.value)
     }
 }
