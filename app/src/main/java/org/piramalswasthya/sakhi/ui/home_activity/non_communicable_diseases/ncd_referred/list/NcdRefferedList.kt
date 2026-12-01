@@ -173,11 +173,17 @@ class NcdRefferedList : Fragment() {
     }
 
     private fun isPresumptiveTbReferral(reason: String?): Boolean {
-        val englishReason = getLocalizedResources(requireContext(), Languages.ENGLISH)
-            .getString(R.string.tb_suspected_form)
         return reason.equals("TB Suspected", ignoreCase = true) ||
-            reason.equals(getString(R.string.tb_suspected_form), ignoreCase = true) ||
-            reason.equals(englishReason, ignoreCase = true)
+            Languages.entries.any { language ->
+                val resources = getLocalizedResources(requireContext(), language)
+                listOf(
+                    R.string.tb_suspected_form,
+                    R.string.suspected_tb_case,
+                    R.string.tb_screening_form
+                ).any { reasonId ->
+                    reason.equals(resources.getString(reasonId), ignoreCase = true)
+                }
+            }
     }
 
 }

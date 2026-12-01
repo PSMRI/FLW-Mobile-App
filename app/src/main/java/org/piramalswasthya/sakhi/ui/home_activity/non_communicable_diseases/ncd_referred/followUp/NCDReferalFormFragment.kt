@@ -350,7 +350,13 @@ class NCDReferalFormFragment : Fragment() {
                 args.referReason.startsWith(GeneralCheckupFormViewModel.REASON_PREFIX)
             (it as HomeActivity).updateActionBar(
                 if (isGeneralCheckup) R.drawable.ic__general_op else R.drawable.ic__ncd_priority,
-                getString(if (isGeneralCheckup) R.string.gc_referral_follow_up_form else R.string.ncd_folloup_form)
+                getString(
+                    when {
+                        isGeneralCheckup -> R.string.gc_referral_follow_up_form
+                        viewModel.isTbForm -> R.string.tb_suspected_form
+                        else -> R.string.ncd_folloup_form
+                    }
+                )
             )
         }
     }

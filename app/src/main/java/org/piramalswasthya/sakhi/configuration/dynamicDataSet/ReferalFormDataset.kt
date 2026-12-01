@@ -58,6 +58,7 @@ class ReferalFormDataset(context: Context, language: Languages,var preferenceDao
         R.string.tb_suspected_leprosy_case,
         R.string.tb_suspected_copd_case,
         R.string.tb_suspected_form,
+        R.string.suspected_tb_case,
         R.string.further_depression,
         R.string.suspected_c_case,
         R.string.tb_screening_form,
