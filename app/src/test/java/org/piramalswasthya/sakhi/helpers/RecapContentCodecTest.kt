@@ -198,7 +198,7 @@ class RecapContentCodecTest {
         assertNull(
             mutatedBundle {
                 it.replace(
-                    "\"id\": \"MEDIUM\",\n      \"minCount\": 3",
+                    Regex("\"id\": \"MEDIUM\",\\r?\\n      \"minCount\": 3"),
                     "\"id\": \"MEDIUM\",\n      \"minCount\": 4",
                 )
             }
