@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.piramalswasthya.sakhi.R
-import org.piramalswasthya.sakhi.helpers.Languages
-import org.piramalswasthya.sakhi.utils.HelperUtil.getLocalizedResources
 import org.piramalswasthya.sakhi.configuration.dynamicDataSet.ConditionalLogic
 import org.piramalswasthya.sakhi.configuration.dynamicDataSet.FieldValidation
 import org.piramalswasthya.sakhi.configuration.dynamicDataSet.FormField
@@ -71,18 +69,10 @@ class NCDReferalFormViewModel @Inject constructor(
     private val formIdforTb = FormConstants.Tb_Referral_Follow_Up
 
      val isTbForm: Boolean
-        get() = referReason.equals("TB Screening Form", ignoreCase = true) ||
+        get() = referralType.equals("TB", ignoreCase = true) ||
+                referReason.equals("TB Screening Form", ignoreCase = true) ||
                 referReason.equals("TB Suspected", ignoreCase = true) ||
-                Languages.entries.any { language ->
-                    val resources = getLocalizedResources(context, language)
-                    listOf(
-                        R.string.tb_suspected_form,
-                        R.string.suspected_tb_case,
-                        R.string.tb_screening_form
-                    ).any { reasonId ->
-                        referReason.equals(resources.getString(reasonId), ignoreCase = true)
-                    }
-                }
+                referReason.equals("Presumptive TB Case", ignoreCase = true)
 
     /** General Check-up referral; the reason prefix covers a referral whose type came back empty from the server. */
     val isGcForm: Boolean
