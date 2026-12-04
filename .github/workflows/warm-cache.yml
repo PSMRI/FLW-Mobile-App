@@ -37,15 +37,19 @@ jobs:
 
     steps:
       # Resolved at runtime so new release branches (2.13, 2.14, ...) are picked
-      # up automatically. sort -V is a version sort, so release-2.10 correctly
-      # ranks above release-2.9 where a plain sort would not.
+      # up automatically. Picks the release-* branch with the most recent commit,
+      # not a version sort: a stale release-3.6.2 (AGP 8.0) outranks every
+      # active branch by version and fails to build.
       - name: Resolve branch to warm
         id: target
         run: |
           BRANCH="${{ inputs.branch }}"
           if [ -z "$BRANCH" ]; then
-            BRANCH=$(git ls-remote --heads "https://github.com/${{ github.repository }}.git" 'refs/heads/release-*' \
-              | sed 's#.*refs/heads/##' | sort -V | tail -n1)
+            git init -q "$RUNNER_TEMP/refs"
+            git -C "$RUNNER_TEMP/refs" fetch -q --depth=1 --filter=blob:none \
+              "https://github.com/${{ github.repository }}.git" '+refs/heads/release-*:refs/remotes/origin/release-*'
+            BRANCH=$(git -C "$RUNNER_TEMP/refs" for-each-ref --sort=-committerdate \
+              --format='%(refname:lstrip=3)' refs/remotes/origin | head -n1)
           fi
           if [ -z "$BRANCH" ]; then
             BRANCH="${{ github.event.repository.default_branch }}"
