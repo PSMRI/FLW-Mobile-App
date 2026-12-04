@@ -370,6 +370,9 @@ open class DeliveryOutcomeDataset(
         if (saved == null) {
             anc?.takeIf { it.pregnantWomanDelivered == true }?.let {
                 dateOfDelivery.value = getDateFromLong(it.ancDate)
+                dateOfDischarge.min = getLongFromDate(dateOfDelivery.value)
+                dateOfDischarge.max = getLongFromDate(getOneMonthLater(dateOfDelivery.value))
+                dateOfDeath.min = getLongFromDate(dateOfDelivery.value)
             }
         }
 
