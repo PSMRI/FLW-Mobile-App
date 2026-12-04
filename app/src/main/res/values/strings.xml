@@ -130,6 +130,7 @@
     <string name="irs_on">IRS ON</string>
     <string name="mosquito_net_on">Mosquito Net ON</string>
     <string name="mosquito_net_off">Mosquito Net OFF</string>
+    <string name="net_distributed_yes_no">Net Distributed? (Yes/No)</string>
     <string name="btn_apply">Apply</string>
     <string name="long_to_string">%d</string>
     <string name="ben_pending_sync">Pending Sync</string>

@@ -1076,6 +1076,7 @@
     <string name="title_activity_supervisor">পৰ্যবেক্ষক</string>
     <string name="mosquito_net_on">মহ জাল চালু</string>
     <string name="mosquito_net_off">মহ জাল বন্ধ</string>
+    <string name="net_distributed_yes_no">মহ জাল বিতৰণ কৰা হৈছে? (হয়/নহয়)</string>
     <string name="btn_apply">প্ৰয়োগ কৰক</string>
     <string name="tv_date_of_death">মৃত্যুৰ তাৰিখ</string>
     <string name="iv_case_status_tv">কেছ স্থিতি</string>
@@ -1521,7 +1522,6 @@
     <string name="abha_not_created_message">আভা আইডি সৃষ্টি কৰা হোৱা নাই। আপুনি নতুন আভা আইডি সৃষ্টি কৰিব বিচাৰেনে?</string>
     <string name="unknown">অজ্ঞাত</string>
     <string name="email">ইমেইল</string>
-    <string name="app_native_name">উৎপ্ৰেৰণা</string>
     <string name="tb_suspected_copd_case">সন্দেহজনক COPD ৰোগী</string>
     <string name="tb_suspected_leprosy_case">সন্দেহজনক কুষ্ঠ ৰোগী</string>
     <string name="tb_suspected_ncd_case">সন্দেহজনক NCD ৰোগী</string>

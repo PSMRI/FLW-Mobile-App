@@ -127,6 +127,7 @@
     <string name="btn_submit">জমা দিন</string>
     <string name="mosquito_net_on">মশারি চালু</string>
     <string name="mosquito_net_off">মশারি বন্ধ</string>
+    <string name="net_distributed_yes_no">মশারি বিতরণ করা হয়েছে? (হ্যাঁ/না)</string>
     <string name="btn_apply">প্রয়োগ করুন</string>
     <string name="long_to_string">%d</string>
     <string name="ben_pending_sync">সিঙ্ক মুলতুবি</string>
@@ -527,7 +528,6 @@
     <string name="family_member_registration">পরিবারের সদস্যের নিবন্ধন</string>
     <string name="relation_with_hof">পরিবারের প্রধানের সাথে সম্পর্ক</string>
     <string name="add_family_member">পরিবারের সদস্য যোগ করুন</string>
-    <string name="app_native_name">উৎপ্ৰেৰণা</string>
     <string name="non_pregnant_women_eligible_couple_section">অ-গর্ভবতী মহিলা (যোগ্য দম্পতি) বিভাগ</string>
     <string name="visit_day">পরিদর্শনের দিন</string>
     <string name="date_of_diagnosis">রোগ নির্ণয়ের তারিখ</string>

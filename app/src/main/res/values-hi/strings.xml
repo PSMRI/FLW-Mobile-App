@@ -664,6 +664,7 @@
     <string name="title_activity_supervisor">पर्यवेक्षक</string>
     <string name="mosquito_net_on">मच्छरदानी चालू</string>
     <string name="mosquito_net_off">मच्छरदानी बंद</string>
+    <string name="net_distributed_yes_no">मच्छरदानी वितरित? (हाँ/नहीं)</string>
     <string name="btn_apply">लागू करें</string>
     <string name="tv_date_of_death">मृत्यु की तिथि</string>
     <string name="iv_death_indicator">मृत्यु</string>
@@ -1443,7 +1444,6 @@
     <string name="abha_not_created_message">आभा आईडी नहीं बनी है। क्या आप नई आभा आईडी बनाना चाहते हैं?</string>
     <string name="unknown">अज्ञात</string>
     <string name="email">ईमेल</string>
-    <string name="app_native_name">मितानिन</string>
     <string name="mitanin_trainer">मितानिन प्रशिक्षक</string>
     <string name="total_mitanins">कुल मितानिन</string>
     <string name="mitanins_unclaimed">मितानिन अप्रमाणित</string>
