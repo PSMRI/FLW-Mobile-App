@@ -69,9 +69,10 @@ class NCDReferalFormViewModel @Inject constructor(
     private val formIdforTb = FormConstants.Tb_Referral_Follow_Up
 
      val isTbForm: Boolean
-        get() = referReason.equals("TB Screening Form", ignoreCase = true) ||
+        get() = referralType.equals("TB", ignoreCase = true) ||
+                referReason.equals("TB Screening Form", ignoreCase = true) ||
                 referReason.equals("TB Suspected", ignoreCase = true) ||
-                referReason.equals(context.getString(R.string.tb_suspected_form), ignoreCase = true)
+                referReason.equals("Presumptive TB Case", ignoreCase = true)
 
     /** General Check-up referral; the reason prefix covers a referral whose type came back empty from the server. */
     val isGcForm: Boolean
