@@ -61,7 +61,7 @@ class NCDReferalFormViewModel @Inject constructor(
     var visitNo = 1
     var followUpNo = 0
     var isFollowUpMode = false
-    var isViewMode = false
+    var isViewMode = NCDReferalFormFragmentArgs.fromSavedStateHandle(savedStateHandle).isViewMode
     var isTbFormAlreadyFilled = false
     private var isTreatmentSavedInDb = false
     private val formId = FormConstants.CDTF_001
@@ -69,9 +69,10 @@ class NCDReferalFormViewModel @Inject constructor(
     private val formIdforTb = FormConstants.Tb_Referral_Follow_Up
 
      val isTbForm: Boolean
-        get() = referReason.equals("TB Screening Form", ignoreCase = true) ||
+        get() = referralType.equals("TB", ignoreCase = true) ||
+                referReason.equals("TB Screening Form", ignoreCase = true) ||
                 referReason.equals("TB Suspected", ignoreCase = true) ||
-                referReason.equals(context.getString(R.string.tb_suspected_form), ignoreCase = true)
+                referReason.equals("Presumptive TB Case", ignoreCase = true)
 
     /** General Check-up referral; the reason prefix covers a referral whose type came back empty from the server. */
     val isGcForm: Boolean
@@ -550,6 +551,22 @@ class NCDReferalFormViewModel @Inject constructor(
         } ?: emptyList()
     }
 
+    fun enableFormEditing() {
+        isViewMode = false
+        val currentSchema = _schema.value ?: return
+        currentSchema.sections.forEach { section ->
+            section.fields.forEach { field ->
+                field.isEditable = when {
+                    isReferralFollowUpForm -> field.fieldId != "referred_on_date"
+                    field.fieldId == "visit_label" -> false
+                    field.fieldId == "follow_up_date" -> field.visible
+                    isFollowUpMode && field.fieldId in setOf("diagnosis", "treatment_start_date") -> false
+                    else -> true
+                }
+            }
+        }
+    }
+
     private fun parseUiDateStrict(dateStr: String?): Date? {
         if (dateStr.isNullOrBlank()) return null
         return try {
@@ -568,7 +585,7 @@ class NCDReferalFormViewModel @Inject constructor(
         }
     }
 
-    data class FollowUpDateError(val resId: Int, val formatArgs: Array<Any> = emptyArray(), val scrollIndex: Int = 0)
+    data class FollowUpDateError(val resId: Int, val formatArgs: List<Any> = emptyList(), val scrollIndex: Int = 0)
 
     fun getFollowUpDateErrorFromUI(): FollowUpDateError? {
         if (isReferralFollowUpForm) return null
@@ -588,7 +605,7 @@ class NCDReferalFormViewModel @Inject constructor(
 
         if (currentVisitFollowUps.isEmpty()) {
             if (!followUpDate.after(treatmentDate)) {
-                return FollowUpDateError(R.string.follow_up_must_be_after_treatment, arrayOf(lastMain.treatmentStartDate ?: ""))
+                return FollowUpDateError(R.string.follow_up_must_be_after_treatment, listOf(lastMain.treatmentStartDate ?: ""))
             }
         } else {
             val lastFollowUp = currentVisitFollowUps.last()

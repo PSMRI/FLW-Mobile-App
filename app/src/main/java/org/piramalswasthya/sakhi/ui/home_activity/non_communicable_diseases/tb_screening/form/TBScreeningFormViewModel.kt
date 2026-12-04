@@ -37,6 +37,7 @@ class TBScreeningFormViewModel @Inject constructor(
 ) : ViewModel() {
     val benId =
         TBScreeningFormFragmentArgs.fromSavedStateHandle(savedStateHandle).benId
+    private val screeningId = TBScreeningFormFragmentArgs.fromSavedStateHandle(savedStateHandle).screeningId
 
     enum class ReferralType {
         NCD,
@@ -100,24 +101,28 @@ class TBScreeningFormViewModel @Inject constructor(
                 )
             }
 
-            tbRepo.getTBScreening(benId)?.let {
+            val selectedRecord = if (screeningId >= 0) tbRepo.getTBScreeningById(screeningId)
+                else if (TBScreeningFormFragmentArgs.fromSavedStateHandle(savedStateHandle).readOnly) tbRepo.getTBScreening(benId)
+                else null
+            selectedRecord?.let {
                 tbScreeningCache = it
                 _recordExists.value = true
-            } ?: run {
-                _recordExists.value = false
-            }
+            } ?: run { _recordExists.value = false }
 
             val ncdDiagnoses = referalRepo.getNcdFollowUpVisits(benId)
                 .mapNotNull { it.diagnosisCodes }
                 .joinToString(",")
             val cbac = cbacRepo.getLastFilledCbac(benId)
             val cbacRiskFactors = cbac?.vulnerabilityRiskFactorCodes().orEmpty()
+            val prisonLivingPlaceLabels = setOf("prison", "कारागार", "কারাগার", "কাৰাগাৰ")
             dataset.setUpPage(
                 ben,
                 if (recordExists.value == true) tbScreeningCache else null,
                 hasHypertension = ncdDiagnoses.contains("hypertension", ignoreCase = true) ||
                         ncdDiagnoses.contains("hypertensive", ignoreCase = true),
                 hasDiabetes = ncdDiagnoses.contains("diabetes", ignoreCase = true),
+                isPrisonResident = ben?.householdId == 0L &&
+                        ben.livingPlace.orEmpty().trim().lowercase() in prisonLivingPlaceLabels,
                 hasTobaccoUser = "TOBACCO_SMOKER" in cbacRiskFactors,
                 hasAlcoholRiskFactor = "SUBSTANCE_ABUSE" in cbacRiskFactors,
                 hasIndoorAirPollution = "INDOOR_AIR_POLLUTION_EXPOSURE" in cbacRiskFactors,

@@ -182,6 +182,12 @@
     <string name="eligible_couple_tracking_list">যোগ্য জনপৰা পৰাৰ ট্ৰেকিং তালিকা</string>
     <string name="eligible_couple_tracking_form">যোগ্য জনপৰা পৰাৰ ট্ৰেকিং ফৰ্ম</string>
     <string name="tb_screening_list">TB স্ক্ৰীনিং তালিকা</string>
+    <string name="tb_screening_presumptive_block">আগতে স্ক্ৰীন কৰা হিতাধিকাৰী ইতিমধ্যে সম্ভাৱ্য TB কেছৰ তালিকাত আছে।</string>
+    <string name="tb_screening_confirm_followup_not_started">TB নিশ্চিত কেছত চিকিৎসাৰ ফ’ল’-আপ এতিয়াও আৰম্ভ হোৱা নাই। চিকিৎসা সম্পূৰ্ণ হোৱাৰ তাৰিখ: %1$s।</string>
+    <string name="tb_screening_confirm_treatment_ongoing">হিতাধিকাৰীৰ চিকিৎসা চলি আছে। চিকিৎসা সম্পূৰ্ণ হোৱাৰ তাৰিখ: %1$s।</string>
+    <string name="tb_screening_tpt_followup_not_started">TPT নিশ্চিত কেছত চিকিৎসাৰ ফ’ল’-আপ এতিয়াও আৰম্ভ হোৱা নাই। চিকিৎসা সম্পূৰ্ণ হোৱাৰ তাৰিখ: %1$s।</string>
+    <string name="tb_screening_tpt_treatment_ongoing">হিতাধিকাৰীৰ TPT চিকিৎসা চলি আছে। চিকিৎসা সম্পূৰ্ণ হোৱাৰ তাৰিখ: %1$s।</string>
+    <string name="not_available">উপলব্ধ নহয়</string>
     <string name="tb_suspected_list">TB অনুমানিক তালিকা</string>
     <string name="tb_screening_form">TB স্ক্ৰীনিং ফৰ্ম</string>
     <string name="tb_suspected_form">TB অনুমানিক ৰূপ</string>
@@ -298,8 +304,8 @@
     <string name="verification_by_anm_of_the_respective_sub_center_that_death_of_women_occurred_during_pregnancy_or_within_42_days_of_delivery_abortion">গৰ্ভাৱস্থাত বা প্ৰসৱ/গৰ্ভপাতৰ ৪২ দিনৰ ভিতৰত মহিলাৰ মৃত্যু হোৱা বুলি নিজ নিজ উপ-কেন্দ্ৰৰ এ এন এমৰ দ্বাৰা পৰীক্ষা কৰা:</string>
     <string name="name_of_anm">ANM নাম</string>
     <string name="name_of_the_sub_center">উপ কেন্দ্ৰৰ নাম</string>
-    <string name="mdsr_form_from_anm_1">ANM ১ ৰ পৰা MDSR ফৰ্ম</string>
-    <string name="mdsr_form_from_anm_2">ANM ২ৰ পৰা MDSR ফৰ্ম</string>
+    <string name="mdsr_form_from_anm_1">আশা জাননী ফৰ্ম ১</string>
+    <string name="mdsr_form_from_anm_2">আশা জাননী ফৰ্ম ২</string>
     <string name="father_name">পিতৃৰ নাম</string>
     <string name="age_of_woman">মহিলাৰ বয়স</string>
     <string name="select_time">সময় নিৰ্ব্বাচন কৰক</string>
@@ -360,8 +366,8 @@
     <string name="name_of_the_child">শিশুৰ নাম</string>
     <string name="pincode">পিনকোড</string>
     <string name="signature_name_of_asha">আশাৰ স্বাক্ষৰ/নাম</string>
-    <string name="cdr_form_from_anm_1">ANM ১ ৰ পৰা CDR ফৰ্ম</string>
-    <string name="cdr_form_from_anm_2">ANM ২ ৰ পৰা CDR ফৰ্ম</string>
+    <string name="cdr_form_from_anm_1">আশা জাননী ফৰ্ম ১</string>
+    <string name="cdr_form_from_anm_2">আশা জাননী ফৰ্ম ২</string>
     <string name="leprosy_confirmed">কুষ্ঠ ৰোগ নিশ্চিত</string>
     <string name="leprosy_suspected">কুষ্ঠ ৰোগ সন্দেহজনক</string>
     <string name="after_the_abortion_the_woman_opted_for_permanent_sterilization_tubectomy">গৰ্ভপাতৰ পিছত মহিলাই স্থায়ী জন্ম নিয়ন্ত্ৰণ (টিউবেক্টমি) বাছনি কৰিছে</string>
@@ -1035,6 +1041,7 @@
     <string name="PREF_user_entry">logged-in-user</string>
     <string name="PREF_full_load_pull_progress">full_load_sync_pull_amrit</string>
     <string name="PREF_first_pull_amrit_last_synced_page">full_load_sync_pull_amrit_first_sync_last_saved_page</string>
+
     <string name="PREF_current_saved_language">Locale.Helper.Selected.Language</string>
     <string name="PREF_current_dp_uri">DP_URI_cat</string>
     <string name="app_name">Sakhi</string>
@@ -1090,7 +1097,7 @@
     <string name="is_chest_xray_done">টিবি বুকুৰ এক্স-ৰে পৰীক্ষা হৈছে নেকি?</string>
     <string name="chest_xray_result">বুকুৰ এক্স-ৰে পৰীক্ষাৰ ফলাফল</string>
     <string name="referral_facility">ৰেফাৰেল সুবিধা</string>
-    <string name="is_tb_confirmed">টিবি ৰোগ নিশ্চিত হৈছে নেকি?</string>
+    <string name="is_tb_confirmed">টিবি নিশ্চিত হৈছে নেকি?</string>
     <string name="is_drtb_confirmed">DR-TB ৰোগ নিশ্চিত হৈছে নেকি?</string>
     <string name="form_input_alphabet_special__digit_only_error">কেৱল আখৰ, বিশেষ আখৰ আৰু সংখ্যা অনুমোদিত!</string>
     <string name="abha_number_digit">ABHA নম্বৰ ১৪ সংখ্যাৰ হ\'ব লাগিব</string>
@@ -1280,6 +1287,7 @@
     <string name="add_home_visit">ঘৰ ভিজিট যোগ কৰক</string>
     <string name="view_home_visits">ঘৰ ভিজিট চাওক</string>
     <string name="screening">স্ক্ৰীনিং</string>
+    <string name="add_screening">স্ক্ৰীনিং যোগ কৰক</string>
     <string name="suspected">সন্দেহজনক</string>
     <string name="no_of_childrens">শিশুৰ সংখ্যা</string>
     <string name="marriage_date">বিবাহৰ তাৰিখ</string>
@@ -1527,6 +1535,34 @@
     <string name="notification_action_clear">পৰিষ্কাৰ কৰক</string>
     <string name="notification_action_cancel">বাতিল কৰক</string>
     <string name="notification_close">বন্ধ কৰক</string>
+
+    <!-- Monthly Recap dashboard strip (Phase 1) -->
+    <string name="monthly_recap_title">মাহেকীয়া ৰিকেপ</string>
+    <string name="monthly_recap_ready_message">আপোনাৰ ৰিকেপ সাজু — আপুনি সৃষ্টি কৰা প্ৰভাৱ চাওক।</string>
+    <string name="monthly_recap_resume_message">য\'ত এৰিছিল, তাৰ পৰাই আগবাঢ়ক।</string>
+    <string name="monthly_recap_replay_message">আপোনাৰ মাহটো যিকোনো সময়তে পুনৰ চাওক।</string>
+    <string name="monthly_recap_view_recap">ৰিকেপ চাওক</string>
+    <string name="monthly_recap_continue_recap">আগবাঢ়ক</string>
+    <string name="monthly_recap_watch_again">পুনৰ চাওক</string>
+    <string name="monthly_recap_badge_new">নতুন</string>
+    <string name="monthly_recap_badge_done">সম্পূৰ্ণ</string>
+    <string name="monthly_recap_cd_ready">নতুন মাহেকীয়া ৰিকেপ উপলব্ধ। আপোনাৰ ৰিকেপ চাবলৈ সাজু।</string>
+    <string name="monthly_recap_cd_resume">মাহেকীয়া ৰিকেপ চলি আছে। য\'ত এৰিছিল তাৰ পৰাই আগবাঢ়ক।</string>
+    <string name="monthly_recap_cd_replay">মাহেকীয়া ৰিকেপ সম্পূৰ্ণ হ\'ল। পুনৰ চাওক।</string>
+    <string name="monthly_recap_lang_screen_cd">আপোনাৰ মাহেকীয়া ৰিকেপৰ বাবে ভাষা বাছনি কৰক</string>
+    <string name="monthly_recap_playback_close_cd">আপোনাৰ মাহেকীয়া ৰিকেপ বন্ধ কৰক</string>
+    <string name="monthly_recap_playback_replay">আকৌ চাওক</string>
+    <string name="monthly_recap_playback_girl_cd">আপোনাৰ আশা দিদীয়ে আপোনাৰ কামৰ উদযাপন কৰি আছে</string>
+    <string name="monthly_recap_playback_prev_cd">পূৰ্বৰ বাৰ্তা</string>
+    <string name="monthly_recap_playback_next_cd">পৰৱৰ্তী বাৰ্তা</string>
+    <string name="monthly_recap_playback_pause_cd">বন্ধ কৰক</string>
+    <string name="monthly_recap_playback_play_cd">চলাওক</string>
+    <string name="monthly_recap_music_on_cd">সংগীত বন্ধ</string>
+    <string name="monthly_recap_music_off_cd">সংগীত চলাওক</string>
+    <string name="notification_recap_channel_name">মাহেকীয়া ৰিকেপ</string>
+    <string name="notification_recap_channel_description">আপোনাৰ মাহেকীয়া ৰিকেপ চাবলৈ মনত পেলোৱা</string>
+    <string name="notification_recap_title">আপোনাৰ মাহ, ৭৫ ছেকেণ্ডত</string>
+    <string name="notification_recap_body">যোৱা মাহৰ আপোনাৰ ৰিকেপ সাজু। চাবলৈ টিপক।</string>
     <string name="delivery_date_cannot_be_before_last_anc_visit_date">
     প্ৰসৱৰ তাৰিখ শেষৰ ANC ভিজিটৰ তাৰিখতকৈ আগৰ হ\'ব নোৱাৰে।
 </string>

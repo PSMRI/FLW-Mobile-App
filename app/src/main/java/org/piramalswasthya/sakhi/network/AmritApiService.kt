@@ -237,19 +237,19 @@ interface AmritApiService {
     suspend fun getVLFData(@Body userDetail: GetVHNDRequest): Response<ResponseBody>
 
     @POST("flw-api/forms/villageLevel/vhnd/saveAll")
-    suspend fun saveVHNDData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveVHNDData(@Body userDataDTO: UserDataDTO<VHNDDTO>): Response<ResponseBody>
 
     @POST("flw-api/forms/villageLevel/vhnc/saveAll")
-    suspend fun saveVHNCData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveVHNCData(@Body userDataDTO: UserDataDTO<VHNCDTO>): Response<ResponseBody>
 
     @POST("flw-api/forms/villageLevel/phc/saveAll")
-    suspend fun savePHCData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun savePHCData(@Body userDataDTO: UserDataDTO<PHCReviewDTO>): Response<ResponseBody>
 
     @POST("flw-api/forms/villageLevel/ahd/saveAll")
-    suspend fun saveAHDData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveAHDData(@Body userDataDTO: UserDataDTO<AHDDTO>): Response<ResponseBody>
 
     @POST("flw-api/forms/villageLevel/deworming/saveAll")
-    suspend fun saveDewormingData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveDewormingData(@Body userDataDTO: UserDataDTO<DewormingDTO>): Response<ResponseBody>
 
     @Multipart
     @POST("flw-api/campaign/ors/distribution/saveAll")
@@ -271,7 +271,7 @@ interface AmritApiService {
 
     @POST("flw-api/highRisk/pregnant/assess/saveAll")
 //    @POST("highRisk/pregnant/assess/saveAll")
-    suspend fun saveHRPAssessData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveHRPAssessData(@Body userDataDTO: UserDataDTO<HRPPregnantAssessDTO>): Response<ResponseBody>
 
     @POST("flw-api/highRisk/assess/getAll")
 //    @POST("highRisk/pregnant/assess/getAll")
@@ -281,12 +281,12 @@ interface AmritApiService {
     suspend fun getMicroBirthPlanAssessData(@Query("userId") userId: Int): Response<ResponseBody>
 
     @POST("flw-api/micro-birthPlan/saveAll")
-    suspend fun saveMicroBirthPlanAssessData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveMicroBirthPlanAssessData(@Body userDataDTO: UserDataDTO<HRPMicroBirthPlanDTO>): Response<ResponseBody>
 
 
     @POST("flw-api/highRisk/assess/saveAll")
 //    @POST("highRisk/pregnant/assess/saveAll")
-    suspend fun saveHighRiskAssessData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveHighRiskAssessData(@Body userDataDTO: UserDataDTO<HighRiskAssessDTO>): Response<ResponseBody>
 
 
     @POST("flw-api/highRisk/pregnant/track/getAll")
@@ -295,7 +295,7 @@ interface AmritApiService {
 
     @POST("flw-api/highRisk/pregnant/track/saveAll")
 //    @POST("highRisk/pregnant/track/saveAll")
-    suspend fun saveHRPTrackData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveHRPTrackData(@Body userDataDTO: UserDataDTO<HRPPregnantTrackDTO>): Response<ResponseBody>
 
     @POST("flw-api/highRisk/nonPregnant/assess/getAll")
 //    @POST("highRisk/nonPregnant/assess/getAll")
@@ -303,7 +303,7 @@ interface AmritApiService {
 
     @POST("flw-api/highRisk/nonPregnant/assess/saveAll")
 //    @POST("highRisk/nonPregnant/assess/saveAll")
-    suspend fun saveHRNonPAssessData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveHRNonPAssessData(@Body userDataDTO: UserDataDTO<HRPNonPregnantAssessDTO>): Response<ResponseBody>
 
 
     @POST("flw-api/highRisk/nonPregnant/track/getAll")
@@ -312,7 +312,7 @@ interface AmritApiService {
 
     @POST("flw-api/highRisk/nonPregnant/track/saveAll")
 //    @POST("highRisk/nonPregnant/track/saveAll")
-    suspend fun saveHRNonPTrackData(@Body userDataDTO: UserDataDTO<Any?>): Response<ResponseBody>
+    suspend fun saveHRNonPTrackData(@Body userDataDTO: UserDataDTO<HRPNonPregnantTrackDTO>): Response<ResponseBody>
 
     @POST("identity-api/id/getByBenId")
     suspend fun getBeneficiaryWithId(@Query("benId") benId: Long): Response<ResponseBody>

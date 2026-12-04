@@ -43,22 +43,26 @@ class PullHRPFromAmritWorker @AssistedInject constructor(
                 val startTime = System.currentTimeMillis()
 
                 try {
-                    val result1 =
+                    // These two assessment endpoints write to the same Room tables.
+                    // Run them in order to avoid duplicate rows from concurrent read/insert.
+                    val assessmentResults = listOf(
+                        getHighRiskAssess(),
+                        getHRPAssess()
+                    )
+                    val trackingResults =
                         awaitAll(
-                            async { getHighRiskAssess() },
-//                            async { getHRPAssess() },
                             async { getHRPTrack() },
-//                            async { getHRNonPAssess() },
                             async { getHRNonPTrack() },
-
                            async { getHighRiskAssessMicroBirthPlan() }
                         )
+                    val result1 = assessmentResults + trackingResults
 
                     val endTime = System.currentTimeMillis()
                     val timeTaken = TimeUnit.MILLISECONDS.toSeconds(endTime - startTime)
                     Timber.d("Full tb fetching took $timeTaken seconds $result1")
 
-                    if (result1.all { it }) {
+                    val nonPregnantAssessResult = getHRNonPAssess()
+                    if (result1.all { it } && nonPregnantAssessResult) {
                         return@withContext Result.success()
                     }
                     return@withContext Result.failure(workDataOf("worker_name" to "PullHRPFromAmritWorker", "error" to "Pull operation returned incomplete results"))
@@ -152,7 +156,7 @@ class PullHRPFromAmritWorker @AssistedInject constructor(
             } catch (e: Exception) {
                 Timber.e("exception $e raised ${e.message} with stacktrace : ${e.stackTrace}")
             }
-            true
+            false
         }
     }
 

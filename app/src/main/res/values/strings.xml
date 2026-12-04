@@ -14,6 +14,7 @@
     <string name="PREF_user_entry" translatable="false">logged-in-user</string>
     <string name="PREF_full_load_pull_progress" translatable="false">full_load_sync_pull_amrit</string>
     <string name="PREF_first_pull_amrit_last_synced_page" translatable="false">full_load_sync_pull_amrit_first_sync_last_saved_page</string>
+
     <string name="PREF_current_saved_language" translatable="false">Locale.Helper.Selected.Language</string>
     <string name="PREF_current_dp_uri" translatable="false">DP_URI_cat</string>
 
@@ -188,7 +189,7 @@
     <string name="is_chest_xray_done">Is the TB Chest X-Ray Test done?</string>
     <string name="chest_xray_result">Chest X-Ray Test Result</string>
     <string name="referral_facility">Referral Facility</string>
-    <string name="is_tb_confirmed">Has the diagnosis of TB been confirmed?</string>
+    <string name="is_tb_confirmed">Is TB confirmed?</string>
     <string name="is_drtb_confirmed">Has the diagnosis of DR-TB been confirmed?</string>
 
     <string-array name="type_of_tb_case">
@@ -530,6 +531,12 @@
     <string name="eligible_couple_tracking_list">Eligible Couple Tracking List</string>
     <string name="eligible_couple_tracking_form">Eligible Couple Tracking Form</string>
     <string name="tb_screening_list">TB Screening List</string>
+    <string name="tb_screening_presumptive_block">Previously screened beneficiary is already present in presumptive TB cases.</string>
+    <string name="tb_screening_confirm_followup_not_started">Under TB confirm cases, treatment follow-up has not started. Treatment completion date: %1$s.</string>
+    <string name="tb_screening_confirm_treatment_ongoing">Beneficiary is under Ongoing treatment. Treatment completion date: %1$s.</string>
+    <string name="tb_screening_tpt_followup_not_started">Under TPT confirm cases, TPT treatment follow-up has not started. Treatment completion date: %1$s.</string>
+    <string name="tb_screening_tpt_treatment_ongoing">Beneficiary is under Ongoing TPT treatment. Treatment completion date: %1$s.</string>
+    <string name="not_available">Not available</string>
     <string name="tb_suspected_list">Presumptive TB cases</string>
     <string name="tb_screening_form">TB Screening Form</string>
     <string name="tb_suspected_copd_case">Suspected COPD case</string>
@@ -601,11 +608,11 @@
     <string name="d_during_abortion_or_within_6_weeks_after_abortion">d. During abortion or within 6 weeks after abortion</string>
     <string name="name_of_reporting_person">"Name of reporting Person "</string>
     <string name="designation">Designation</string>
-    <string name="verification_by_anm_of_the_respective_sub_center_that_death_of_women_occurred_during_pregnancy_or_within_42_days_of_delivery_abortion">Verification by ANM of the respective Sub-center that death of women occurred during pregnancy or within 42 days of delivery/abortion:</string>
+    <string name="verification_by_anm_of_the_respective_sub_center_that_death_of_women_occurred_during_pregnancy_or_within_42_days_of_delivery_abortion">Verification by ANM of the respective sub-center that death of women occurred during pregnancy or within 42 days of delivery/abortion:</string>
     <string name="name_of_anm">Name of ANM</string>
     <string name="name_of_the_sub_center">Name of the sub center</string>
-    <string name="mdsr_form_from_anm_1">MDSR form from ANM 1</string>
-    <string name="mdsr_form_from_anm_2">MDSR form from ANM 2</string>
+    <string name="mdsr_form_from_anm_1">ASHA Notification Form 1</string>
+    <string name="mdsr_form_from_anm_2">ASHA Notification Form 2</string>
     <string name="father_name">Father Name</string>
     <string name="age_of_woman">Age Of Woman</string>
     <string name="select_time">Select Time</string>
@@ -751,8 +758,8 @@
     <string name="name_of_the_child">Name of the Child</string>
     <string name="pincode">Pincode</string>
     <string name="signature_name_of_asha">Signature/Name of ASHA</string>
-    <string name="cdr_form_from_anm_1">CDR form from ANM 1</string>
-    <string name="cdr_form_from_anm_2">CDR form from ANM 2</string>
+    <string name="cdr_form_from_anm_1">ASHA Notification Form 1</string>
+    <string name="cdr_form_from_anm_2">ASHA Notification Form 2</string>
     <string name="add_wife">Register Wife</string>
     <string name="add_husband">Register Husband</string>
     <string name="hof">HOF</string>
@@ -1435,6 +1442,8 @@
 
     <string name="mda_form_campagain_title">Lymphatic Filariasis (LF) Mass Drug Administration (MDA) campaign</string>
     <string name="screening">Screening</string>
+    <string name="add_screening">Add screening</string>
+    <string name="view_screenings">View screenings</string>
     <string name="suspected">Suspected</string>
     <string name="malaria_confirmed">Confirmed</string>
     <string name="malaria_not_confirmed">Not Confirmed</string>
@@ -1748,7 +1757,51 @@
     </string-array>
 
 
+    <!-- Notifications -->
 
+    <!-- Monthly Recap dashboard strip (Phase 1) -->
+    <string name="monthly_recap_title">Monthly Recap</string>
+    <string name="monthly_recap_ready_message">Your recap is ready — see the impact you made.</string>
+    <string name="monthly_recap_resume_message">Pick up where you left off.</string>
+    <string name="monthly_recap_replay_message">Look back on your month anytime.</string>
+    <string name="monthly_recap_view_recap">View Recap</string>
+    <string name="monthly_recap_continue_recap">Continue Recap</string>
+    <string name="monthly_recap_watch_again">Watch Again</string>
+    <string name="monthly_recap_badge_new">New</string>
+    <string name="monthly_recap_badge_done">Completed</string>
+    <string name="monthly_recap_cd_ready">New Monthly Recap available. Your recap is ready to view.</string>
+    <string name="monthly_recap_cd_resume">Monthly Recap in progress. Continue where you left off.</string>
+    <string name="monthly_recap_cd_replay">Monthly Recap completed. Watch it again.</string>
+
+    <!-- Monthly Recap language selection (Phase 2).
+         The instruction and option labels are deliberately FIXED bilingual strings
+         (translatable=false): both are always shown together so the ASHA understands
+         the choice regardless of the current app language. The recap-language choice
+         never changes the global Sakhi app language.
+         TODO: verify the Assamese wording with the project's language reviewers
+         before production release. -->
+    <string name="monthly_recap_lang_instruction_hi" translatable="false">नमस्ते! अपनी मासिक झलक देखने के लिए भाषा चुनें</string>
+    <string name="monthly_recap_lang_instruction_as" translatable="false">নমস্কাৰ! আপোনাৰ মাহেকীয়া সাৰাংশ চাবলৈ ভাষা বাছনি কৰক</string>
+    <string name="monthly_recap_lang_hindi" translatable="false">हिन्दी</string>
+    <string name="monthly_recap_lang_assamese" translatable="false">অসমীয়া</string>
+    <string name="monthly_recap_lang_selected_hi" translatable="false">आपने हिन्दी चुनी है</string>
+    <string name="monthly_recap_lang_selected_as" translatable="false">আপুনি অসমীয়া বাছনি কৰিছে</string>
+    <!-- Localized screen announcement for TalkBack (translated normally). -->
+    <string name="monthly_recap_lang_screen_cd">Choose the language for your Monthly Recap</string>
+    <string name="monthly_recap_playback_close_cd">Close your Monthly Recap</string>
+    <string name="monthly_recap_playback_replay">Watch again</string>
+    <string name="monthly_recap_playback_girl_cd">Your ASHA didi celebrating your work</string>
+    <string name="monthly_recap_playback_prev_cd">Previous message</string>
+    <string name="monthly_recap_playback_next_cd">Next message</string>
+    <string name="monthly_recap_playback_pause_cd">Pause</string>
+    <string name="monthly_recap_playback_play_cd">Play</string>
+    <string name="monthly_recap_music_on_cd">Mute music</string>
+    <string name="monthly_recap_music_off_cd">Unmute music</string>
+    <string name="notification_recap_channel_id" translatable="false">sakhi-recap0</string>
+    <string name="notification_recap_channel_name">Monthly Recap</string>
+    <string name="notification_recap_channel_description">A monthly reminder to watch your personal recap</string>
+    <string name="notification_recap_title">Your month, in 75 seconds</string>
+    <string name="notification_recap_body">Your recap for last month is ready. Tap to watch it.</string>
 
     <!-- FLW-1144 Routine Immunization worklist -->
     <string name="imm_due_this_month">Due for this month</string>
@@ -1781,4 +1834,3 @@
     <string name="select_relationship_to_hof">Select Relationship to HOF</string>
     <string name="beneficiary_linked_successfully">Beneficiary linked successfully</string>
 </resources>
-

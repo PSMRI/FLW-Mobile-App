@@ -25,6 +25,8 @@ import org.piramalswasthya.sakhi.databinding.FragmentDisplaySearchRvButtonBindin
 import org.piramalswasthya.sakhi.ui.asha_supervisor.SupervisorActivity
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.utils.RoleConstants
+import org.piramalswasthya.sakhi.helpers.Languages
+import org.piramalswasthya.sakhi.utils.HelperUtil.getLocalizedResources
 import org.piramalswasthya.sakhi.ui.home_activity.child_care.infant_list.InfantListFragmentDirections
 import org.piramalswasthya.sakhi.ui.home_activity.non_communicable_diseases.ncd_referred.filter.NCDReferTypeFilter
 import javax.inject.Inject
@@ -35,9 +37,7 @@ class NcdRefferedList : Fragment() {
 
     @Inject
     lateinit var prefDao: PreferenceDao
-    private val binding: FragmentDisplaySearchRvButtonBinding by lazy {
-        FragmentDisplaySearchRvButtonBinding.inflate(layoutInflater)
-    }
+    private var _binding: FragmentDisplaySearchRvButtonBinding? = null
 
     private val filterBottomSheet: NCDReferTypeFilter by lazy { NCDReferTypeFilter() }
 
@@ -46,8 +46,8 @@ class NcdRefferedList : Fragment() {
 
     private val sttContract = registerForActivityResult(SpeechToTextContract()) { value ->
         val lowerValue = value.lowercase()
-        binding.searchView.setText(lowerValue)
-        binding.searchView.setSelection(lowerValue.length)
+        _binding?.searchView?.setText(lowerValue)
+        _binding?.searchView?.setSelection(lowerValue.length)
         viewModel.filterText(lowerValue)
     }
 
@@ -55,30 +55,42 @@ class NcdRefferedList : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        return binding.root
+        return FragmentDisplaySearchRvButtonBinding.inflate(layoutInflater).also { _binding = it }.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val binding = _binding ?: return
 
         binding.btnNextPage.visibility = View.GONE
         binding.filterText.visibility = View.VISIBLE
 
         val benAdapter =
-            NcdReferListAdapter(viewModel.userName, NcdReferListAdapter.NcdReferallickListener { benId ,hhId,referReason,referredDate,referralType->
+            NcdReferListAdapter(viewModel.userName, NcdReferListAdapter.NcdReferallickListener { benId ,hhId,referReason,referredDate,referralType,isViewMode->
                 if (findNavController().currentDestination?.id == R.id.ncdRefferedList) {
-                    findNavController().navigate(
-                        NcdRefferedListDirections
-                            .actionNcdRefferedListToNCDReferalFormFragment(
-                                benId = benId,
-                                hhId = hhId,
-                                referReason = referReason.toString(),
-                                referredDate = referredDate,
-                                referralType = referralType
+                    if (isPresumptiveTbReferral(referReason)) {
+                        findNavController().navigate(
+                            NcdRefferedListDirections
+                                .actionNcdRefferedListToTBSuspectedFragment(benId)
+                        )
+                    } else {
+                        findNavController().navigate(
+                            NcdRefferedListDirections
+                                .actionNcdRefferedListToNCDReferalFormFragment(
+                                    benId = benId,
+                                    hhId = hhId,
+                                    referReason = referReason.toString(),
+                                    referredDate = referredDate,
+                                    referralType = referralType,
+                                    isViewMode = isViewMode
+                                )
                             )
-                    )
+                    }
                 }
-            },true)
+            }, true, isPresumptiveTbReferral = { item ->
+                isPresumptiveTbReferral(item.referalCac.referralReason)
+            })
+        benAdapter.stateRestorationPolicy = androidx.recyclerview.widget.RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         binding.rvAny.adapter = benAdapter
 
 
@@ -102,7 +114,7 @@ class NcdRefferedList : Fragment() {
         }
 
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.benList.collect {
                 if (it.isEmpty())
                     binding.flEmpty.visibility = View.VISIBLE
@@ -153,6 +165,25 @@ class NcdRefferedList : Fragment() {
                 )
             }
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private fun isPresumptiveTbReferral(reason: String?): Boolean {
+        return reason.equals("TB Suspected", ignoreCase = true) ||
+            Languages.entries.any { language ->
+                val resources = getLocalizedResources(requireContext(), language)
+                listOf(
+                    R.string.tb_suspected_form,
+                    R.string.suspected_tb_case,
+                    R.string.tb_screening_form
+                ).any { reasonId ->
+                    reason.equals(resources.getString(reasonId), ignoreCase = true)
+                }
+            }
     }
 
 }

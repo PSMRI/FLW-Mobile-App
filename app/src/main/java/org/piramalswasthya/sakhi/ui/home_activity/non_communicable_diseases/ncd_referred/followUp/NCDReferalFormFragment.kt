@@ -226,7 +226,7 @@ class NCDReferalFormFragment : Fragment() {
 
         val followUpError = viewModel.getFollowUpDateErrorFromUI()
         if (followUpError != null) {
-            val errorMessage = getString(followUpError.resId, *followUpError.formatArgs)
+            val errorMessage = getString(followUpError.resId, *followUpError.formatArgs.toTypedArray())
             currentSchema.sections.flatMap { it.fields }
                 .find { it.fieldId == "follow_up_date" }?.let { schemaField ->
                     schemaField.errorMessage = errorMessage
@@ -297,8 +297,9 @@ class NCDReferalFormFragment : Fragment() {
         binding.fabEdit.setOnClickListener {
             binding.fabEdit.isGone = true
             binding.btnSave.isVisible = true
-
-            viewModel.schema.value?.let { formAdapter.updateFields(viewModel.getVisibleFields()) }
+            viewModel.enableFormEditing()
+            formAdapter.setViewMode(false)
+            formAdapter.updateFields(viewModel.getVisibleFields())
         }
     }
 
@@ -317,7 +318,7 @@ class NCDReferalFormFragment : Fragment() {
 
                         formAdapter.updateFields(visibleFields)
                         binding.btnSave.isVisible = !viewModel.isViewMode && !viewModel.isTbFormAlreadyFilled
-                        binding.fabEdit.isVisible = viewModel.isViewMode && !viewModel.isTbFormAlreadyFilled
+                        binding.fabEdit.isVisible = viewModel.isViewMode
                         binding.followupHeading.isGone = true
                         binding.includeBottleTable.root.isGone = true
 
@@ -349,7 +350,13 @@ class NCDReferalFormFragment : Fragment() {
                 args.referReason.startsWith(GeneralCheckupFormViewModel.REASON_PREFIX)
             (it as HomeActivity).updateActionBar(
                 if (isGeneralCheckup) R.drawable.ic__general_op else R.drawable.ic__ncd_priority,
-                getString(if (isGeneralCheckup) R.string.gc_referral_follow_up_form else R.string.ncd_folloup_form)
+                getString(
+                    when {
+                        isGeneralCheckup -> R.string.gc_referral_follow_up_form
+                        viewModel.isTbForm -> R.string.tb_suspected_form
+                        else -> R.string.ncd_folloup_form
+                    }
+                )
             )
         }
     }

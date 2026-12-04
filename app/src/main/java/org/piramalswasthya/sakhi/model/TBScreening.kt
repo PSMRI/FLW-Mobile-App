@@ -1,6 +1,7 @@
 package org.piramalswasthya.sakhi.model
 
 import androidx.room.Embedded
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -99,10 +100,8 @@ data class TBScreeningCache(
 data class BenWithTbScreeningCache(
     @Embedded
     val ben: BenBasicCache,
-    @Relation(
-        parentColumn = "benId", entityColumn = "benId"
-    )
-    val tb: TBScreeningCache?,
+    @Relation(parentColumn = "benId", entityColumn = "benId")
+    val tbRecords: List<TBScreeningCache>,
 
     @Relation(
         parentColumn = "benId",
@@ -120,16 +119,21 @@ data class BenWithTbScreeningCache(
         parentColumn = "benId",
         entityColumn = "benId"
     )
-    val cbacRecords: List<CbacCache> = emptyList()
+    val cbacRecords: List<CbacCache> = emptyList(),
+
+    @ColumnInfo(name = "isPrisonResident")
+    val isPrisonResident: Boolean? = null
 
     ) {
     fun asTbScreeningDomainModel(): BenWithTbScreeningDomain {
         return BenWithTbScreeningDomain(
             ben = ben.asBasicDomainModel(),
-            tb = tb,
+            tb = tbRecords.maxByOrNull { it.visitDate },
+            tbRecords = tbRecords,
             tbSuspected = tbSuspected,
             ncdReferralVisits = ncdReferralVisits,
-            cbac = cbacRecords.maxByOrNull { it.fillDate }
+            cbac = cbacRecords.maxByOrNull { it.fillDate },
+            isPrisonResident = isPrisonResident == true
         )
     }
 }
@@ -137,7 +141,9 @@ data class BenWithTbScreeningCache(
 data class BenWithTbScreeningDomain(
     val ben: BenBasicDomain,
     val tb: TBScreeningCache?,
+    val tbRecords: List<TBScreeningCache> = listOfNotNull(tb),
     val tbSuspected: TBSuspectedCache?,
     val ncdReferralVisits: List<NCDReferalFormResponseJsonEntity> = emptyList(),
-    val cbac: CbacCache? = null
+    val cbac: CbacCache? = null,
+    val isPrisonResident: Boolean = false
 )
