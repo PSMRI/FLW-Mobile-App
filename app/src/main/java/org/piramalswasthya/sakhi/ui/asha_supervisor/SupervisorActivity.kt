@@ -52,6 +52,7 @@ import org.piramalswasthya.sakhi.ui.notifications.NotificationPanelViewModel
 import org.piramalswasthya.sakhi.utils.BellBadgeHelper
 import org.piramalswasthya.sakhi.utils.FcmTokenUploader
 import org.piramalswasthya.sakhi.utils.FcmTopicManager
+import org.piramalswasthya.sakhi.utils.RoleConstants
 import org.piramalswasthya.sakhi.work.WorkerUtils
 import java.util.Locale
 import javax.inject.Inject
@@ -503,7 +504,10 @@ class SupervisorActivity : AppCompatActivity() {
 
 
         } else {
-            binding.navView.menu.findItem(R.id.supervisorFragment).setTitle(getString(R.string.menu_supervisor))
+            val role = viewModel.getSuperVisorSubname()
+            binding.navView.menu.findItem(R.id.supervisorFragment).setTitle(
+                if (role.isBlank() || role.equals(RoleConstants.ROLE_ASHA_SUPERVISOR, true)) getString(R.string.menu_supervisor) else role
+            )
 
         }
         binding.navView.menu.findItem(R.id.menu_logout).setOnMenuItemClickListener {
