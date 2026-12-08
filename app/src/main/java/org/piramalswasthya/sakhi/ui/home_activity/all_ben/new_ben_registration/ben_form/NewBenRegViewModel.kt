@@ -37,6 +37,7 @@ import org.piramalswasthya.sakhi.model.PreviewItem
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.network.NetworkResult
 import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.repositories.EcrRepo
 import org.piramalswasthya.sakhi.repositories.HouseholdRepo
 import org.piramalswasthya.sakhi.repositories.UserRepo
@@ -47,14 +48,15 @@ import javax.inject.Inject
 
 @HiltViewModel
 class NewBenRegViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val preferenceDao: PreferenceDao,
     @ApplicationContext context: Context,
     private val benRepo: BenRepo,
     private val householdRepo: HouseholdRepo,
     private val ecrRepo: EcrRepo,
     private val hofAbhaPrefillCache: HofAbhaPrefillCache,
-    userRepo: UserRepo
+    userRepo: UserRepo,
+    private val consentRepo: ConsentRepo
 ) : ViewModel() {
     enum class State {
         IDLE, SAVING, SAVE_SUCCESS, SAVE_FAILED
@@ -95,6 +97,8 @@ class NewBenRegViewModel @Inject constructor(
 
     companion object {
         var isOtpVerified = false
+        private const val KEY_DPDP_CONSENT_ID = "dpdp_consent_id"
+        private const val KEY_DPDP_CONSENT_REQUESTED = "dpdp_consent_requested"
     }
 
     val benIdFromArgs =
@@ -103,6 +107,30 @@ class NewBenRegViewModel @Inject constructor(
         NewBenRegFragmentArgs.fromSavedStateHandle(savedStateHandle).selectedBenId
 
     private val isAddspouse = NewBenRegFragmentArgs.fromSavedStateHandle(savedStateHandle).isAddSpouse
+
+    /**
+     * DPDP consent (FLW-1263): a new member of a household is registered only after consent is
+     * captured on the consent screen. Editing a member, the non-household flow (hhId = 0) and
+     * other flows are not gated yet.
+     */
+    val requiresDpdpConsent: Boolean = benIdFromArgs == 0L && hhId != 0L
+
+    /** Local id of the consent captured for this registration. */
+    var dpdpConsentId: String?
+        get() = savedStateHandle[KEY_DPDP_CONSENT_ID]
+        set(value) {
+            savedStateHandle[KEY_DPDP_CONSENT_ID] = value
+        }
+
+    /** True once the consent screen has been opened for this registration. */
+    var dpdpConsentRequested: Boolean
+        get() = savedStateHandle[KEY_DPDP_CONSENT_REQUESTED] ?: false
+        set(value) {
+            savedStateHandle[KEY_DPDP_CONSENT_REQUESTED] = value
+        }
+
+    val isAwaitingDpdpConsent: Boolean
+        get() = requiresDpdpConsent && dpdpConsentId == null
 
     private val _state = MutableLiveData(State.IDLE)
     val state: LiveData<State>
@@ -437,6 +465,7 @@ class NewBenRegViewModel @Inject constructor(
                         updatedBy = user.userName
                     }
                     benRepo.persistRecord(ben)
+                    dpdpConsentId?.let { consentRepo.linkToBeneficiary(it, ben.beneficiaryId) }
                     if (isHoF) {
                         household.benId = ben.beneficiaryId
                         householdRepo.updateHousehold(household)

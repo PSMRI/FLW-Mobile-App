@@ -1,5 +1,6 @@
 package org.piramalswasthya.sakhi.repositories
 
+import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import android.app.Application
 import android.net.Uri
 import android.widget.Toast
@@ -74,6 +75,7 @@ class BenRepoTest : BaseRepositoryTest() {
     @MockK private lateinit var tmcNetworkApiService: AmritApiService
     @MockK private lateinit var formResponseJsonDao: FormResponseJsonDao
     @MockK private lateinit var cufyFormResponseJsonDao: CUFYFormResponseJsonDao
+    @MockK(relaxed = true) private lateinit var consentDao: ConsentDao
 
     private lateinit var repo: BenRepo
 
@@ -83,7 +85,7 @@ class BenRepoTest : BaseRepositoryTest() {
         repo = BenRepo(
             context, benDao, householdDao, benIdGenDao, infantRegRepo,
             preferenceDao, userRepo, generalOpdDao, tmcNetworkApiService,
-            formResponseJsonDao, cufyFormResponseJsonDao
+            formResponseJsonDao, cufyFormResponseJsonDao, consentDao
         )
     }
 

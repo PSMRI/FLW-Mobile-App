@@ -1382,7 +1382,15 @@
             android:id="@+id/action_newChild_asBenRegFragment"
             app:destination="@id/newChildAsBenRegistrationFragment"
             app:launchSingleTop="true" />
+        <action
+            android:id="@+id/action_newBenRegFragment_to_consentCaptureFragment"
+            app:destination="@id/consentCaptureFragment" />
     </fragment>
+    <fragment
+        android:id="@+id/consentCaptureFragment"
+        android:name="org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment"
+        android:label="ConsentCaptureFragment"
+        tools:layout="@layout/fragment_consent_capture" />
     <fragment
         android:id="@+id/eyeSurgeryFormFragment"
         android:name="org.piramalswasthya.sakhi.ui.home_activity.all_ben.eye_surgery_registration.EyeSurgeryFormFragment"
