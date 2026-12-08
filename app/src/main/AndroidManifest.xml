@@ -141,6 +141,10 @@
 
     </application>
     <queries>
+        <!-- Lets the DPDP consent screen read the notice aloud with text-to-speech (Android 11+). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <!-- Lets SpeechToTextContract see whether a speech recognizer exists (Android 11+). -->
