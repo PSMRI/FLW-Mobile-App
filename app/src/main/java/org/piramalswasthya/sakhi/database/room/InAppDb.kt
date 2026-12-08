@@ -40,6 +40,7 @@ import org.piramalswasthya.sakhi.database.room.dao.MalariaDao
 import org.piramalswasthya.sakhi.database.room.dao.MaternalHealthDao
 import org.piramalswasthya.sakhi.database.room.dao.MdsrDao
 import org.piramalswasthya.sakhi.database.room.dao.MonthlyRecapDao
+import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import org.piramalswasthya.sakhi.database.room.dao.MosquitoNetFormResponseDao
 import org.piramalswasthya.sakhi.database.room.dao.PmjayDao
 import org.piramalswasthya.sakhi.database.room.dao.PmsmaDao
@@ -68,6 +69,11 @@ import org.piramalswasthya.sakhi.model.BadgeStreakFreezeCache
 import org.piramalswasthya.sakhi.model.BadgeSyncLogCache
 import org.piramalswasthya.sakhi.model.FormSaveLogCache
 import org.piramalswasthya.sakhi.model.MonthlyRecapCache
+import org.piramalswasthya.sakhi.model.ConsentConfigCache
+import org.piramalswasthya.sakhi.model.ConsentEvidenceCache
+import org.piramalswasthya.sakhi.model.ConsentNoticeCache
+import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
+import org.piramalswasthya.sakhi.model.ConsentRecordCache
 import org.piramalswasthya.sakhi.model.NotifHistoryCache
 import org.piramalswasthya.sakhi.model.NotifTemplateCache
 import org.piramalswasthya.sakhi.model.ABHAModel
@@ -238,10 +244,16 @@ import org.piramalswasthya.sakhi.model.dynamicEntity.mosquitonetEntity.MosquitoN
         NotifHistoryCache::class,
         FormSaveLogCache::class,
         //Monthly Recap (Recap LLD §3)
-        MonthlyRecapCache::class
+        MonthlyRecapCache::class,
+        //DPDP consent (FLW-1263)
+        ConsentConfigCache::class,
+        ConsentNoticeCache::class,
+        ConsentRecordCache::class,
+        ConsentPurposeDecisionCache::class,
+        ConsentEvidenceCache::class
     ],
     views = [BenBasicCache::class],
-    version = 79, exportSchema = true
+    version = 80, exportSchema = true
 )
 
 @TypeConverters(
@@ -316,6 +328,9 @@ abstract class InAppDb : RoomDatabase() {
     abstract val badgeDao: BadgeDao
     abstract val eveningNotifDao: EveningNotifDao
     abstract val monthlyRecapDao: MonthlyRecapDao
+
+    // DPDP consent
+    abstract val consentDao: ConsentDao
 
     companion object {
         @Volatile
