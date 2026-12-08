@@ -793,7 +793,7 @@ data class BenWithAncListDomain(
     val abortionDateString: String? get() = abortionDate?.let { getDateString(it) }
 
     val isAbortionFormFilled: Boolean
-        get() = savedAncRecords.any { it.terminationDoneBy != null }
+        get() = savedAncRecords.any { !it.serialNo.isNullOrBlank() || it.terminationDoneBy != null }
 
     val isDeliveryButtonVisible: Boolean
         get() = (finalWeeksOfPregnancy ?: 0) > 22

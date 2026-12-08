@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tpt_list">TPT তালিকা</string>
     <string name="referred_on">প্ৰেৰণৰ তাৰিখ</string>
     <string-array name="tb_submitted_yet">
         <item>ডিএমচি</item>
@@ -267,6 +268,7 @@
     <string name="tb_screening_submitted">"টিবি স্ক্ৰীনিং প্ৰেৰণ কৰা হ\'ল</string>
     <string name="screen">স্ক্ৰীন</string>
     <string name="tb_suspected_sputum_test">টিবি সন্দেহভৰা গুটিৰ পৰীক্ষা</string>
+    <string name="tb_suspected_follow_up">ফলো-আপ</string>
     <string name="tb_tracking_submitted">"টিবি অনুসৰণ প্ৰেৰণ কৰা হ\'ল</string>
     <string name="tb_suspected_alert">MOলৈ গৈ স্পুতম নমুনা প্ৰাপ্ত কৰক</string>
     <string name="tb_suspected_alert_positive">MOলৈ গৈ যাওক</string>

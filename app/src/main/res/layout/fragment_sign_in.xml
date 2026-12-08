@@ -29,22 +29,13 @@
             android:layout_height="100dp"
             android:layout_marginTop="50dp"
             android:contentDescription="@string/cd_assam_nhm_logo"
-            android:src="@drawable/logo_circle"
+            android:src="@drawable/splash_logo"
             />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
             android:text="@string/app_native_name"/>
-
-        <TextView
-            android:id="@+id/tvDemo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:fontFamily="@font/roboto_medium"
-            android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
-            android:text="@string/str_demo"/>
 
     </LinearLayout>
 

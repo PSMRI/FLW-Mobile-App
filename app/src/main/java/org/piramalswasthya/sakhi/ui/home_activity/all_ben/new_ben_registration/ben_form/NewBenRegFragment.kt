@@ -846,24 +846,24 @@ class NewBenRegFragment : Fragment() {
         if (it == 46) {
             viewLifecycleOwner.lifecycleScope.launch {
                 viewModel.formList.collect{
-                    it.get(viewModel.getIndexOfBirthCertificateFront()).value.let {
-                        if (it.toString().contains("document")) {
-                            displayPdf(it!!.toUri())
-                        } else {
-                            viewImage(it!!.toUri())
-                        }
+                    val value = it.get(viewModel.getIndexOfBirthCertificateFront()).value
+                    if (value.isNullOrBlank()) return@collect
+                    if (value.contains("document")) {
+                        displayPdf(value.toUri())
+                    } else {
+                        viewImage(value.toUri())
                     }
                 }
             }
         } else {
             viewLifecycleOwner.lifecycleScope.launch {
                 viewModel.formList.collect{
-                    it.get(viewModel.getIndexOfBirthCertificateBack()).value.let {
-                        if (it.toString().contains("document")) {
-                            displayPdf(it!!.toUri())
-                        } else {
-                            viewImage(it!!.toUri())
-                        }
+                    val value = it.get(viewModel.getIndexOfBirthCertificateBack()).value
+                    if (value.isNullOrBlank()) return@collect
+                    if (value.contains("document")) {
+                        displayPdf(value.toUri())
+                    } else {
+                        viewImage(value.toUri())
                     }
                 }
             }
