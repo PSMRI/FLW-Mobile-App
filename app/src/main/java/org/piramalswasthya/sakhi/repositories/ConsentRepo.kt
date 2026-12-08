@@ -1,0 +1,362 @@
+package org.piramalswasthya.sakhi.repositories
+
+import android.content.Context
+import com.google.gson.Gson
+import com.google.gson.JsonParser
+import com.google.gson.reflect.TypeToken
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import org.piramalswasthya.sakhi.database.room.SyncState
+import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
+import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
+import org.piramalswasthya.sakhi.model.ConsentConfigCache
+import org.piramalswasthya.sakhi.model.ConsentConfigDto
+import org.piramalswasthya.sakhi.model.ConsentConfigRequest
+import org.piramalswasthya.sakhi.model.ConsentConfigResponseData
+import org.piramalswasthya.sakhi.model.ConsentContext
+import org.piramalswasthya.sakhi.model.ConsentEvidenceCache
+import org.piramalswasthya.sakhi.model.ConsentEvidenceType
+import org.piramalswasthya.sakhi.model.ConsentMode
+import org.piramalswasthya.sakhi.model.ConsentNoticeCache
+import org.piramalswasthya.sakhi.model.ConsentNoticeDto
+import org.piramalswasthya.sakhi.model.ConsentNoticeLanguageDto
+import org.piramalswasthya.sakhi.model.ConsentNoticePurposeDto
+import org.piramalswasthya.sakhi.model.ConsentPurpose
+import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
+import org.piramalswasthya.sakhi.model.ConsentRecordCache
+import org.piramalswasthya.sakhi.network.AmritApiService
+import timber.log.Timber
+import java.io.File
+import java.security.MessageDigest
+import java.util.UUID
+import javax.inject.Inject
+
+/**
+ * DPDP consent: downloads the consent notices (config, languages, one notice per language) into
+ * the local cache, and saves consents captured on the device.
+ */
+class ConsentRepo @Inject constructor(
+    @ApplicationContext private val appContext: Context,
+    private val consentDao: ConsentDao,
+    private val api: AmritApiService,
+    private val pref: PreferenceDao,
+) {
+
+    sealed class DownloadResult {
+        /** Config and notices were downloaded and cached. */
+        object Success : DownloadResult()
+
+        /** Network or server failure; the existing cache is kept. */
+        data class Failed(val reason: String) : DownloadResult()
+    }
+
+    private val gson = Gson()
+
+    /* ---------------------------------------------------------------------------------------- */
+    /* Download                                                                                  */
+    /* ---------------------------------------------------------------------------------------- */
+
+    suspend fun downloadNotices(
+        consentContext: String = ConsentContext.REGISTRATION
+    ): DownloadResult = withContext(Dispatchers.IO) {
+        val user = pref.getLoggedInUser() ?: return@withContext DownloadResult.Failed("No logged-in user")
+        val location = pref.getLocationRecord()
+
+        // 1. Configuration. Its outcome never stops the download: when it gives no usable
+        //    project/config (any error, or 200 without data), the notices are fetched without a
+        //    projectId (the server then serves its central notice) and a default config is used.
+        val config = fetchConfigOrNull(consentContext, user, location)
+            ?: defaultConfig(consentContext)
+        val projectId: Int? = config.projectId.takeIf { it > 0 }
+        val configLanguages = parseConfig(config).languages.orEmpty().toSet()
+
+        // 2. Languages that have an active notice
+        val languagesResponse = api.getConsentNoticeLanguages(consentContext, projectId)
+        val languagesBody = languagesResponse.body()?.string()
+        if (!languagesResponse.isSuccessful || languagesBody == null) {
+            return@withContext DownloadResult.Failed("Notice languages: HTTP ${languagesResponse.code()}")
+        }
+        val languagesData = JsonParser.parseString(languagesBody).asJsonObject.get("data")
+        val languages: List<ConsentNoticeLanguageDto> =
+            if (languagesData != null && languagesData.isJsonArray) gson.fromJson(
+                languagesData, object : TypeToken<List<ConsentNoticeLanguageDto>>() {}.type
+            ) else emptyList()
+        val wanted = languages.filter {
+            !it.languageCode.isNullOrBlank() &&
+                    (configLanguages.isEmpty() || it.languageCode in configLanguages)
+        }
+
+        // 3. The active notice of every language
+        val notices = mutableListOf<ConsentNoticeCache>()
+        for (language in wanted) {
+            val code = language.languageCode!!
+            val noticeResponse = api.getActiveConsentNotice(consentContext, code, projectId)
+            if (noticeResponse.code() == 404) {
+                Timber.w("Consent notice: none published for $code")
+                continue
+            }
+            val noticeBody = noticeResponse.body()?.string()
+            if (!noticeResponse.isSuccessful || noticeBody == null) {
+                return@withContext DownloadResult.Failed("Notice $code: HTTP ${noticeResponse.code()}")
+            }
+            val noticeData = JsonParser.parseString(noticeBody).asJsonObject.get("data")
+                ?.takeIf { it.isJsonObject } ?: continue
+            val dto = gson.fromJson(noticeData, ConsentNoticeDto::class.java)
+            val cache = dto.toCache(consentContext, code, language.languageName ?: code, projectId ?: 0)
+            if (cache == null) {
+                Timber.w("Consent notice: incomplete notice for $code, skipped")
+                continue
+            }
+            notices += cache
+        }
+
+        consentDao.replaceContext(consentContext, config, notices)
+        Timber.d("Consent notices cached: project=$projectId, languages=${notices.map { it.languageCode }}")
+        DownloadResult.Success
+    }
+
+    /** Calls fetchConsentConfig; returns null on any failure or when it gives no project/config. */
+    private suspend fun fetchConfigOrNull(
+        consentContext: String,
+        user: org.piramalswasthya.sakhi.model.User,
+        location: org.piramalswasthya.sakhi.model.LocationRecord?
+    ): ConsentConfigCache? = try {
+        val response = api.fetchConsentConfig(
+            ConsentConfigRequest(
+                stateId = location?.state?.id ?: user.state.id,
+                districtId = location?.district?.id ?: user.district.id,
+                blockId = location?.block?.id ?: user.block.id,
+                serviceProviderId = user.serviceProviderId.takeIf { it > 0 },
+                context = consentContext
+            )
+        )
+        val body = response.body()?.string()
+        val data = body?.takeIf { response.isSuccessful }
+            ?.let { JsonParser.parseString(it).asJsonObject.get("data") }
+            ?.takeIf { it.isJsonObject }
+            ?.let { gson.fromJson(it, ConsentConfigResponseData::class.java) }
+        val projectId = data?.projectId
+        val configJson = data?.config
+        if (projectId == null || configJson == null) {
+            Timber.w("Consent config: no project/config in response (HTTP ${response.code()}); using defaults")
+            null
+        } else ConsentConfigCache(
+            context = consentContext,
+            projectId = projectId,
+            version = data?.version ?: 0,
+            configJson = configJson.toString(),
+            fetchedAt = System.currentTimeMillis()
+        )
+    } catch (e: Exception) {
+        Timber.w(e, "Consent config: request failed; using defaults")
+        null
+    }
+
+    /**
+     * Used when fetchConsentConfig gives nothing: all FLW methods (self-read first), no purpose or
+     * language filter, so every purpose and language of the downloaded notices is shown.
+     * projectId 0 means "no project".
+     */
+    private fun defaultConfig(consentContext: String) = ConsentConfigCache(
+        context = consentContext,
+        projectId = 0,
+        version = 0,
+        configJson = """{"enabled":true,"mandatory":true,"modes":[""" +
+                """{"mode":"SELF_READ","rank":1},{"mode":"READ_ALOUD","rank":2},{"mode":"WITNESSED","rank":3}],""" +
+                """"defaultMode":"SELF_READ","purposes":[],"languages":[]}""",
+        fetchedAt = System.currentTimeMillis()
+    )
+
+    private fun ConsentNoticeDto.toCache(
+        consentContext: String,
+        languageCode: String,
+        languageName: String,
+        projectId: Int
+    ): ConsentNoticeCache? {
+        return ConsentNoticeCache(
+            context = consentContext,
+            languageCode = languageCode,
+            languageName = languageName,
+            projectId = projectId,
+            noticeVersionId = noticeVersionId ?: return null,
+            body = body?.takeIf { it.isNotBlank() } ?: return null,
+            textHash = textHash?.takeIf { it.isNotBlank() } ?: return null,
+            dataItems = dataItems,
+            retention = retention,
+            recipients = recipients,
+            withdrawalInfo = withdrawalInfo,
+            grievanceInfo = grievanceInfo,
+            declaration = declaration,
+            representativeDeclaration = representativeDeclaration,
+            purposesJson = (purposes ?: com.google.gson.JsonArray()).toString(),
+            grievanceJson = grievance?.toString(),
+            fetchedAt = System.currentTimeMillis()
+        )
+    }
+
+    /* ---------------------------------------------------------------------------------------- */
+    /* Cached content for the consent screen                                                     */
+    /* ---------------------------------------------------------------------------------------- */
+
+    fun observeConfig(consentContext: String = ConsentContext.REGISTRATION): Flow<ConsentConfigCache?> =
+        consentDao.observeConfig(consentContext)
+
+    fun observeNotices(consentContext: String = ConsentContext.REGISTRATION): Flow<List<ConsentNoticeCache>> =
+        consentDao.observeNotices(consentContext)
+
+    fun parseConfig(config: ConsentConfigCache): ConsentConfigDto =
+        gson.fromJson(config.configJson, ConsentConfigDto::class.java)
+
+    /** Consent methods offered on mobile, in config rank order. OTP is never offered. */
+    fun modesFor(config: ConsentConfigDto): List<String> =
+        config.modes.orEmpty()
+            .filter { it.mode in ConsentMode.SUPPORTED }
+            .sortedBy { it.rank ?: Int.MAX_VALUE }
+            .mapNotNull { it.mode }
+            .distinct()
+
+    /**
+     * Purposes to show: the notice's purposes (which carry the name and description), limited to
+     * and ordered by the config's shown purposes. Mandatory purposes come first. A config purpose
+     * the notice has no text for cannot be shown and is left out.
+     */
+    fun purposesFor(notice: ConsentNoticeCache, config: ConsentConfigDto): List<ConsentPurpose> {
+        val noticePurposes: List<ConsentNoticePurposeDto> = gson.fromJson(
+            notice.purposesJson, object : TypeToken<List<ConsentNoticePurposeDto>>() {}.type
+        ) ?: emptyList()
+        val configPurposes = config.purposes.orEmpty().filter { !it.purposeCode.isNullOrBlank() }
+            .associateBy { it.purposeCode!! }
+        return noticePurposes
+            .filter { !it.purposeCode.isNullOrBlank() && !it.name.isNullOrBlank() }
+            .filter { configPurposes.isEmpty() || configPurposes[it.purposeCode]?.shown == true }
+            .map { p ->
+                val rule = configPurposes[p.purposeCode]
+                ConsentPurpose(
+                    purposeCode = p.purposeCode!!,
+                    name = p.name!!,
+                    description = p.description,
+                    isMandatory = rule?.isMandatory ?: p.isMandatory ?: false
+                ) to (rule?.rank ?: Int.MAX_VALUE)
+            }
+            .sortedWith(compareBy({ !it.first.isMandatory }, { it.second }))
+            .map { it.first }
+    }
+
+    /* ---------------------------------------------------------------------------------------- */
+    /* Capture                                                                                   */
+    /* ---------------------------------------------------------------------------------------- */
+
+    /** A temporary file for a new voice clip; moved into evidence storage when consent is saved. */
+    fun newRecordingFile(): File {
+        val dir = File(appContext.cacheDir, "consent_recordings").apply { mkdirs() }
+        return File(dir, "rec_${UUID.randomUUID()}.m4a")
+    }
+
+    data class Capture(
+        val notice: ConsentNoticeCache,
+        val config: ConsentConfigCache,
+        val mode: String,
+        val purposes: List<ConsentPurpose>,
+        val grantedPurposeCodes: Set<String>,
+        val declarationText: String,
+        val isRepresentative: Boolean,
+        val workerConfirmed: Boolean,
+        val representativeName: String?,
+        val representativeRelationship: String?,
+        val recording: File?,
+        val recordingDurationSec: Int?,
+    )
+
+    /** Saves the consent locally and returns its local id. */
+    suspend fun saveConsent(capture: Capture): String = withContext(Dispatchers.IO) {
+        val user = pref.getLoggedInUser() ?: error("No logged-in user")
+        val consentLocalId = UUID.randomUUID().toString()
+        val now = System.currentTimeMillis()
+
+        val record = ConsentRecordCache(
+            consentLocalId = consentLocalId,
+            beneficiaryId = null,
+            benRegId = null,
+            context = capture.notice.context,
+            eventType = "NEW",
+            consentingParty = if (capture.isRepresentative) "GUARDIAN" else "SELF",
+            projectId = capture.config.projectId,
+            configVersion = capture.config.version,
+            noticeVersionId = capture.notice.noticeVersionId,
+            languageCode = capture.notice.languageCode,
+            textHash = capture.notice.textHash,
+            mode = capture.mode,
+            declarationText = capture.declarationText,
+            declarationWording = if (capture.isRepresentative) "REPRESENTATIVE" else "PATIENT",
+            workerConfirmed = capture.workerConfirmed,
+            representativeName = capture.representativeName,
+            representativeRelationship = capture.representativeRelationship,
+            capturedBy = user.userId,
+            capturedAt = now,
+            syncState = SyncState.UNSYNCED
+        )
+        val decisions = capture.purposes.map {
+            ConsentPurposeDecisionCache(
+                consentLocalId = consentLocalId,
+                purposeCode = it.purposeCode,
+                decision = if (it.purposeCode in capture.grantedPurposeCodes) "GRANT" else "DENY",
+                isMandatory = it.isMandatory
+            )
+        }
+
+        var storedFile: File? = null
+        val evidence = capture.recording?.let { recording ->
+            val evidenceLocalId = UUID.randomUUID().toString()
+            val dir = File(appContext.filesDir, "consent_evidence").apply { mkdirs() }
+            val target = File(dir, "$evidenceLocalId.m4a")
+            recording.copyTo(target, overwrite = true)
+            recording.delete()
+            storedFile = target
+            ConsentEvidenceCache(
+                evidenceLocalId = evidenceLocalId,
+                consentLocalId = consentLocalId,
+                type = ConsentEvidenceType.VOICE_CLIP,
+                filePath = target.absolutePath,
+                mimeType = "audio/mp4",
+                sha256 = sha256(target),
+                sizeBytes = target.length(),
+                durationSec = capture.recordingDurationSec,
+                idempotencyKey = UUID.randomUUID().toString(),
+                serverEvidenceId = null,
+                syncState = SyncState.UNSYNCED,
+                createdAt = now
+            )
+        }
+
+        try {
+            consentDao.saveConsent(record, decisions, evidence)
+        } catch (e: Exception) {
+            storedFile?.delete()
+            throw e
+        }
+        consentLocalId
+    }
+
+    /** Links a captured consent to the beneficiary once the registration form is saved. */
+    suspend fun linkToBeneficiary(consentLocalId: String, beneficiaryId: Long) =
+        withContext(Dispatchers.IO) { consentDao.linkToBeneficiary(consentLocalId, beneficiaryId) }
+
+    /** Follows a beneficiary's temporary id to its server id after the beneficiary is synced. */
+    suspend fun onBeneficiaryIdChanged(oldBenId: Long, newBenId: Long, benRegId: Long) =
+        consentDao.updateBeneficiaryId(oldBenId, newBenId, benRegId)
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}
