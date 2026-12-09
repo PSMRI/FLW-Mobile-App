@@ -14,6 +14,7 @@ import org.piramalswasthya.sakhi.database.room.InAppDb
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
+import org.piramalswasthya.sakhi.helpers.EvidenceFileEncryptor
 import org.piramalswasthya.sakhi.model.ConsentConfigCache
 import org.piramalswasthya.sakhi.model.ConsentConfigDto
 import org.piramalswasthya.sakhi.model.ConsentConfigRequest
@@ -46,6 +47,7 @@ class ConsentRepo @Inject constructor(
     private val api: AmritApiService,
     private val pref: PreferenceDao,
     private val database: InAppDb,
+    private val evidenceFileEncryptor: EvidenceFileEncryptor,
 ) {
 
     sealed class DownloadResult {
@@ -282,6 +284,13 @@ class ConsentRepo @Inject constructor(
         return File(dir, "rec_${UUID.randomUUID()}.m4a")
     }
 
+    fun clearStaleRecordings() {
+        File(appContext.cacheDir, "consent_recordings").listFiles()?.forEach { it.delete() }
+    }
+
+    fun openEvidence(evidence: ConsentEvidenceCache) =
+        evidenceFileEncryptor.openDecrypted(File(evidence.filePath))
+
     data class Capture(
         val notice: ConsentNoticeCache,
         val config: ConsentConfigCache,
@@ -339,19 +348,21 @@ class ConsentRepo @Inject constructor(
         // The evidence copy is kept only once the consent is committed; the original recording
         // is removed only then too, so a failed save can be retried with the same clip.
         val target = recording?.let {
-            File(File(appContext.filesDir, "consent_evidence").apply { mkdirs() }, "$evidenceLocalId.m4a")
+            File(File(appContext.filesDir, "consent_evidence").apply { mkdirs() }, "$evidenceLocalId.m4a.enc")
         }
         try {
             val evidence = if (recording != null && target != null) {
-                recording.copyTo(target, overwrite = true)
+                val plainSha256 = sha256(recording)
+                val plainSize = recording.length()
+                evidenceFileEncryptor.encrypt(recording, target)
                 ConsentEvidenceCache(
                     evidenceLocalId = evidenceLocalId,
                     consentLocalId = consentLocalId,
                     type = ConsentEvidenceType.VOICE_CLIP,
                     filePath = target.absolutePath,
                     mimeType = "audio/mp4",
-                    sha256 = sha256(target),
-                    sizeBytes = target.length(),
+                    sha256 = plainSha256,
+                    sizeBytes = plainSize,
                     durationSec = capture.recordingDurationSec,
                     idempotencyKey = UUID.randomUUID().toString(),
                     serverEvidenceId = null,
