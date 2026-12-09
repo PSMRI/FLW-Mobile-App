@@ -370,10 +370,10 @@ class PregnantWomanAncVisitDatasetTest : BaseViewModelTest() {
         runCatching { d.setValueById(16, "01-01-2023"); d.updateList(16, 0) }
         runCatching { d.setValueById(18, null); d.updateList(18, 0) }
         runCatching { d.setValueById(18, "01-01-2023"); d.updateList(18, 0) }
-        // anyHighRisk with low hb and high bp side effects
+        // FLW-1254: hrpConfirm (25) now carries the low hb / high bp side effects (anyHighRisk removed)
         runCatching {
             d.setValueById(12, "6.0"); d.setValueById(9, "150/95")
-            d.setValueById(21, "opt1"); d.updateList(21, 1)
+            d.setValueById(25, "opt1"); d.updateList(25, 1)
         }
         // highRiskCondition -> other (last index)
         runCatching { d.setValueById(22, "opt79"); d.updateList(22, 79) }
@@ -408,7 +408,8 @@ class PregnantWomanAncVisitDatasetTest : BaseViewModelTest() {
         val s = mockk<PregnantWomanAncCache>(relaxed = true)
         every { s.ancDate } returns lmp + 200L * 24 * 60 * 60 * 1000
         every { s.isAborted } returns false
-        every { s.hrpConfirmed } returns false
+        // FLW-1254: High Risk Conditions are restored under hrpConfirmed = true
+        every { s.hrpConfirmed } returns true
         every { s.pregnantWomanDelivered } returns false
         every { s.anyHighRisk } returns true
         every { s.highRisk } returns "opt1"
@@ -458,7 +459,7 @@ class PregnantWomanAncVisitDatasetTest : BaseViewModelTest() {
     }
 
     @Test
-    fun `setUpPage anyHighRisk true with non-other condition skips otherHighRiskCondition`() = runTest {
+    fun `setUpPage hrpConfirmed true with non-other condition skips otherHighRiskCondition`() = runTest {
         val d = ds()
         val ben = mockk<BenRegCache>(relaxed = true)
         d.setUpPage(2, ben, regis2(), null, false, savedHighRiskNotOther())
@@ -534,14 +535,14 @@ class PregnantWomanAncVisitDatasetTest : BaseViewModelTest() {
     }
 
     @Test
-    fun `updateList anyHighRisk handler catches malformed bp value`() = runTest {
+    fun `updateList hrpConfirm handler catches malformed bp value`() = runTest {
         val d = ds()
         val ben = mockk<BenRegCache>(relaxed = true)
         d.setUpPage(1, ben, regis2(), null, false, savedPlain())
         d.setValueById(12, "8.0")
         d.setValueById(9, "abc/def")
-        d.setValueById(21, "opt1")
-        runCatching { d.updateList(21, 1) }
+        d.setValueById(25, "opt1")
+        runCatching { d.updateList(25, 1) }
         assertNotNull(d.listFlow.value)
         assertTrue(d.listFlow.value.isNotEmpty())
     }
@@ -701,5 +702,102 @@ class PregnantWomanAncVisitDatasetTest : BaseViewModelTest() {
         val cache = mockk<PregnantWomanAncCache>(relaxed = true)
         d.mapValues(cache, 0)
         verify { cache.placeOfAncId = 3 }
+    }
+
+    // ---- FLW-1254: "Any high risk conditions?" removed, High Risk Conditions nested under HRP Confirmed ----
+
+    @Test
+    fun `FLW-1254 anyHighRisk question is not shown`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(1, ben, regis2(), null, false, null)
+        assertEquals(-1, d.getIndexById(21))
+        assertTrue(d.getIndexById(25) != -1)
+        assertTrue(d.getIndexById(24) > d.getIndexById(25))
+    }
+
+    @Test
+    fun `FLW-1254 hrpConfirm yes adds who identified and high risk conditions, no removes them`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(1, ben, regis2(), null, false, null)
+        d.setValueById(25, "opt1")
+        d.updateList(25, 1)
+        assertEquals(d.getIndexById(25) + 1, d.getIndexById(26))
+        assertEquals(d.getIndexById(26) + 1, d.getIndexById(22))
+        assertEquals("opt0", d.listFlow.value.first { it.id == 22 }.value)
+        // OTHER -> other text box
+        d.setValueById(22, "opt79")
+        d.updateList(22, 79)
+        assertTrue(d.getIndexById(23) != -1)
+        // No -> all removed
+        d.setValueById(25, "opt0")
+        d.updateList(25, 0)
+        assertEquals(-1, d.getIndexById(26))
+        assertEquals(-1, d.getIndexById(22))
+        assertEquals(-1, d.getIndexById(23))
+    }
+
+    @Test
+    fun `FLW-1254 hrpConfirm yes with low hb pre-selects severe anaemia`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(1, ben, regis2(), null, false, null)
+        d.setValueById(12, "6.0")
+        d.setValueById(25, "opt1")
+        d.updateList(25, 1)
+        assertEquals("opt5", d.listFlow.value.first { it.id == 22 }.value)
+    }
+
+    @Test
+    fun `FLW-1254 mapValues mirrors hrpConfirm into anyHighRisk`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(2, ben, regis2(), null, false, savedPlain())
+        d.setValueById(25, "opt79")
+        val cache = mockk<PregnantWomanAncCache>(relaxed = true)
+        runCatching { d.mapValues(cache, 0) }
+        verify { cache.anyHighRisk = true }
+    }
+
+    @Test
+    fun `FLW-1254 legacy referral facility value maps to revised option`() = runTest {
+        every { mockResources.getStringArray(org.piramalswasthya.sakhi.R.array.anc_referral_facility_array) } returns
+                arrayOf("PHC", "CHC", "District Hospital", "Govt. Medical College")
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        val saved = savedPlain()
+        every { saved.referralFacility } returns "Primary Health Centre"
+        d.setUpPage(2, ben, regis2(), null, false, saved)
+        assertEquals("PHC", d.listFlow.value.first { it.id == 24 }.value)
+    }
+
+    @Test
+    fun `FLW-1254 HRP sub-fields stay nested under hrpConfirm when the clinical block is re-added`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(1, ben, regis2(), null, false, null)
+        d.setValueById(25, "opt1")
+        d.updateList(25, 1)
+        // maternalDeath "No" path removes and re-adds the clinical block
+        d.updateList(27, 0)
+        val hrp = d.getIndexById(25)
+        assertEquals(hrp + 1, d.getIndexById(26))
+        assertEquals(hrp + 2, d.getIndexById(22))
+        assertEquals(hrp + 3, d.getIndexById(24))
+    }
+
+    @Test
+    fun `FLW-1254 maternal death yes hides and clears HRP sub-fields`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(1, ben, regis2(), null, false, null)
+        d.setValueById(25, "opt1")
+        d.updateList(25, 1)
+        d.setValueById(27, "opt79")
+        d.updateList(27, 1)
+        assertEquals(-1, d.getIndexById(25))
+        assertEquals(-1, d.getIndexById(26))
+        assertEquals(-1, d.getIndexById(22))
     }
 }

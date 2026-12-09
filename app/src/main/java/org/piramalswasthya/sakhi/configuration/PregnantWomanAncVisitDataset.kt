@@ -463,9 +463,12 @@ class PregnantWomanAncVisitDataset(
             dateOfTTOrTdBooster,
             numFolicAcidTabGiven,
             numIfaAcidTabGiven,
-            anyHighRisk,
-            highRiskReferralFacility,
+            // FLW-1254: "Any high risk conditions?" removed; High Risk Conditions nested under "Is HRP Confirmed?"
+//            anyHighRisk,
+//            highRiskReferralFacility,
+//            hrpConfirm,
             hrpConfirm,
+            highRiskReferralFacility,
             headLine,
             fileUploadFront,
             fileUploadBack,
@@ -602,28 +605,53 @@ class PregnantWomanAncVisitDataset(
             dateOfTTOrTdBooster.value = regis.ttBooster?.let { getDateFromLong(it) }
             numFolicAcidTabGiven.value = savedAnc.numFolicAcidTabGiven.toString()
             numIfaAcidTabGiven.value = savedAnc.numIfaAcidTabGiven.toString()
-            savedAnc.anyHighRisk?.let {
-                anyHighRisk.value =
-                    if (it) anyHighRisk.entries!!.last() else anyHighRisk.entries!!.first()
-                if (it) {
-                    highRiskCondition.value =
-                        getLocalValueInArray(highRiskCondition.arrayId, saved.highRisk)
-                    list.add(list.indexOf(anyHighRisk) + 1, highRiskCondition)
-                    if (highRiskCondition.value == highRiskCondition.entries!!.last()) {
-                        otherHighRiskCondition.value = savedAnc.otherHighRisk
-                        list.add(list.indexOf(highRiskCondition) + 1, otherHighRiskCondition)
-                    }
-                }
-            }
+            // FLW-1254: "Any high risk conditions?" removed; High Risk Conditions now restored under "Is HRP Confirmed?"
+//            savedAnc.anyHighRisk?.let {
+//                anyHighRisk.value =
+//                    if (it) anyHighRisk.entries!!.last() else anyHighRisk.entries!!.first()
+//                if (it) {
+//                    highRiskCondition.value =
+//                        getLocalValueInArray(highRiskCondition.arrayId, saved.highRisk)
+//                    list.add(list.indexOf(anyHighRisk) + 1, highRiskCondition)
+//                    if (highRiskCondition.value == highRiskCondition.entries!!.last()) {
+//                        otherHighRiskCondition.value = savedAnc.otherHighRisk
+//                        list.add(list.indexOf(highRiskCondition) + 1, otherHighRiskCondition)
+//                    }
+//                }
+//            }
 
+//            highRiskReferralFacility.value =
+//                getLocalValueInArray(highRiskReferralFacility.arrayId, saved.referralFacility)
+            // FLW-1254: map referral values saved with the old option list to the revised BRD list
             highRiskReferralFacility.value =
-                getLocalValueInArray(highRiskReferralFacility.arrayId, saved.referralFacility)
+                getLocalValueInArray(
+                    highRiskReferralFacility.arrayId,
+                    mapLegacyReferralFacility(saved.referralFacility)
+                )
             hrpConfirm.value =
                 savedAnc.hrpConfirmed?.let { if (it) hrpConfirm.entries!!.last() else hrpConfirm.entries!!.first() }
             if (savedAnc.hrpConfirmed == true) {
                 hrpConfirmedBy.value =
                     getLocalValueInArray(hrpConfirmedBy.arrayId, saved.hrpConfirmedBy)
                 list.add(list.indexOf(hrpConfirm) + 1, hrpConfirmedBy)
+                // FLW-1254: High Risk Conditions nested under "Is HRP Confirmed?" = Yes
+                highRiskCondition.value =
+                    getLocalValueInArray(highRiskCondition.arrayId, saved.highRisk)
+                list.add(list.indexOf(hrpConfirmedBy) + 1, highRiskCondition)
+                if (highRiskCondition.value == highRiskCondition.entries!!.last()) {
+                    otherHighRiskCondition.value = savedAnc.otherHighRisk
+                    list.add(list.indexOf(highRiskCondition) + 1, otherHighRiskCondition)
+                }
+            } else if (savedAnc.anyHighRisk == true && !saved.highRisk.isNullOrEmpty() && list.contains(hrpConfirm)) {
+                // FLW-1254: legacy visit saved with old "Any high risk conditions? = Yes" but HRP not confirmed.
+                // Such women stay on the HRP list (anyHighRisk = 1), so show the recorded condition read-only.
+                highRiskCondition.value =
+                    getLocalValueInArray(highRiskCondition.arrayId, saved.highRisk)
+                list.add(list.indexOf(hrpConfirm) + 1, highRiskCondition)
+                if (highRiskCondition.value == highRiskCondition.entries!!.last()) {
+                    otherHighRiskCondition.value = savedAnc.otherHighRisk
+                    list.add(list.indexOf(highRiskCondition) + 1, otherHighRiskCondition)
+                }
             }
             savedAnc.maternalDeath?.let {
                 maternalDeath.value = if (it) maternalDeath.entries!!.last() else maternalDeath.entries!!.first()
@@ -799,9 +827,14 @@ class PregnantWomanAncVisitDataset(
                     dateOfTTOrTdBooster,
                     numFolicAcidTabGiven,
                     numIfaAcidTabGiven,
-                    anyHighRisk,
-                    highRiskReferralFacility,
-                    hrpConfirm
+//                    anyHighRisk,
+//                    highRiskReferralFacility,
+//                    hrpConfirm
+                    // FLW-1254: "Any high risk conditions?" removed; visible HRP sub-fields move with
+                    // hrpConfirm so they stay nested under it (and are cleared when the block is hidden)
+                    hrpConfirm,
+                    *hrpNestedVisibleItems(),
+                    highRiskReferralFacility
                 )
 
                 val isAbortedYes = isAborted.value == isAborted.entries!!.last()
@@ -878,31 +911,32 @@ class PregnantWomanAncVisitDataset(
 
             numFolicAcidTabGiven.id -> validateIntMinMax(numFolicAcidTabGiven)
             numIfaAcidTabGiven.id -> validateIntMinMax(numIfaAcidTabGiven)
-            anyHighRisk.id -> triggerDependants(
-                source = anyHighRisk,
-                passedIndex = index,
-                triggerIndex = 1,
-                target = highRiskCondition,
-                targetSideEffect = listOf(otherHighRiskCondition)
-            ).also {
-                hb.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.toDouble()?.let {
-                    if (it < 7)
-                        highRiskCondition.value = highRiskCondition.entries!![5]
-                }
-                bp.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.let {
-                    try {
-                        val sys = it.substringBefore("/").toInt()
-                        val dia = it.substringAfter("/").toInt()
-                        if (sys > 140 || dia > 90) {
-                            highRiskCondition.value = highRiskCondition.entries!![1]
-                        }
-                    }catch (e: NumberFormatException){
-                        Log.w("ANC_VISIT_FORM", "Invalid Number $e")
-                    }
-                }
-                if (highRiskCondition.value == null)
-                    highRiskCondition.value = highRiskCondition.entries!!.first()
-            }
+            // FLW-1254: "Any high risk conditions?" removed; logic moved to hrpConfirm handler
+//            anyHighRisk.id -> triggerDependants(
+//                source = anyHighRisk,
+//                passedIndex = index,
+//                triggerIndex = 1,
+//                target = highRiskCondition,
+//                targetSideEffect = listOf(otherHighRiskCondition)
+//            ).also {
+//                hb.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.toDouble()?.let {
+//                    if (it < 7)
+//                        highRiskCondition.value = highRiskCondition.entries!![5]
+//                }
+//                bp.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.let {
+//                    try {
+//                        val sys = it.substringBefore("/").toInt()
+//                        val dia = it.substringAfter("/").toInt()
+//                        if (sys > 140 || dia > 90) {
+//                            highRiskCondition.value = highRiskCondition.entries!![1]
+//                        }
+//                    }catch (e: NumberFormatException){
+//                        Log.w("ANC_VISIT_FORM", "Invalid Number $e")
+//                    }
+//                }
+//                if (highRiskCondition.value == null)
+//                    highRiskCondition.value = highRiskCondition.entries!!.first()
+//            }
 
             highRiskCondition.id -> triggerDependants(
                 source = highRiskCondition,
@@ -916,12 +950,42 @@ class PregnantWomanAncVisitDataset(
                 validateEditTextWithTextNonNumericHindiEnabled(otherHighRiskCondition)
             }
 
+//            hrpConfirm.id -> triggerDependants(
+//                source = hrpConfirm,
+//                passedIndex = index,
+//                triggerIndex = 1,
+//                target = hrpConfirmedBy,
+//            )
+            // FLW-1254: High Risk Conditions nested under "Is HRP Confirmed?"
             hrpConfirm.id -> triggerDependants(
                 source = hrpConfirm,
                 passedIndex = index,
                 triggerIndex = 1,
-                target = hrpConfirmedBy,
-            )
+                target = listOf(hrpConfirmedBy, highRiskCondition),
+                targetSideEffect = listOf(otherHighRiskCondition)
+            ).also {
+                if (index == 1) {
+                    hb.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.toDouble()?.let {
+                        if (it < 7)
+                            highRiskCondition.value = highRiskCondition.entries!![5]
+                    }
+                    bp.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.let {
+                        try {
+                            val sys = it.substringBefore("/").toInt()
+                            val dia = it.substringAfter("/").toInt()
+//                            if (sys > 140 || dia > 90) {
+                            // FLW-1254: BRD - HIGH BP is Systolic >= 140 and/or Diastolic >= 90
+                            if (sys >= 140 || dia >= 90) {
+                                highRiskCondition.value = highRiskCondition.entries!![1]
+                            }
+                        } catch (e: NumberFormatException) {
+                            Log.w("ANC_VISIT_FORM", "Invalid Number $e")
+                        }
+                    }
+                    if (highRiskCondition.value == null)
+                        highRiskCondition.value = highRiskCondition.entries!!.first()
+                }
+            }
 
             placeOfDeath.id -> {
                 val index = placeOfDeath.entries?.indexOf(placeOfDeath.value).takeIf { it!! >= 0 }
@@ -949,9 +1013,14 @@ class PregnantWomanAncVisitDataset(
                     dateOfTTOrTdBooster,
                     numFolicAcidTabGiven,
                     numIfaAcidTabGiven,
-                    anyHighRisk,
-                    highRiskReferralFacility,
+//                    anyHighRisk,
+//                    highRiskReferralFacility,
+//                    hrpConfirm,
+                    // FLW-1254: "Any high risk conditions?" removed; visible HRP sub-fields move with
+                    // hrpConfirm so they stay nested under it (and are cleared when the block is hidden)
                     hrpConfirm,
+                    *hrpNestedVisibleItems(),
+                    highRiskReferralFacility,
 
                     )
 
@@ -1042,8 +1111,12 @@ class PregnantWomanAncVisitDataset(
             updateRegistrationForTdX()
             cache.numFolicAcidTabGiven = numFolicAcidTabGiven.value?.toInt() ?: 0
             cache.numIfaAcidTabGiven = numIfaAcidTabGiven.value?.toInt() ?: 0
-            anyHighRisk.value?.let {
-                cache.anyHighRisk = it == anyHighRisk.entries!!.last()
+//            anyHighRisk.value?.let {
+//                cache.anyHighRisk = it == anyHighRisk.entries!!.last()
+//            }
+            // FLW-1254: question removed; anyHighRisk still drives the HRP list / PMSMA / sync, so mirror "Is HRP Confirmed?"
+            hrpConfirm.value?.let {
+                cache.anyHighRisk = it == hrpConfirm.entries!!.last()
             }
             cache.highRisk = getEnglishValueInArray(highRiskCondition.arrayId, highRiskCondition.value)
             cache.highRiskId = highRiskCondition.getPosition()
@@ -1064,6 +1137,19 @@ class PregnantWomanAncVisitDataset(
             cache.frontFilePath = fileUploadFront.value.toString()
             cache.backFilePath = fileUploadBack.value.toString()
         }
+    }
+
+    // FLW-1254: fields nested under "Is HRP Confirmed?" that are currently shown, in display order
+    private fun hrpNestedVisibleItems(): Array<FormElement> =
+        listOf(hrpConfirmedBy, highRiskCondition, otherHighRiskCondition)
+            .filter { getIndexById(it.id) != -1 }
+            .toTypedArray()
+
+    // FLW-1254: referral options revised per BRD; map values saved with the old list
+    private fun mapLegacyReferralFacility(saved: String?): String? = when (saved) {
+        "Primary Health Centre" -> "PHC"
+        "Community Health Centre" -> "CHC"
+        else -> saved
     }
 
     private fun updateRegistrationForTdX() {

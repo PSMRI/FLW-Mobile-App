@@ -179,10 +179,15 @@
         <item>OTHER</item>
     </string-array>
     <string-array name="anc_referral_facility_array">
-        <item>Primary Health Centre</item>
-        <item>Community Health Centre</item>
+        <!-- <item>Primary Health Centre</item> -->
+        <!-- <item>Community Health Centre</item> -->
+        <!-- <item>District Hospital</item> -->
+        <!-- <item>Other Private Hospital</item> -->
+        <!-- FLW-1254: revised BRD referral list -->
+        <item>PHC</item>
+        <item>CHC</item>
         <item>District Hospital</item>
-        <item>Other Private Hospital</item>
+        <item>Govt. Medical College</item>
     </string-array>
     <string-array name="anc_confirmed_by_array">
         <item>ANM</item>
@@ -256,6 +261,7 @@
     <string name="pmsma_tetanus_toxoid">Tetanus toxoid</string>
     <string name="pmsma_lmp">LMP</string>
     <string name="pmsma_edd">Expected Delivery</string>
+    <string name="last_td_date">Last TD Date</string>
     <string name="string_edd">EDD</string>
     <string name="pmsma_last_mestrual_period">Last Menstrual Period</string>
     <string name="pmsma_expected_delivery_date">Expected Date of Delivery</string>

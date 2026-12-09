@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import org.piramalswasthya.sakhi.configuration.PregnantWomanAncVisitDataset
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
+import org.piramalswasthya.sakhi.helpers.getDateString
 import org.piramalswasthya.sakhi.model.PregnantWomanAncCache
 import org.piramalswasthya.sakhi.model.PregnantWomanRegistrationCache
 import org.piramalswasthya.sakhi.repositories.BenRepo
@@ -24,6 +25,7 @@ import timber.log.Timber
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 @HiltViewModel
@@ -65,6 +67,17 @@ class PwAncFormViewModel @Inject constructor(
     val benAgeGender: LiveData<String>
         get() = _benAgeGender
 
+    // FLW-1254: ANC header shows LMP, EDD and last TD date
+    private val _benLmp = MutableLiveData<String?>()
+    val benLmp: LiveData<String?>
+        get() = _benLmp
+    private val _benEdd = MutableLiveData<String?>()
+    val benEdd: LiveData<String?>
+        get() = _benEdd
+    private val _lastTdDate = MutableLiveData<String?>()
+    val lastTdDate: LiveData<String?>
+        get() = _lastTdDate
+
     private val _recordExists = MutableLiveData<Boolean>()
     val recordExists: LiveData<Boolean>
         get() = _recordExists
@@ -90,7 +103,9 @@ class PwAncFormViewModel @Inject constructor(
             val ben = maternalHealthRepo.getBenFromId(benId)?.also { ben ->
                 _benName.value =
                     "${ben.firstName} ${if (ben.lastName == null) "" else ben.lastName}"
-                _benAgeGender.value = "${ben.age} ${ben.ageUnit?.name} | ${ben.gender?.name}"
+//                _benAgeGender.value = "${ben.age} ${ben.ageUnit?.name} | ${ben.gender?.name}"
+                // FLW-1254: header shows age only (gender removed)
+                _benAgeGender.value = "${ben.age} ${ben.ageUnit?.name}"
                 if (hhID.isNullOrBlank()) {
                     hhID = ben.householdId.toString()
                 }
@@ -108,6 +123,16 @@ class PwAncFormViewModel @Inject constructor(
                 Timber.e("PwAncFormViewModel: registerRecord is null for benId: $benId")
                 return@launch
             }
+            // FLW-1254: LMP / EDD / last TD date for the header
+            registerRecord.lmpDate.takeIf { it > 0L }?.let { lmp ->
+                _benLmp.value = getDateString(lmp)
+                _benEdd.value = getDateString(lmp + TimeUnit.DAYS.toMillis(280))
+            }
+            _lastTdDate.value = listOfNotNull(
+                registerRecord.tt1,
+                registerRecord.tt2,
+                registerRecord.ttBooster
+            ).filter { it > 0L }.maxOrNull()?.let { getDateString(it) }
             maternalHealthRepo.getSavedAncRecord(benId, visitNumber)?.let {
                 ancCache = it
                 originalDelivered = it.pregnantWomanDelivered

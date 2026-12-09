@@ -260,6 +260,22 @@ class PwAncFormFragment : Fragment() {
         viewModel.benAgeGender.observe(viewLifecycleOwner) {
             binding.tvAgeGender.text = it
         }
+        // FLW-1254: ANC header - LMP, EDD and last TD date
+        binding.llPatientInformation2.visibility = View.VISIBLE
+        binding.llBenPwrTrackingDetails1.visibility = View.GONE
+        binding.llBenPwrTrackingDetails2.visibility = View.GONE
+        binding.llWeeksOfPreg.visibility = View.GONE
+        binding.llLastTd.visibility = View.VISIBLE
+        val notAvailable = resources.getString(R.string.str_not_available)
+        viewModel.benLmp.observe(viewLifecycleOwner) {
+            binding.lmp.text = it ?: notAvailable
+        }
+        viewModel.benEdd.observe(viewLifecycleOwner) {
+            binding.edd.text = it ?: notAvailable
+        }
+        viewModel.lastTdDate.observe(viewLifecycleOwner) {
+            binding.lastTd.text = it ?: notAvailable
+        }
         binding.btnSubmit.setOnClickListener {
             submitAncForm()
         }

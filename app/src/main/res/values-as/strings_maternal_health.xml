@@ -52,10 +52,15 @@
         <item>অন্যান্য</item>
     </string-array>
     <string-array name="anc_referral_facility_array">
-        <item>প্ৰাথমিক চিকিৎসা চেণ্টাৰ</item>
-        <item>জনস্বাস্থ্য চেণ্টাৰ</item>
-        <item>জিলা ৰোগ চেণ্টাৰ</item>
-        <item>অন্য ব্যক্তিগত চিকিৎসা চেণ্টাৰ</item>
+        <!-- <item>প্ৰাথমিক চিকিৎসা চেণ্টাৰ</item> -->
+        <!-- <item>জনস্বাস্থ্য চেণ্টাৰ</item> -->
+        <!-- <item>জিলা ৰোগ চেণ্টাৰ</item> -->
+        <!-- <item>অন্য ব্যক্তিগত চিকিৎসা চেণ্টাৰ</item> -->
+        <!-- FLW-1254: revised BRD referral list -->
+        <item>পি.এইচ.চি.</item>
+        <item>চি.এইচ.চি.</item>
+        <item>জিলা চিকিৎসালয়</item>
+        <item>চৰকাৰী চিকিৎসা মহাবিদ্যালয়</item>
     </string-array>
     <string-array name="anc_confirmed_by_array">
         <item>ANM</item>
@@ -395,6 +400,8 @@
     </string-array>
 
     <string name="pmsma_edd">প্ৰত্যাশিত প্ৰসৱ</string>
+
+    <string name="last_td_date">শেষ টিডি তাৰিখ</string>
     <string name="string_edd">প্ৰত্যাশিত প্ৰসৱৰ তাৰিখ</string>
 <!--    <string name="string_anc_date">গৰ্ভাৱস্থাৰ যত্নৰ তাৰিখ</string>-->
 <!--    <string name="str_weeks_of_preg">গৰ্ভাৱস্থাৰ সপ্তাহ</string>-->
