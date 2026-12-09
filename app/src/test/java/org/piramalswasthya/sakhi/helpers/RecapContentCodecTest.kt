@@ -22,7 +22,9 @@ class RecapContentCodecTest {
         )
         val file = candidates.firstOrNull { it.exists() }
             ?: error("recap_content.json not found (cwd=${File(".").absolutePath})")
-        return file.readText(Charsets.UTF_8)
+        // Git may check the file out with CRLF (core.autocrlf on Windows); the mutation tests
+        // below match multi-line text with "\n", so normalise the line endings first.
+        return file.readText(Charsets.UTF_8).replace("\r\n", "\n")
     }
 
     @Test
