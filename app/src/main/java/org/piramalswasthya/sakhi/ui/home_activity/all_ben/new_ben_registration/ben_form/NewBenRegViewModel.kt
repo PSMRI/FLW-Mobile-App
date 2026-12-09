@@ -464,8 +464,12 @@ class NewBenRegViewModel @Inject constructor(
                         updatedDate = System.currentTimeMillis()
                         updatedBy = user.userName
                     }
-                    benRepo.persistRecord(ben)
-                    dpdpConsentId?.let { consentRepo.linkToBeneficiary(it, ben.beneficiaryId) }
+                    val consentId = dpdpConsentId
+                    if (consentId != null) {
+                        consentRepo.saveBeneficiaryWithConsent(consentId, ben.beneficiaryId) {
+                            benRepo.persistRecord(ben)
+                        }
+                    } else benRepo.persistRecord(ben)
                     if (isHoF) {
                         household.benId = ben.beneficiaryId
                         householdRepo.updateHousehold(household)

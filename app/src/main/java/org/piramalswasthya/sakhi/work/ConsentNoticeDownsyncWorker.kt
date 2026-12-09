@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import timber.log.Timber
@@ -46,6 +47,9 @@ class ConsentNoticeDownsyncWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val outcome = try {
             consentRepo.downloadNotices()
+        } catch (e: CancellationException) {
+            // The work was stopped: let WorkManager see it, don't count it as a failed attempt.
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Consent notice download failed")
             ConsentRepo.DownloadResult.Failed(e.message ?: e.javaClass.simpleName)

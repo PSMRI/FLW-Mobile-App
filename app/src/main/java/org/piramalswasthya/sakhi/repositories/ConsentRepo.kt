@@ -1,13 +1,16 @@
 package org.piramalswasthya.sakhi.repositories
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import org.piramalswasthya.sakhi.database.room.InAppDb
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
@@ -42,6 +45,7 @@ class ConsentRepo @Inject constructor(
     private val consentDao: ConsentDao,
     private val api: AmritApiService,
     private val pref: PreferenceDao,
+    private val database: InAppDb,
 ) {
 
     sealed class DownloadResult {
@@ -70,7 +74,8 @@ class ConsentRepo @Inject constructor(
         val config = fetchConfigOrNull(consentContext, user, location)
             ?: defaultConfig(consentContext)
         val projectId: Int? = config.projectId.takeIf { it > 0 }
-        val configLanguages = parseConfig(config).languages.orEmpty().toSet()
+        val configDto = parseConfig(config)
+        val configLanguages = configDto.languages.orEmpty().toSet()
 
         // 2. Languages that have an active notice
         val languagesResponse = api.getConsentNoticeLanguages(consentContext, projectId)
@@ -107,6 +112,12 @@ class ConsentRepo @Inject constructor(
             val cache = dto.toCache(consentContext, code, language.languageName ?: code, projectId ?: 0)
             if (cache == null) {
                 Timber.w("Consent notice: incomplete notice for $code, skipped")
+                continue
+            }
+            // A notice without the text of a mandatory purpose cannot be used to take consent.
+            val missing = missingMandatoryPurposes(cache, configDto)
+            if (missing.isNotEmpty()) {
+                Timber.w("Consent notice: $code has no text for mandatory purposes $missing, skipped")
                 continue
             }
             notices += cache
@@ -149,6 +160,8 @@ class ConsentRepo @Inject constructor(
             configJson = configJson.toString(),
             fetchedAt = System.currentTimeMillis()
         )
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Timber.w(e, "Consent config: request failed; using defaults")
         null
@@ -223,9 +236,7 @@ class ConsentRepo @Inject constructor(
      * the notice has no text for cannot be shown and is left out.
      */
     fun purposesFor(notice: ConsentNoticeCache, config: ConsentConfigDto): List<ConsentPurpose> {
-        val noticePurposes: List<ConsentNoticePurposeDto> = gson.fromJson(
-            notice.purposesJson, object : TypeToken<List<ConsentNoticePurposeDto>>() {}.type
-        ) ?: emptyList()
+        val noticePurposes = noticePurposes(notice)
         val configPurposes = config.purposes.orEmpty().filter { !it.purposeCode.isNullOrBlank() }
             .associateBy { it.purposeCode!! }
         return noticePurposes
@@ -243,6 +254,23 @@ class ConsentRepo @Inject constructor(
             .sortedWith(compareBy({ !it.first.isMandatory }, { it.second }))
             .map { it.first }
     }
+
+    /** Purpose codes the config shows as mandatory but [notice] has no name for. */
+    private fun missingMandatoryPurposes(notice: ConsentNoticeCache, config: ConsentConfigDto): List<String> {
+        val named = noticePurposes(notice)
+            .filter { !it.purposeCode.isNullOrBlank() && !it.name.isNullOrBlank() }
+            .mapNotNull { it.purposeCode }
+            .toSet()
+        return config.purposes.orEmpty()
+            .filter { it.shown == true && it.isMandatory == true && !it.purposeCode.isNullOrBlank() }
+            .mapNotNull { it.purposeCode }
+            .filter { it !in named }
+    }
+
+    private fun noticePurposes(notice: ConsentNoticeCache): List<ConsentNoticePurposeDto> =
+        gson.fromJson<List<ConsentNoticePurposeDto>>(
+            notice.purposesJson, object : TypeToken<List<ConsentNoticePurposeDto>>() {}.type
+        ) ?: emptyList()
 
     /* ---------------------------------------------------------------------------------------- */
     /* Capture                                                                                   */
@@ -306,42 +334,56 @@ class ConsentRepo @Inject constructor(
             )
         }
 
-        var storedFile: File? = null
-        val evidence = capture.recording?.let { recording ->
-            val evidenceLocalId = UUID.randomUUID().toString()
-            val dir = File(appContext.filesDir, "consent_evidence").apply { mkdirs() }
-            val target = File(dir, "$evidenceLocalId.m4a")
-            recording.copyTo(target, overwrite = true)
-            recording.delete()
-            storedFile = target
-            ConsentEvidenceCache(
-                evidenceLocalId = evidenceLocalId,
-                consentLocalId = consentLocalId,
-                type = ConsentEvidenceType.VOICE_CLIP,
-                filePath = target.absolutePath,
-                mimeType = "audio/mp4",
-                sha256 = sha256(target),
-                sizeBytes = target.length(),
-                durationSec = capture.recordingDurationSec,
-                idempotencyKey = UUID.randomUUID().toString(),
-                serverEvidenceId = null,
-                syncState = SyncState.UNSYNCED,
-                createdAt = now
-            )
+        val recording = capture.recording
+        val evidenceLocalId = UUID.randomUUID().toString()
+        // The evidence copy is kept only once the consent is committed; the original recording
+        // is removed only then too, so a failed save can be retried with the same clip.
+        val target = recording?.let {
+            File(File(appContext.filesDir, "consent_evidence").apply { mkdirs() }, "$evidenceLocalId.m4a")
         }
-
         try {
+            val evidence = if (recording != null && target != null) {
+                recording.copyTo(target, overwrite = true)
+                ConsentEvidenceCache(
+                    evidenceLocalId = evidenceLocalId,
+                    consentLocalId = consentLocalId,
+                    type = ConsentEvidenceType.VOICE_CLIP,
+                    filePath = target.absolutePath,
+                    mimeType = "audio/mp4",
+                    sha256 = sha256(target),
+                    sizeBytes = target.length(),
+                    durationSec = capture.recordingDurationSec,
+                    idempotencyKey = UUID.randomUUID().toString(),
+                    serverEvidenceId = null,
+                    syncState = SyncState.UNSYNCED,
+                    createdAt = now
+                )
+            } else null
             consentDao.saveConsent(record, decisions, evidence)
-        } catch (e: Exception) {
-            storedFile?.delete()
+        } catch (e: Throwable) {
+            target?.delete()
             throw e
         }
+        recording?.delete()
         consentLocalId
     }
 
     /** Links a captured consent to the beneficiary once the registration form is saved. */
     suspend fun linkToBeneficiary(consentLocalId: String, beneficiaryId: Long) =
         withContext(Dispatchers.IO) { consentDao.linkToBeneficiary(consentLocalId, beneficiaryId) }
+
+    /**
+     * Saves the beneficiary with [saveBeneficiary] and links the consent to it in one transaction,
+     * so sync never picks up the new beneficiary before its consent is linked.
+     */
+    suspend fun saveBeneficiaryWithConsent(
+        consentLocalId: String,
+        beneficiaryId: Long,
+        saveBeneficiary: suspend () -> Unit
+    ) = database.withTransaction {
+        saveBeneficiary()
+        consentDao.linkToBeneficiary(consentLocalId, beneficiaryId)
+    }
 
     /** Follows a beneficiary's temporary id to its server id after the beneficiary is synced. */
     suspend fun onBeneficiaryIdChanged(oldBenId: Long, newBenId: Long, benRegId: Long) =

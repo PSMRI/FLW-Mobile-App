@@ -96,7 +96,12 @@ class ConsentSpeaker(context: Context, private val onReady: () -> Unit) {
         }
         val prefix = lastUtteranceId!!.substringBeforeLast('_')
         chunks.forEachIndexed { index, chunk ->
-            tts.speak(chunk, TextToSpeech.QUEUE_ADD, null, "${prefix}_$index")
+            // A failed enqueue gets no utterance callback, so end the reading here.
+            if (tts.speak(chunk, TextToSpeech.QUEUE_ADD, null, "${prefix}_$index") == TextToSpeech.ERROR) {
+                tts.stop()
+                finish(false)
+                return
+            }
         }
     }
 

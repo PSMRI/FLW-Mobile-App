@@ -1078,7 +1078,8 @@ class NewBenRegFragment : Fragment() {
         }
 
         viewModel.recordExists.observe(viewLifecycleOwner) {
-            if (!it && !viewModel.getIsConsentAgreed() && !viewModel.isAwaitingDpdpConsent) consentAlert.show()
+            // New household members give DPDP consent instead of the old dialog.
+            if (!it && !viewModel.getIsConsentAgreed() && !viewModel.requiresDpdpConsent) consentAlert.show()
         }
 
     }

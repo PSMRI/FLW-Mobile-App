@@ -66,8 +66,8 @@ class ConsentCaptureFragment : Fragment() {
     private var recorder: ConsentVoiceRecorder? = null
     private val ticker = Handler(Looper.getMainLooper())
 
-    /** Language whose notice, purposes and methods are currently built into the views. */
-    private var renderedLanguage: String? = null
+    /** Notice version (see ConsentCaptureViewModel.currentNoticeKey) built into the views. */
+    private var renderedNoticeKey: String? = null
     private var renderedLanguageList: List<String> = emptyList()
     private var renderedMode: String? = null
     private var bindingViews = false
@@ -138,10 +138,15 @@ class ConsentCaptureFragment : Fragment() {
         binding.btnDecline.setOnClickListener { confirmDecline() }
         binding.btnAccept.setOnClickListener { viewModel.accept() }
 
-        viewModel.isDownloading.observe(viewLifecycleOwner) { downloading ->
-            binding.pbDownloading.isVisible = downloading
-            binding.tvDownloading.isVisible = downloading
-            binding.btnRetry.isEnabled = !downloading
+        viewModel.downloadState.observe(viewLifecycleOwner) { state ->
+            val running = state == ConsentCaptureViewModel.DownloadState.RUNNING
+            binding.pbDownloading.isVisible = running
+            binding.tvDownloading.isVisible = state != ConsentCaptureViewModel.DownloadState.IDLE
+            binding.tvDownloading.setText(
+                if (running) R.string.dpdp_downloading else R.string.dpdp_waiting_for_network
+            )
+            // Retry stays usable while a download only waits, so it can be started again now.
+            binding.btnRetry.isEnabled = !running
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -149,6 +154,7 @@ class ConsentCaptureFragment : Fragment() {
                 launch { viewModel.content.collect { render() } }
                 launch { viewModel.selection.collect { render() } }
                 launch { viewModel.saveState.collect { onSaveState(it) } }
+                launch { viewModel.noticeUpdated.collect { if (it) onNoticeUpdated() } }
             }
         }
     }
@@ -176,7 +182,7 @@ class ConsentCaptureFragment : Fragment() {
         speaker = null
         recorder?.release()
         recorder = null
-        renderedLanguage = null
+        renderedNoticeKey = null
         renderedLanguageList = emptyList()
         renderedMode = null
         _binding = null
@@ -212,13 +218,14 @@ class ConsentCaptureFragment : Fragment() {
 
         val notice = viewModel.currentNotice()
         if (notice == null) {
-            renderedLanguage = null
+            renderedNoticeKey = null
             renderBottomBar(R.string.dpdp_hint_choose_language)
             return
         }
 
-        if (renderedLanguage != notice.languageCode) {
-            renderedLanguage = notice.languageCode
+        val noticeKey = viewModel.currentNoticeKey()
+        if (renderedNoticeKey != noticeKey) {
+            renderedNoticeKey = noticeKey
             renderedMode = null
             buildNotice(notice)
             buildPurposes()
@@ -449,8 +456,9 @@ class ConsentCaptureFragment : Fragment() {
             return
         }
         val notice = viewModel.currentNotice() ?: return
+        val noticeKey = viewModel.selection.value.noticeKey
         s.speak(noticeText(notice).toString(), notice.languageCode) { completed ->
-            if (completed) viewModel.markNoticeRead()
+            if (completed) viewModel.markNoticeRead(noticeKey)
             renderTtsAvailability()
         }
         renderTtsAvailability()
@@ -550,6 +558,19 @@ class ConsentCaptureFragment : Fragment() {
         speaker?.stop()
         recorder?.release()
         findNavController().popBackStack()
+    }
+
+    /** The notice was replaced by a sync: drop what was in progress for the old version. */
+    private fun onNoticeUpdated() {
+        speaker?.stop()
+        if (recorder?.isRecording == true) {
+            recorder?.release()
+            ticker.removeCallbacksAndMessages(null)
+        }
+        recorder?.stopPlayback()
+        Toast.makeText(requireContext(), R.string.dpdp_notice_updated, Toast.LENGTH_LONG).show()
+        viewModel.onNoticeUpdatedShown()
+        render()
     }
 
     private fun onSaveState(state: SaveState) {

@@ -54,6 +54,8 @@ class ConsentCaptureViewModel @Inject constructor(
     /** What the health worker has entered so far. Kept here so it survives rotation. */
     data class Selection(
         val languageCode: String? = null,
+        /** Version of the notice and config this capture was started on; see [noticeKey]. */
+        val noticeKey: String? = null,
         val noticeRead: Boolean = false,
         val granted: Set<String> = emptySet(),
         val mode: String? = null,
@@ -64,6 +66,9 @@ class ConsentCaptureViewModel @Inject constructor(
         val recording: File? = null,
         val recordingDurationSec: Int = 0,
     )
+
+    /** State of the notice download job. WAITING: queued for a connection or a retry. */
+    enum class DownloadState { IDLE, WAITING, RUNNING }
 
     sealed class SaveState {
         object Idle : SaveState()
@@ -84,10 +89,16 @@ class ConsentCaptureViewModel @Inject constructor(
         else Content.Ready(config, dto, notices, modes)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Content.Loading)
 
-    /** True while the notice download job is queued or running. */
-    val isDownloading: LiveData<Boolean> = WorkManager.getInstance(application)
+    val downloadState: LiveData<DownloadState> = WorkManager.getInstance(application)
         .getWorkInfosForUniqueWorkLiveData(WorkerUtils.consentNoticePullUniqueName)
-        .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED } }
+        .map { infos ->
+            when {
+                infos.any { it.state == WorkInfo.State.RUNNING } -> DownloadState.RUNNING
+                infos.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED } ->
+                    DownloadState.WAITING
+                else -> DownloadState.IDLE
+            }
+        }
 
     private val _selection = MutableStateFlow(Selection())
     val selection: StateFlow<Selection> = _selection.asStateFlow()
@@ -95,7 +106,32 @@ class ConsentCaptureViewModel @Inject constructor(
     private val _saveState = MutableStateFlow<SaveState>(SaveState.Idle)
     val saveState: StateFlow<SaveState> = _saveState.asStateFlow()
 
-    fun retryDownload() = WorkerUtils.triggerConsentNoticePullWorker(getApplication())
+    /** Set when a sync replaced the notice being captured; the capture was restarted. */
+    private val _noticeUpdated = MutableStateFlow(false)
+    val noticeUpdated: StateFlow<Boolean> = _noticeUpdated.asStateFlow()
+
+    init {
+        // A sync can replace the cached notice or config while this screen is open. What was read,
+        // granted and recorded belongs to the old version, so the capture starts again.
+        viewModelScope.launch {
+            content.collect {
+                val s = _selection.value
+                val code = s.languageCode ?: return@collect
+                val key = keyFor(code) ?: return@collect
+                if (key != s.noticeKey) {
+                    selectLanguage(code)
+                    _noticeUpdated.value = true
+                }
+            }
+        }
+    }
+
+    fun onNoticeUpdatedShown() {
+        _noticeUpdated.value = false
+    }
+
+    /** Starts the download now, replacing a queued attempt that is waiting out its retry delay. */
+    fun retryDownload() = WorkerUtils.triggerConsentNoticePullWorker(getApplication(), replaceQueued = true)
 
     /* ---------- Derived content ---------- */
 
@@ -103,6 +139,19 @@ class ConsentCaptureViewModel @Inject constructor(
         val ready = content.value as? Content.Ready ?: return null
         return ready.notices.firstOrNull { it.languageCode == _selection.value.languageCode }
     }
+
+    private fun noticeKey(notice: ConsentNoticeCache, config: ConsentConfigCache) =
+        listOf(notice.languageCode, notice.noticeVersionId, notice.textHash, config.projectId, config.version)
+            .joinToString("|")
+
+    private fun keyFor(languageCode: String): String? {
+        val ready = content.value as? Content.Ready ?: return null
+        val notice = ready.notices.firstOrNull { it.languageCode == languageCode } ?: return null
+        return noticeKey(notice, ready.config)
+    }
+
+    /** Version key of the notice now cached for the chosen language. */
+    fun currentNoticeKey(): String? = _selection.value.languageCode?.let { keyFor(it) }
 
     fun currentPurposes(): List<ConsentPurpose> {
         val ready = content.value as? Content.Ready ?: return emptyList()
@@ -138,11 +187,18 @@ class ConsentCaptureViewModel @Inject constructor(
         discardRecording()
         _selection.update {
             // A different language means a different notice: it has to be read again.
-            Selection(languageCode = code, mode = if (code == null) null else defaultMode())
+            Selection(
+                languageCode = code,
+                noticeKey = code?.let { keyFor(it) },
+                mode = if (code == null) null else defaultMode()
+            )
         }
     }
 
-    fun markNoticeRead() = _selection.update { it.copy(noticeRead = true) }
+    /** [forNoticeKey]: the notice version that was read; ignored if the notice changed since. */
+    fun markNoticeRead(forNoticeKey: String? = _selection.value.noticeKey) = _selection.update {
+        if (forNoticeKey != it.noticeKey) it else it.copy(noticeRead = true)
+    }
 
     fun setPurposeGranted(code: String, granted: Boolean) = _selection.update {
         it.copy(granted = if (granted) it.granted + code else it.granted - code)
@@ -207,6 +263,7 @@ class ConsentCaptureViewModel @Inject constructor(
         val ready = content.value as? Content.Ready ?: return
         val notice = currentNotice() ?: return
         val s = _selection.value
+        if (s.noticeKey == null || currentNoticeKey() != s.noticeKey) return
         val mode = s.mode ?: return
         val purposes = currentPurposes()
         _saveState.value = SaveState.Saving

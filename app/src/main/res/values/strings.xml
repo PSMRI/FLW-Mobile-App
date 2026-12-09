@@ -1894,6 +1894,8 @@
     <string name="dpdp_cancel">Cancel</string>
     <string name="dpdp_unavailable">Consent notices are not on this phone yet. Connect to the internet and tap Retry. A member cannot be registered without consent.</string>
     <string name="dpdp_downloading">Downloading consent notices…</string>
+    <string name="dpdp_notice_updated">The consent notice has been updated. Please go through it again.</string>
+    <string name="dpdp_waiting_for_network">Waiting for an internet connection to download consent notices.</string>
     <string name="dpdp_retry">Retry</string>
     <string name="dpdp_save_failed">Could not save consent. Please try again.</string>
 </resources>

@@ -85,8 +85,10 @@ class ConsentVoiceRecorder(
 
     fun play(file: File, onComplete: () -> Unit): Boolean {
         stopPlayback()
+        // Held in [player] before setup, so a failure below is released by stopPlayback().
+        val p = MediaPlayer().also { player = it }
         return try {
-            player = MediaPlayer().apply {
+            p.apply {
                 setDataSource(file.absolutePath)
                 setOnCompletionListener {
                     stopPlayback()
