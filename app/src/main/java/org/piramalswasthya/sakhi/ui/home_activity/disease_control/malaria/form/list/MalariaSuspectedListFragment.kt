@@ -273,15 +273,24 @@ class MalariaSuspectedListFragment : Fragment() {
 
     private fun tableRender() {
         binding.includeBottleTable.tableHeading.visibility = View.GONE
-        binding.includeBottleTable.bottleNum.text = "Net Distributed? (Yes/No)"
-        binding.includeBottleTable.date.text = "Date"
+        binding.includeBottleTable.bottleNum.text = getString(R.string.net_distributed_yes_no)
+        binding.includeBottleTable.date.text = getString(R.string.date)
 
         binding.includeBottleTable.tableRv.layoutManager = LinearLayoutManager(requireContext())
         viewModelMosquitoNet.bottleList.observe(viewLifecycleOwner) { list ->
 
             if (!list.isNullOrEmpty()) {
                 binding.includeBottleTable.llTable.visibility = View.VISIBLE
-                binding.includeBottleTable.tableRv.adapter = BottleAdapter(list)
+                val localizedList = list.map { item ->
+                    item.copy(
+                        bottleNumber = when {
+                            item.bottleNumber.equals("Yes", ignoreCase = true) -> getString(R.string.yes)
+                            item.bottleNumber.equals("No", ignoreCase = true) -> getString(R.string.no)
+                            else -> item.bottleNumber
+                        }
+                    )
+                }
+                binding.includeBottleTable.tableRv.adapter = BottleAdapter(localizedList)
             } else {
                 binding.includeBottleTable.llTable.visibility = View.GONE
             }

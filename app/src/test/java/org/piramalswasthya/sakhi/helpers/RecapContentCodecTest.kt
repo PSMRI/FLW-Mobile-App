@@ -22,6 +22,7 @@ class RecapContentCodecTest {
         )
         val file = candidates.firstOrNull { it.exists() }
             ?: error("recap_content.json not found (cwd=${File(".").absolutePath})")
+
         // Git may check the file out with CRLF (core.autocrlf on Windows); the mutation tests
         // below match multi-line text with "\n", so normalise the line endings first.
         return file.readText(Charsets.UTF_8).replace("\r\n", "\n")
@@ -200,7 +201,7 @@ class RecapContentCodecTest {
         assertNull(
             mutatedBundle {
                 it.replace(
-                    "\"id\": \"MEDIUM\",\n      \"minCount\": 3",
+                    Regex("\"id\": \"MEDIUM\",\\r?\\n      \"minCount\": 3"),
                     "\"id\": \"MEDIUM\",\n      \"minCount\": 4",
                 )
             }

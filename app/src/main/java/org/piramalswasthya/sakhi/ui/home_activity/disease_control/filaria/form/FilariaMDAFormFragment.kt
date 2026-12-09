@@ -176,7 +176,16 @@ class FilariaMDAFormFragment : Fragment() {
 
             if (!list.isNullOrEmpty()) {
                 binding.includeBottleTable.llTable.visibility = View.VISIBLE
-                binding.includeBottleTable.tableRv.adapter = BottleAdapter(list)
+                val localizedList = list.map { item ->
+                    item.copy(
+                        bottleNumber = when {
+                            item.bottleNumber.equals("Yes", ignoreCase = true) -> getString(R.string.yes)
+                            item.bottleNumber.equals("No", ignoreCase = true) -> getString(R.string.no)
+                            else -> item.bottleNumber
+                        }
+                    )
+                }
+                binding.includeBottleTable.tableRv.adapter = BottleAdapter(localizedList)
             } else {
                 binding.includeBottleTable.llTable.visibility = View.GONE
             }

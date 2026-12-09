@@ -1077,6 +1077,7 @@
     <string name="title_activity_supervisor">পৰ্যবেক্ষক</string>
     <string name="mosquito_net_on">মহ জাল চালু</string>
     <string name="mosquito_net_off">মহ জাল বন্ধ</string>
+    <string name="net_distributed_yes_no">মহ জাল বিতৰণ কৰা হৈছে? (হয়/নহয়)</string>
     <string name="btn_apply">প্ৰয়োগ কৰক</string>
     <string name="tv_date_of_death">মৃত্যুৰ তাৰিখ</string>
     <string name="iv_case_status_tv">কেছ স্থিতি</string>
@@ -1522,7 +1523,6 @@
     <string name="abha_not_created_message">আভা আইডি সৃষ্টি কৰা হোৱা নাই। আপুনি নতুন আভা আইডি সৃষ্টি কৰিব বিচাৰেনে?</string>
     <string name="unknown">অজ্ঞাত</string>
     <string name="email">ইমেইল</string>
-    <string name="app_native_name">উৎপ্ৰেৰণা</string>
     <string name="tb_suspected_copd_case">সন্দেহজনক COPD ৰোগী</string>
     <string name="tb_suspected_leprosy_case">সন্দেহজনক কুষ্ঠ ৰোগী</string>
     <string name="tb_suspected_ncd_case">সন্দেহজনক NCD ৰোগী</string>
@@ -1617,14 +1617,14 @@
     <string name="kp_risk_other">অন্যান্য</string>
 
     <!-- FLW-1144 Routine Immunization worklist -->
-    <string name="imm_due_this_month">এই মাহত দেয়</string>
-    <string name="imm_scheduled_next_month">পৰৰ মাহৰ বাবে নিৰ্ধাৰিত</string>
-    <string name="imm_dose_stage">ডোছ পৰ্যায়</string>
+    <string name="imm_due_this_month">এই মাহৰ দেয় তালিকা</string>
+    <string name="imm_scheduled_next_month">পিছৰ মাহৰ দেয় তালিকা</string>
+    <string name="imm_dose_stage">ডোছ অনুসৰি ফিল্টাৰ:</string>
     <string name="imm_select_dose_stage">ডোছ পৰ্যায় বাছক</string>
     <string name="imm_no_match_for_filters">বাছনি কৰা ফিল্টাৰৰ সৈতে কোনো হিতাধিকাৰী মিলা নাই।</string>
     <plurals name="imm_beneficiary_count">
-        <item quantity="one">%d হিতাধিকাৰী</item>
-        <item quantity="other">%d হিতাধিকাৰী</item>
+        <item quantity="one">%d টা শিশু</item>
+        <item quantity="other">%d টা শিশু</item>
     </plurals>
     <string name="next_follow_up_will_be_available_from">পৰৱৰ্তী ফলো-আপ %1$s ৰ পৰা উপলব্ধ হ\'ব</string>
     <string name="follow_up_date_cannot_be_in_the_future">ফলো-আপৰ তাৰিখ ভৱিষ্যতৰ হ\'ব নোৱাৰে</string>
