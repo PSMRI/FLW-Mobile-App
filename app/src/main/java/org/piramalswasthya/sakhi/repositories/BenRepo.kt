@@ -1,5 +1,6 @@
 package org.piramalswasthya.sakhi.repositories
 
+import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import android.app.Application
 import android.net.Uri
 import android.widget.Toast
@@ -49,7 +50,8 @@ class BenRepo @Inject constructor(
     private val generalOpdDao: GeneralOpdDao,
     private val tmcNetworkApiService: AmritApiService,
     private val formResponseJsonDao: FormResponseJsonDao,
-    private val provideCUFYFormResponseJsonDao: CUFYFormResponseJsonDao
+    private val provideCUFYFormResponseJsonDao: CUFYFormResponseJsonDao,
+    private val consentDao: ConsentDao
 ) {
 
     private suspend fun persistDownsyncHouseholds(households: List<HouseholdCache>) {
@@ -481,6 +483,12 @@ class BenRepo @Inject constructor(
                     formResponseJsonDao.updateVisitBenId(
                         oldBenId = ben.beneficiaryId,
                         newBenId = newBenId
+                    )
+                    // DPDP consent captured at registration follows the beneficiary to its server id
+                    consentDao.updateBeneficiaryId(
+                        oldBenId = ben.beneficiaryId,
+                        newBenId = newBenId,
+                        benRegId = newBenRegId
                     )
                     //FIX TO MAP UPDATED BEN-ID FOR HOF
                     householdDao.getHousehold(ben.householdId)

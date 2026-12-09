@@ -59,6 +59,7 @@ import org.piramalswasthya.sakhi.model.Gender
 import org.piramalswasthya.sakhi.ui.abha_id_activity.AbhaIdActivity
 import org.piramalswasthya.sakhi.ui.checkFileSize
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_form.NewBenRegViewModel.Companion.isOtpVerified
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_form.NewBenRegViewModel.State
 import org.piramalswasthya.sakhi.work.WorkerUtils
@@ -553,6 +554,7 @@ class NewBenRegFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        if (!gateOnDpdpConsent()) return
         if (viewModel.hhId == 0L) {
             requireActivity().onBackPressedDispatcher.addCallback(
                 viewLifecycleOwner,
@@ -842,6 +844,30 @@ class NewBenRegFragment : Fragment() {
         }
     }
 
+    /**
+     * DPDP consent (FLW-1263): opens the consent screen before a new household member is
+     * registered. Returns false when the registration must not open (consent not given).
+     */
+    private fun gateOnDpdpConsent(): Boolean {
+        if (!viewModel.isAwaitingDpdpConsent) return true
+        val navController = findNavController()
+        val result = navController.currentBackStackEntry?.savedStateHandle
+            ?.remove<String>(ConsentCaptureFragment.RESULT_CONSENT_ID)
+        when {
+            result != null -> viewModel.dpdpConsentId = result
+            viewModel.dpdpConsentRequested -> {
+                // Came back from the consent screen without consent: registration stays closed.
+                navigateBackFromRegistration()
+                return false
+            }
+            else -> {
+                viewModel.dpdpConsentRequested = true
+                navController.navigate(R.id.action_newBenRegFragment_to_consentCaptureFragment)
+            }
+        }
+        return true
+    }
+
     private fun viewDocuments(it: Int) {
         if (it == 46) {
             viewLifecycleOwner.lifecycleScope.launch {
@@ -1052,7 +1078,8 @@ class NewBenRegFragment : Fragment() {
         }
 
         viewModel.recordExists.observe(viewLifecycleOwner) {
-            if (!it && !viewModel.getIsConsentAgreed()) consentAlert.show()
+            // New household members give DPDP consent instead of the old dialog.
+            if (!it && !viewModel.getIsConsentAgreed() && !viewModel.requiresDpdpConsent) consentAlert.show()
         }
 
     }

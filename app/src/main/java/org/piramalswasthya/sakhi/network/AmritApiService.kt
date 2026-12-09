@@ -44,6 +44,26 @@ interface AmritApiService {
         @Part meetingImages: List<MultipartBody.Part>
     ): Response<ResponseBody>
 
+    /* ---------- DPDP consent notice download (FLW-1263) ---------- */
+
+    @POST("common-api/customization/consent/fetchConsentConfig")
+    suspend fun fetchConsentConfig(
+        @Body request: ConsentConfigRequest
+    ): Response<ResponseBody>
+
+    @GET("consent-api/consent/v1/notices/active/languages")
+    suspend fun getConsentNoticeLanguages(
+        @Query("context") context: String,
+        @Query("projectId") projectId: Int?
+    ): Response<ResponseBody>
+
+    @GET("consent-api/consent/v1/notices/active")
+    suspend fun getActiveConsentNotice(
+        @Query("context") context: String,
+        @Query("lang") languageCode: String,
+        @Query("projectId") projectId: Int?
+    ): Response<ResponseBody>
+
     @POST("flw-api/maa-meetings/getAll")
     suspend fun getMaaMeetings(@Body userDetail: GetDataRequest): Response<ResponseBody>
 

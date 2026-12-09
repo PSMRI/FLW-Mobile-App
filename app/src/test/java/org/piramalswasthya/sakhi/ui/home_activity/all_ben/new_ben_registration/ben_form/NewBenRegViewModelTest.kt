@@ -1,5 +1,6 @@
 package org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_form
 
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import android.content.Context
 import android.content.res.Resources
 import android.net.Uri
@@ -194,7 +195,8 @@ class NewBenRegViewModelTest : BaseViewModelTest() {
         householdRepo,
         ecrRepo,
         hofAbhaPrefillCache,
-        userRepo
+        userRepo,
+        mockk<ConsentRepo>(relaxed = true)
     )
 
     private fun familyMemberBen(id: Long, gender: Gender, relationPosition: Int): BenRegCache {

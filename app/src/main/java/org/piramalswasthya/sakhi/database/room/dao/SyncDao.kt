@@ -247,6 +247,10 @@ interface SyncDao {
                 "    SELECT 52 as id, 'General Check-up' as name, gc.syncState as syncState " +
                 "    FROM GENERAL_CHECKUP gc " +
                 "    INNER JOIN beneficiary b ON b.beneficiaryId = gc.benId " +
+                "    UNION ALL " +
+                "    SELECT 53 as id, 'Consent' as name, cr.syncState as syncState " +
+                "    FROM CONSENT_RECORD cr " +
+                "    WHERE cr.beneficiaryId IS NOT NULL " +
                 ") AS combined_data " +
                 "GROUP BY id, name, syncState " +
                 "ORDER BY id; "

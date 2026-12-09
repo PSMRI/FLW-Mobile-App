@@ -50,6 +50,7 @@ object WorkerUtils {
     const val pushWorkerUniqueName = "PUSH-TO-AMRIT"
     const val pullWorkerUniqueName = "PULL-FROM-AMRIT"
     const val syncGateUniqueName = "SYNC-GATE"
+    const val consentNoticePullUniqueName = "CONSENT-NOTICE-PULL"
 
     private val networkOnlyConstraint = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -663,6 +664,23 @@ object WorkerUtils {
         WorkContinuation.combine(listOf(chainA, chainB, chainC, chainD, chainE, chainF))
             .then(setSyncCompleteWorker)
             .enqueue()
+    }
+
+    /**
+     * DPDP consent (FLW-1263): downloads the consent config and the notice of every language.
+     * Kept apart from the full pull chain, which runs only until the first full pull completes,
+     * so notices are refreshed at every login and on manual sync. Waits for network.
+     */
+    /** [replaceQueued]: restart a download that is queued (e.g. waiting out a retry delay). */
+    fun triggerConsentNoticePullWorker(context: Context, replaceQueued: Boolean = false) {
+        val request = syncRequestBuilder<ConsentNoticeDownsyncWorker>()
+            .addTag(ConsentNoticeDownsyncWorker.name)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            consentNoticePullUniqueName,
+            if (replaceQueued) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+            request
+        )
     }
 
     fun triggerD2dSyncWorker(context: Context) {

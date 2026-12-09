@@ -879,6 +879,8 @@ class HomeActivity : AppCompatActivity(), MessageUpdate {
 
     private fun setUpFirstTimePullWorker() {
         WorkerUtils.triggerPeriodicPncEcUpdateWorker(this)
+        // DPDP consent notices: needed offline before any household member is registered
+        WorkerUtils.triggerConsentNoticePullWorker(this)
         // FLW-1251: started/stopped with the server flag in applyGamificationState()
         // WorkerUtils.triggerBadgeWorkers(this)
         // taskCompletionBus.start()
@@ -974,6 +976,7 @@ class HomeActivity : AppCompatActivity(), MessageUpdate {
             lastClickTime = SystemClock.elapsedRealtime()
 
             WorkerUtils.triggerAmritPushWorker(this)
+            WorkerUtils.triggerConsentNoticePullWorker(this)
             if (!pref.isFullPullComplete)
                 WorkerUtils.triggerAmritPullWorker(this)
             binding.drawerLayout.close()
