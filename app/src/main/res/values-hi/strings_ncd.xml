@@ -184,6 +184,8 @@
     <string name="tb_tracking_submitted">टीबी ट्रैकिंग जमा हो गई</string>
     <string name="track">ट्रैक करें</string>
     <string name="filled_on">भरा गया दिनांक</string>
+    <!-- FLW-1279: TB Screening List popup -->
+    <string name="tb_screened_on">स्क्रीनिंग दिनांक %1$s</string>
     <string name="save">सहेजें (Save)</string>
     <string name="tb_suspected_alert">चिकित्सा अधिकारी को भेजें और बलगम का नमूना लें</string>
     <string name="tb_suspected_alert_positive">चिकित्सा अधिकारी को भेजें</string>

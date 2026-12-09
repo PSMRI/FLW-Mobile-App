@@ -25,7 +25,9 @@ import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.adapters.TbScreeningListAdapter
 import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
 import org.piramalswasthya.sakhi.databinding.FragmentDisplaySearchRvButtonBinding
+import org.piramalswasthya.sakhi.databinding.RvItemTbScreeningHistoryBinding
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
+import org.piramalswasthya.sakhi.ui.setSyncState
 
 @AndroidEntryPoint
 class TBScreeningListFragment : Fragment() {
@@ -119,20 +121,35 @@ class TBScreeningListFragment : Fragment() {
                 cornerRadii = floatArrayOf(32f, 32f, 32f, 32f, 0f, 0f, 0f, 0f)
             }
         }
-        item.tbRecords.sortedBy { it.visitDate }.forEachIndexed { index, record ->
-            content.addView(TextView(requireContext()).apply {
-                val date = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
-                    .format(java.util.Date(record.visitDate))
-                text = "${if (index == 0) "1" else "${index + 1}"} TB screening ($date)"
-                textSize = 16f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Color.BLACK)
-                setPadding(12, 18, 12, 18)
-                setOnClickListener {
-                    dialog.dismiss()
-                    findNavController().navigate(TBScreeningListFragmentDirections.actionTBScreeningListFragmentToTBScreeningFormFragment(item.ben.benId, record.id, true))
-                }
-            })
+//        item.tbRecords.sortedBy { it.visitDate }.forEachIndexed { index, record ->
+//            content.addView(TextView(requireContext()).apply {
+//                val date = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
+//                    .format(java.util.Date(record.visitDate))
+//                text = "${if (index == 0) "1" else "${index + 1}"} TB screening ($date)"
+//                textSize = 16f
+//                setTypeface(typeface, Typeface.BOLD)
+//                setTextColor(Color.BLACK)
+//                setPadding(12, 18, 12, 18)
+//                setOnClickListener {
+//                    dialog.dismiss()
+//                    findNavController().navigate(TBScreeningListFragmentDirections.actionTBScreeningListFragmentToTBScreeningFormFragment(item.ben.benId, record.id, true))
+//                }
+//            })
+//        }
+        // FLW-1279: each screening row shows "Screened on <date>" + View button + sync state, like the NCD Eligible List popup
+        val dateFormat = java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.ENGLISH)
+        item.tbRecords.sortedBy { it.visitDate }.forEach { record ->
+            val row = RvItemTbScreeningHistoryBinding.inflate(layoutInflater, content, false)
+            row.tvScreenedOn.text = getString(
+                R.string.tb_screened_on,
+                dateFormat.format(java.util.Date(record.visitDate))
+            )
+            row.ivSyncState.setSyncState(record.syncState)
+            row.btnView.setOnClickListener {
+                dialog.dismiss()
+                findNavController().navigate(TBScreeningListFragmentDirections.actionTBScreeningListFragmentToTBScreeningFormFragment(item.ben.benId, record.id, true))
+            }
+            content.addView(row.root)
         }
         dialog.setContentView(content)
         dialog.show()

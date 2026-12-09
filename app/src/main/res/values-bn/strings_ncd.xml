@@ -190,6 +190,8 @@
     <string name="tb_tracking_submitted">যক্ষ্মা ট্র্যাকিং জমা দেওয়া হয়েছে</string>
     <string name="track">ট্র্যাক</string>
     <string name="filled_on">"পূরণ করা হয়েছে "</string>
+    <!-- FLW-1279: TB Screening List popup -->
+    <string name="tb_screened_on">স্ক্রিনিং করা হয়েছে %1$s</string>
     <string name="save">সংরক্ষণ করুন</string>
     <string name="tb_suspected_alert">এমও-তে রেফার করুন এবং থুতুর নমুনা সংগ্রহ করুন</string>
     <string name="refer_to_hwc_facility_alert">আপনি কি এইচডব্লিউসি সুবিধায় রেফার করতে চান?</string>

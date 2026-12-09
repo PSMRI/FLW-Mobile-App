@@ -193,6 +193,8 @@
     <string name="track">Track</string>
     <string name="tb_suspected_follow_up">Follow Up</string>
     <string name="filled_on">"Filled on "</string>
+    <!-- FLW-1279: TB Screening List popup -->
+    <string name="tb_screened_on">Screened on %1$s</string>
     <string name="save">Save</string>
     <string name="tb_suspected_alert">Refer to MO and collect the Sputum sample</string>
     <string name="refer_to_hwc_facility_alert">Do you want to refer to HWC facility?</string>

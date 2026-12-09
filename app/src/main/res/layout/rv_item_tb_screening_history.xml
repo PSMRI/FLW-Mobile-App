@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FLW-1279: TB Screening List popup row (Screened on <date> + View), same look as rv_item_ncd_cbac_element -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="@dimen/padding_normal">
+
+    <TextView
+        android:id="@+id/tv_screened_on"
+        android:layout_width="250dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="3"
+        android:padding="@dimen/padding_normal"
+        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+        tools:text="Screened on Oct 14, 2026" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_view"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:backgroundTint="?attr/colorPrimary"
+        android:text="@string/view"
+        android:textColor="?attr/colorOnPrimary" />
+
+    <ImageView
+        android:id="@+id/iv_sync_state"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginHorizontal="@dimen/padding_small"
+        android:layout_weight="1"
+        android:contentDescription="@string/iv_sync_state_tv"
+        app:iconTint="@android:color/holo_green_dark"
+        tools:src="@drawable/cloud_upload" />
+
+</LinearLayout>
