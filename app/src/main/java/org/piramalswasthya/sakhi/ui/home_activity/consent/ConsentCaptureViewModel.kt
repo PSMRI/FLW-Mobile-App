@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -111,6 +112,7 @@ class ConsentCaptureViewModel @Inject constructor(
     val noticeUpdated: StateFlow<Boolean> = _noticeUpdated.asStateFlow()
 
     init {
+        viewModelScope.launch(Dispatchers.IO) { consentRepo.clearStaleRecordings() }
         // A sync can replace the cached notice or config while this screen is open. What was read,
         // granted and recorded belongs to the old version, so the capture starts again.
         viewModelScope.launch {
