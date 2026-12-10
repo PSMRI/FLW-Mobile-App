@@ -17,6 +17,8 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkContinuation
 import androidx.work.WorkManager
+import androidx.work.workDataOf
+import timber.log.Timber
 import org.piramalswasthya.sakhi.work.dynamicWoker.AncHomeVisitPushWorker
 import org.piramalswasthya.sakhi.work.dynamicWoker.AncHomeVisitSyncWorker
 import org.piramalswasthya.sakhi.work.dynamicWoker.BenIfaFormSyncWorker
@@ -51,6 +53,7 @@ object WorkerUtils {
     const val pullWorkerUniqueName = "PULL-FROM-AMRIT"
     const val syncGateUniqueName = "SYNC-GATE"
     const val consentNoticePullUniqueName = "CONSENT-NOTICE-PULL"
+    const val consentSyncUniqueName = "CONSENT-SYNC"
 
     private val networkOnlyConstraint = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -225,6 +228,9 @@ object WorkerUtils {
             syncRequestBuilder<GeneralCheckupPushWorker>()
                 .addTag("push_group2_screening").build(),
             syncRequestBuilder<GCReferralFollowUpPushWorker>()
+                .addTag("push_group2_screening").build(),
+            // DPDP consent (FLW-1263): needs the beneficiary's benRegId from group 1.
+            syncRequestBuilder<ConsentSyncWorker>()
                 .addTag("push_group2_screening").build(),
         )
 
@@ -681,6 +687,26 @@ object WorkerUtils {
             if (replaceQueued) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
             request
         )
+    }
+
+    /**
+     * DPDP consent sync outside the push chain: on its own, it may retry with backoff without
+     * holding up the push cycle.
+     * [runNow] (app start, "Sync pending records"): replaces a run that is still waiting, for
+     * example for a retry after an error, so the sync starts now. Otherwise KEEP: a run already
+     * queued or running is enough (used by the push chain's hand-over).
+     */
+    fun triggerConsentSyncWorker(context: Context, runNow: Boolean = false) {
+        val request = syncRequestBuilder<ConsentSyncWorker>()
+            .setInputData(workDataOf(ConsentSyncWorker.KEY_STANDALONE to true))
+            .addTag("consent_sync")
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            consentSyncUniqueName,
+            if (runNow) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+            request
+        )
+        Timber.d("ConsentSyncWorker enqueued (runNow=$runNow)")
     }
 
     fun triggerD2dSyncWorker(context: Context) {

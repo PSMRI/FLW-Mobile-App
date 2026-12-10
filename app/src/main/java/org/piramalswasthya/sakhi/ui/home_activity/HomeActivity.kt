@@ -881,6 +881,9 @@ class HomeActivity : AppCompatActivity(), MessageUpdate {
         WorkerUtils.triggerPeriodicPncEcUpdateWorker(this)
         // DPDP consent notices: needed offline before any household member is registered
         WorkerUtils.triggerConsentNoticePullWorker(this)
+        // DPDP consent status (getAll); also sends any consent not yet on the server. The push
+        // chain runs it only when there is something to push, so it is started here as well.
+        WorkerUtils.triggerConsentSyncWorker(this, runNow = true)
         // FLW-1251: started/stopped with the server flag in applyGamificationState()
         // WorkerUtils.triggerBadgeWorkers(this)
         // taskCompletionBus.start()
@@ -977,6 +980,8 @@ class HomeActivity : AppCompatActivity(), MessageUpdate {
 
             WorkerUtils.triggerAmritPushWorker(this)
             WorkerUtils.triggerConsentNoticePullWorker(this)
+            // Consent status (getAll) is downloaded even when there is nothing to push.
+            WorkerUtils.triggerConsentSyncWorker(this, runNow = true)
             if (!pref.isFullPullComplete)
                 WorkerUtils.triggerAmritPullWorker(this)
             binding.drawerLayout.close()
