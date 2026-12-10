@@ -35,6 +35,10 @@ interface NcdReferalDao {
     @Query("SELECT * FROM NCD_REFER WHERE benId = :benId LIMIT 1")
     suspend fun getReferalFromBenId(benId: Long): ReferalCache?
 
+    // FLW-1281: every referral of a beneficiary (NCD follow-ups are linked to one of them)
+    @Query("SELECT * FROM NCD_REFER WHERE benId = :benId")
+    suspend fun getAllReferalsOfBen(benId: Long): List<ReferalCache>
+
     @Query("SELECT type FROM NCD_REFER WHERE benId = :benId AND referralReason = :referralReason LIMIT 1")
     suspend fun getReferralType(benId: Long, referralReason: String?): String?
 

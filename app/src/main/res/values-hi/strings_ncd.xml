@@ -318,5 +318,25 @@
     <string name="tb_alert_collect_sputum">एचडब्ल्यूसी (HWC) को रेफर करें और बलगम का नमूना लें।</string>
     <string name="tb_alert_screen_family">एचडब्ल्यूसी (HWC) को रेफर करें और परिवार के सभी सदस्यों की जांच के लिए एएनएम/एमपीडब्ल्यू को सूचित करें।</string>
     <string name="tb_alert_collect_sputum_and_screen_family">एचडब्ल्यूसी (HWC) को रेफर करें, बलगम का नमूना लें और परिवार के सभी सदस्यों की जांच के लिए एएनएम/एमपीडब्ल्यू को सूचित करें।</string>
-</resources>
 
+    <!-- FLW-1281: NCD referral follow-up -->
+    <string name="ncd_follow_up_status">फॉलो-अप स्थिति</string>
+    <string name="ncd_status_hypertension">उच्च रक्तचाप (BP)</string>
+    <string name="ncd_status_diabetes">मधुमेह (DM)</string>
+    <string name="ncd_status_cancer">कैंसर</string>
+    <string name="ncd_status_other">अन्य</string>
+    <string name="ncd_status_normal">सामान्य</string>
+    <string name="ncd_type_of_cancer">कैंसर का प्रकार</string>
+    <string name="ncd_cancer_oral">मुख</string>
+    <string name="ncd_cancer_cervical">गर्भाशय ग्रीवा</string>
+    <string name="ncd_cancer_breast">स्तन</string>
+    <string name="ncd_cancer_other">अन्य</string>
+    <string name="ncd_card">एनसीडी कार्ड</string>
+    <string name="ncd_select_follow_up_status">कम से कम एक फॉलो-अप स्थिति चुनें</string>
+    <string name="ncd_select_cancer_type">कैंसर का प्रकार चुनें</string>
+    <string name="ncd_select_date_between">%1$s और आज के बीच की तारीख चुनें</string>
+    <string name="ncd_add_follow_visit">फॉलो-अप विज़िट जोड़ें</string>
+    <string name="ncd_follow_up_count">फॉलो-अप (%1$d)</string>
+    <string name="ncd_follow_up_visit_n">फॉलो-अप विज़िट %1$d</string>
+    <string name="ncd_last_follow_up">विज़िट-%1$d · फॉलो-अप तारीख %2$s</string>
+</resources>

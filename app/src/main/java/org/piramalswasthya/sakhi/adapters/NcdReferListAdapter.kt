@@ -25,14 +25,20 @@ import org.piramalswasthya.sakhi.R
         private val visible: Boolean,
         private val followUpVisible: (BenWithCbacReferDomain) -> Boolean = { visible },
         private val isPresumptiveTbReferral: (BenWithCbacReferDomain) -> Boolean = { false },
+        // FLW-1281: false for the ASHA supervisor (view only)
+        private val canAddNcdFollowUp: Boolean = true,
     ) : ListAdapter<BenWithCbacReferDomain, NcdReferListAdapter.BenCbacViewHolder>(
         BenDiffUtilCallBack
     ) {
 
         private object BenDiffUtilCallBack : DiffUtil.ItemCallback<BenWithCbacReferDomain>() {
+//            override fun areItemsTheSame(
+//                oldItem: BenWithCbacReferDomain, newItem: BenWithCbacReferDomain
+//            ) = oldItem.ben.benId == newItem.ben.benId
+            // FLW-1281: one beneficiary can have several referral cards (NCD, COPD, Cancer)
             override fun areItemsTheSame(
                 oldItem: BenWithCbacReferDomain, newItem: BenWithCbacReferDomain
-            ) = oldItem.ben.benId == newItem.ben.benId
+            ) = oldItem.referalCac.id == newItem.referalCac.id
 
             override fun areContentsTheSame(
                 oldItem: BenWithCbacReferDomain, newItem: BenWithCbacReferDomain
@@ -55,7 +61,8 @@ import org.piramalswasthya.sakhi.R
                 userName: String,
                 listener: NcdReferallickListener,
                 visible: Boolean,
-                isPresumptiveTbReferral: Boolean
+                isPresumptiveTbReferral: Boolean,
+                canAddNcdFollowUp: Boolean = true
             ) {
                 binding.benWithCbac = item
                 binding.referredFrom.text = userName
@@ -140,7 +147,66 @@ import org.piramalswasthya.sakhi.R
                 }
                 binding.age.text = getLocalizedAge(binding.root.context, item.ben.dob)
 
+                // FLW-1281: NCD card - Start Follow-up, then Add Follow Visit + Follow up (n)
+                if (item.isNcdReferral && !isGcReferral && !isPresumptiveTbReferral) {
+                    bindNcdFollowUp(item, listener, visible, canAddNcdFollowUp)
+                } else {
+                    binding.btnAddFollowVisit.visibility = View.GONE
+                    binding.tvNcdLastFollowUp.visibility = View.GONE
+                }
+            }
 
+            private fun bindNcdFollowUp(
+                item: BenWithCbacReferDomain,
+                listener: NcdReferallickListener,
+                visible: Boolean,
+                canAddNcdFollowUp: Boolean
+            ) {
+                val context = binding.root.context
+                val visits = item.ncdVisits
+                val started = visits.isNotEmpty()
+                val canAdd = visible && canAddNcdFollowUp && !item.ben.isDeath
+
+                binding.btnAddFollowVisit.visibility = if (started && canAdd) View.VISIBLE else View.GONE
+                binding.btnAddFollowVisit.setOnClickListener {
+                    listener.onClickedFollowUp(item.ben, item.referalCac, false)
+                }
+
+                binding.tvNcdLastFollowUp.visibility = if (started) View.VISIBLE else View.GONE
+                if (started) {
+                    val last = visits.last()
+                    val date = displayDate(last.followUpDate) ?: displayDate(last.treatmentStartDate)
+                    binding.tvNcdLastFollowUp.text = if (date != null) {
+                        context.getString(R.string.ncd_last_follow_up, visits.size, date)
+                    } else {
+                        context.getString(R.string.visit_format, visits.size)
+                    }
+                }
+
+                binding.btnFollowUp.apply {
+                    if (started) {
+                        // past visits stay viewable, also for a dead beneficiary
+                        visibility = if (visible) View.VISIBLE else View.GONE
+                        text = context.getString(R.string.ncd_follow_up_count, visits.size)
+                        setBackgroundColor(ContextCompat.getColor(context, android.R.color.holo_green_dark))
+                        setOnClickListener { listener.openNcdVisits(item) }
+                    } else {
+                        visibility = if (canAdd) View.VISIBLE else View.GONE
+                        text = context.getString(R.string.start_follow_up)
+                        setBackgroundColor(ContextCompat.getColor(context, android.R.color.holo_red_dark))
+                        setOnClickListener { listener.onClickedFollowUp(item.ben, item.referalCac, false) }
+                    }
+                }
+            }
+
+            /** yyyy-MM-dd (stored) as dd-MM-yyyy. */
+            private fun displayDate(value: String?): String? {
+                if (value.isNullOrBlank()) return null
+                return runCatching {
+                    val parsed = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH)
+                        .apply { isLenient = false }.parse(value.take(10))
+                    java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.ENGLISH).format(parsed!!)
+                }.getOrNull()
             }
         }
 
@@ -155,15 +221,18 @@ import org.piramalswasthya.sakhi.R
                 userName,
                 listener,
                 followUpVisible(item),
-                isPresumptiveTbReferral(item)
+                isPresumptiveTbReferral(item),
+                canAddNcdFollowUp
             )
         }
 
 
 
         class NcdReferallickListener(
+            // FLW-1281: Follow up (n) on an NCD card opens its visits sheet (first, so existing
+            // `NcdReferallickListener { ... }` callers keep passing goToFollowUp as the trailing lambda)
+            val openNcdVisits: (BenWithCbacReferDomain) -> Unit = {},
             val goToFollowUp: (benId: Long, hhId: Long, referReason: String?, referredDate: Long, referralType: String?, isViewMode: Boolean) -> Unit
-
         ) {
             // Preserve the two-argument entry point used by the row's data-binding expression.
             fun onClickedFollowUp(item: BenBasicDomain, referalCac: ReferalCache) =

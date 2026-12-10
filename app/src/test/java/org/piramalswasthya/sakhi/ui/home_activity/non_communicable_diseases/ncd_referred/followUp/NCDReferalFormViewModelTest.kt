@@ -54,7 +54,7 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         viewModel = buildViewModel("Suspected NCD case")
     }
 
-    private fun buildViewModel(referReason: String, isViewMode: Boolean = false) = NCDReferalFormViewModel(
+    private fun buildViewModel(referReason: String, isViewMode: Boolean = false, followUpRecordId: Int = -1) = NCDReferalFormViewModel(
         repository,
         tbReferralFollowUpRepository,
         gcReferralFollowUpRepository,
@@ -66,7 +66,8 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
             "hhId" to 2L,
             "referReason" to referReason,
             "referredDate" to 0L,
-            "isViewMode" to isViewMode
+            "isViewMode" to isViewMode,
+            "followUpRecordId" to followUpRecordId
         ))
     )
 
@@ -269,6 +270,9 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         coEvery { repository.getAllVisitsByBeneficiary(any(), any()) } returns history
         coEvery { repository.getSavedSchema(any()) } returns cached
         coEvery { repository.getFormSchema(any()) } returns dto
+        // FLW-1281
+        coEvery { repository.getReferralsOfBen(any()) } returns emptyList()
+        coEvery { repository.getFormResponseById(any()) } returns null
     }
 
     private fun ncdFieldOf(id: String): FormFieldDto =
@@ -326,6 +330,8 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
     // loadFormSchema() Tests
     // =====================================================
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `loadFormSchema prepares a first visit`() = runTest {
         stubNcd(defaultNcdSchema())
@@ -343,6 +349,7 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertFalse(ncdFieldOf("follow_up_date").visible)
         assertTrue(ncdFieldOf("diagnosis").isEditable)
     }
+    */
 
     @Test
     fun `loadFormSchema keeps schema null when nothing is available`() = runTest {
@@ -384,6 +391,8 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertEquals(1, viewModel.visitHistory.value.size)
     }
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `loadFormSchema switches to follow up mode after a main visit`() = runTest {
         stubNcd(defaultNcdSchema(), history = listOf(ncdVisit(1, 0)))
@@ -398,7 +407,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertTrue(ncdFieldOf("follow_up_date").isEditable)
         assertNull(ncdFieldOf("follow_up_date").value)
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `loadFormSchema rolls over to the next visit after six follow ups`() = runTest {
         stubNcd(defaultNcdSchema(), history = listOf(ncdVisit(1, 6)))
@@ -410,7 +422,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertEquals(0, viewModel.followUpNo)
         assertFalse(viewModel.isFollowUpMode)
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `loadFormSchema copies the diagnosis array from the last main visit`() = runTest {
         stubNcd(
@@ -432,7 +447,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertEquals("2024-01-10", ncdFieldOf("treatment_start_date").value)
         assertFalse(ncdFieldOf("treatment_start_date").isEditable)
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `loadFormSchema splits a comma separated diagnosis`() = runTest {
         stubNcd(
@@ -447,7 +465,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
 
         assertEquals(listOf("DM", "HTN"), ncdFieldOf("diagnosis").value)
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `loadFormSchema uses an empty diagnosis when none is stored`() = runTest {
         stubNcd(defaultNcdSchema(), history = listOf(ncdVisit(1, 0)))
@@ -457,6 +478,7 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
 
         assertEquals(emptyList<String>(), ncdFieldOf("diagnosis").value)
     }
+    */
 
     @Test
     fun `loadFormSchema in view mode disables fields`() = runTest {
@@ -512,6 +534,8 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertEquals("Visit-1", fields.first { it.fieldId == "visit_label" }.value)
     }
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `getVisibleFields excludes hidden follow up date`() = runTest {
         stubNcd(defaultNcdSchema())
@@ -522,7 +546,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
 
         assertTrue(fields.none { it.fieldId == "follow_up_date" })
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `getVisibleFields maps options validation and conditional`() = runTest {
         stubNcd(
@@ -545,6 +572,7 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertNotNull(other.validation)
         assertNotNull(other.conditional)
     }
+    */
 
     // =====================================================
     // saveFormResponses() Tests
@@ -606,6 +634,8 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertNull(viewModel.getFollowUpDateErrorFromUI())
     }
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `getFollowUpDateErrorFromUI reports a missing follow up date`() = runTest {
         stubNcd(defaultNcdSchema(), history = listOf(ncdVisit(1, 0)))
@@ -617,7 +647,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertNotNull(error)
         assertEquals(R.string.follow_up_date_required_or_invalid, error!!.resId)
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `getFollowUpDateErrorFromUI reports a date before the treatment start`() = runTest {
         stubNcd(defaultNcdSchema(), history = listOf(ncdVisit(1, 0)))
@@ -630,7 +663,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertNotNull(error)
         assertEquals(R.string.follow_up_must_be_after_treatment, error!!.resId)
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `getFollowUpDateErrorFromUI reports an invalid treatment date in db`() = runTest {
         stubNcd(defaultNcdSchema(), history = listOf(ncdVisit(1, 0, treatmentStartDate = "10/01/2024")))
@@ -643,7 +679,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertNotNull(error)
         assertEquals(R.string.invalid_treatment_date_in_db, error!!.resId)
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `getFollowUpDateErrorFromUI rejects a future month`() = runTest {
         val treatment = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(
@@ -665,7 +704,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         assertNotNull(error)
         assertEquals(R.string.follow_up_cannot_be_future_month, error!!.resId)
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `getFollowUpDateErrorFromUI accepts the month after the last follow up`() = runTest {
         stubNcd(
@@ -681,7 +723,10 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
 
         assertNull(viewModel.getFollowUpDateErrorFromUI())
     }
+    */
 
+    // FLW-1281: replaced by the per-referral Visit-n flow (see the FLW-1281 tests below)
+    /*
     @Test
     fun `getFollowUpDateErrorFromUI rejects a month that is not the next one`() = runTest {
         stubNcd(
@@ -699,5 +744,208 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
 
         assertNotNull(error)
         assertEquals(R.string.follow_up_must_be_next_month, error!!.resId)
+    }
+    */
+
+    // =====================================================
+    // FLW-1281: NCD referral follow-up (Visit-n per referral)
+    // =====================================================
+
+    private fun ncdRecord(
+        id: Int,
+        visitNo: Int,
+        followUpNo: Int,
+        fields: String = "",
+        diagnosisCodes: String? = "Diabetes (DM)",
+        treatmentStartDate: String = "2024-01-10",
+        followUpDate: String? = null
+    ) = NCDReferalFormResponseJsonEntity(
+        id = id,
+        benId = 1L,
+        hhId = 2L,
+        visitNo = visitNo,
+        followUpNo = followUpNo,
+        treatmentStartDate = treatmentStartDate,
+        followUpDate = followUpDate,
+        diagnosisCodes = diagnosisCodes,
+        formId = "CDTF_001",
+        version = 1,
+        formDataJson = """{"fields":{$fields}}"""
+    )
+
+    private fun ncdSchemaWithStatus() = ncdSchema(
+        ncdField("visit_label"),
+        ncdField("follow_up_no"),
+        ncdField("diagnosis"),
+        ncdField("treatment_start_date"),
+        ncdField("follow_up_date")
+    )
+
+    @Test
+    fun `FLW-1281 first visit of a referral is Visit-1 with status options and dates`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.visitNo)
+        assertEquals("Visit-1", ncdFieldOf("visit_label").value)
+        assertFalse(ncdFieldOf("follow_up_no").visible)
+        assertTrue(ncdFieldOf("diagnosis").isEditable)
+        assertEquals(5, (ncdFieldOf("diagnosis").options as List<*>).size)
+        assertFalse(ncdFieldOf("cancer_type").visible)
+        assertTrue(ncdFieldOf("treatment_start_date").isEditable)
+        assertTrue(ncdFieldOf("follow_up_date").visible)
+        assertTrue(ncdFieldOf("follow_up_date").required)
+        assertFalse(viewModel.isNcdReadOnly)
+    }
+
+    @Test
+    fun `FLW-1281 next visit carries the status and the treatment date`() = runTest {
+        stubNcd(
+            ncdSchemaWithStatus(),
+            history = listOf(ncdRecord(5, 1, 0, fields = """"diagnosis":["DM","HTN"]"""))
+        )
+
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertEquals(2, viewModel.visitNo)
+        assertEquals("Visit-2", ncdFieldOf("visit_label").value)
+        assertEquals(listOf("Diabetes (DM)", "Hypertension (BP)"), ncdFieldOf("diagnosis").value)
+        assertTrue(ncdFieldOf("diagnosis").isEditable)
+        assertEquals("10-01-2024", ncdFieldOf("treatment_start_date").value)
+        assertFalse(ncdFieldOf("treatment_start_date").isEditable)
+    }
+
+    @Test
+    fun `FLW-1281 visits of another referral are not counted`() = runTest {
+        stubNcd(
+            ncdSchemaWithStatus(),
+            history = listOf(
+                ncdRecord(5, 1, 0, fields = """"referral_reason":"Suspected COPD case","referral_month":202401""")
+            )
+        )
+
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.visitNo)
+    }
+
+    @Test
+    fun `FLW-1281 normal keeps only normal and hides the dates`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        viewModel.updateFieldValue("diagnosis", listOf("Diabetes (DM)", "Normal"))
+
+        assertEquals(listOf("Normal"), ncdFieldOf("diagnosis").value)
+        assertFalse(ncdFieldOf("treatment_start_date").visible)
+        assertFalse(ncdFieldOf("follow_up_date").visible)
+        assertNull(ncdFieldOf("follow_up_date").value)
+    }
+
+    @Test
+    fun `FLW-1281 cancer shows the type of cancer`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        viewModel.updateFieldValue("diagnosis", listOf("Cancer"))
+
+        assertTrue(ncdFieldOf("cancer_type").visible)
+        assertTrue(viewModel.getNcdErrors().any { it.fieldId == "cancer_type" && it.resId == R.string.ncd_select_cancer_type })
+
+        viewModel.updateFieldValue("cancer_type", "Oral")
+        assertTrue(viewModel.getNcdErrors().none { it.fieldId == "cancer_type" })
+    }
+
+    @Test
+    fun `FLW-1281 status is required`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.getNcdErrors().any { it.fieldId == "diagnosis" && it.resId == R.string.ncd_select_follow_up_status })
+    }
+
+    @Test
+    fun `FLW-1281 follow up date cannot be before the previous visit's follow up date`() = runTest {
+        stubNcd(
+            ncdSchemaWithStatus(),
+            history = listOf(ncdRecord(5, 1, 0, followUpDate = "2024-03-01"))
+        )
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        viewModel.updateFieldValue("follow_up_date", "15-02-2024")
+        assertTrue(viewModel.getNcdErrors().any { it.fieldId == "follow_up_date" && it.resId == R.string.ncd_select_date_between })
+
+        viewModel.updateFieldValue("follow_up_date", "05-03-2024")
+        assertTrue(viewModel.getNcdErrors().none { it.fieldId == "follow_up_date" })
+    }
+
+    @Test
+    fun `FLW-1281 viewing a saved visit is read only with its own values`() = runTest {
+        viewModel = buildViewModel("Suspected NCD case", isViewMode = true, followUpRecordId = 5)
+        stubNcd(
+            ncdSchemaWithStatus(),
+            history = listOf(
+                ncdRecord(
+                    5, 1, 0,
+                    fields = """"diagnosis":["Cancer"],"cancer_type":"Oral","follow_up_date":"05-02-2024"""",
+                    diagnosisCodes = "Cancer"
+                ),
+                ncdRecord(6, 1, 1)
+            )
+        )
+
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.isNcdReadOnly)
+        assertEquals(1, viewModel.visitNo)
+        assertEquals(listOf("Cancer"), ncdFieldOf("diagnosis").value)
+        assertFalse(ncdFieldOf("diagnosis").isEditable)
+        assertEquals("Oral", ncdFieldOf("cancer_type").value)
+        assertEquals("05-02-2024", ncdFieldOf("follow_up_date").value)
+        assertTrue(viewModel.getNcdErrors().isEmpty())
+    }
+
+    @Test
+    fun `FLW-1281 save keeps the server numbering of the beneficiary`() = runTest {
+        stubNcd(ncdSchemaWithStatus(), history = listOf(ncdRecord(5, 1, 6)))
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+        viewModel.updateFieldValue("follow_up_date", "05-03-2024")
+        val json = slot<String>()
+
+        runCatching { viewModel.saveFormResponses(1L, 2L) }
+        advanceUntilIdle()
+
+        coVerify {
+            repository.saveVisitOrFollowUp(
+                1L, 2L, 2, 0, "2024-01-10", "2024-03-05", listOf("Diabetes (DM)"), "CDTF_001", capture(json), any()
+            )
+        }
+        assertTrue(json.captured.contains("\"referral_reason\":\"Suspected NCD case\""))
+        assertTrue(json.captured.contains("visit_saved_at"))
+    }
+
+    @Test
+    fun `FLW-1281 save of a normal visit sends no dates`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+        viewModel.updateFieldValue("diagnosis", listOf("Normal"))
+
+        runCatching { viewModel.saveFormResponses(1L, 2L) }
+        advanceUntilIdle()
+
+        coVerify {
+            repository.saveVisitOrFollowUp(1L, 2L, 1, 0, "", null, listOf("Normal"), "CDTF_001", any(), any())
+        }
     }
 }

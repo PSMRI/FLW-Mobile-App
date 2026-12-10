@@ -119,6 +119,8 @@
 
         inner class FormViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             private val label: TextView = view.findViewById(R.id.tvLabel)
+            // FLW-1281: label size from the layout, restored when a view is reused
+            private val defaultLabelSizePx = label.textSize
             private val inputContainer: ViewGroup = view.findViewById(R.id.inputContainer)
             private val viewHolderScope = MainScope()
             private var muacDebounceJob: Job? = null
@@ -249,6 +251,12 @@
                 } else {
                     label.text = field.label
                 }
+                // FLW-1281: smaller "NCD Card" label on the NCD follow-up, as in the ANC visit form
+                if (formId == FormConstants.CDTF_001 && field.type == "image") {
+                    label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
+                } else {
+                    label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, defaultLabelSizePx)
+                }
 
 
                 inputContainer.removeAllViews()
@@ -325,11 +333,16 @@
                             is String -> v.split(",").map { it.trim() }.toMutableSet()
                             else -> mutableSetOf()
                         }
+                        // FLW-1281: NCD follow-up - while "Normal" is ticked the other statuses are disabled
+                        val isNcdNormalSelected = formId == FormConstants.CDTF_001 &&
+                                field.fieldId == "diagnosis" && selectedValues.contains("Normal")
                         field.options?.forEach { option ->
                             val checkBox = CheckBox(context).apply {
                                 text = option.label
                                 isChecked = selectedValues.contains(option.value)
-                                isEnabled = !isViewOnly && field.isEditable
+//                                isEnabled = !isViewOnly && field.isEditable
+                                isEnabled = !isViewOnly && field.isEditable &&
+                                        !(isNcdNormalSelected && option.value != "Normal")
                                 if (option.highlight) setTextColor(ContextCompat.getColor(context, R.color.gc_emergency))
                                 layoutParams = LinearLayout.LayoutParams(
                                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -766,6 +779,9 @@
                                     (formId == FormConstants.Tb_Referral_Follow_Up ||
                                         formId == FormConstants.GC_REFERRAL_FOLLOW_UP) &&
                                         field.fieldId == "follow_up_date"
+                                // FLW-1281: NCD follow-up dates - from validation.minDate (referral / treatment date) to today
+                                val isNcdFollowUpDate = formId == FormConstants.CDTF_001 &&
+                                        (field.fieldId == "treatment_start_date" || field.fieldId == "follow_up_date")
 
                                 if (field.fieldId == "ifa_provision_date") {
                                     minDate = minVisitDate
@@ -781,7 +797,8 @@
                                     }
                                 }
                                 else {
-                                    if (isTptDateField || isTbReferralFollowUpDate) {
+//                                    if (isTptDateField || isTbReferralFollowUpDate) {
+                                    if (isTptDateField || isTbReferralFollowUpDate || isNcdFollowUpDate) {
                                             minDate = field.validation?.minDate?.let { minDateValue ->
                                                 listOf("dd-MM-yyyy", "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss")
                                                     .firstNotNullOfOrNull { pattern ->

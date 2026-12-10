@@ -726,7 +726,11 @@ data class BenWithCbacReferDomain(
         if (savedCbacRecords.map { it.syncState }
                 .all { it == SyncState.SYNCED }) SyncState.SYNCED else SyncState.UNSYNCED,
     val gcReferralFollowUp : List<GCReferralFollowUpEntity> = emptyList(),
-    val ncdFollowUpForms: List<NCDReferalFormResponseJsonEntity> = emptyList()
+    val ncdFollowUpForms: List<NCDReferalFormResponseJsonEntity> = emptyList(),
+    // FLW-1281: CBAC NCD referral, its own follow-up visits (oldest first) and whether a Normal visit closed it
+    val isNcdReferral: Boolean = false,
+    val ncdVisits: List<NCDReferalFormResponseJsonEntity> = emptyList(),
+    val isNcdClosed: Boolean = false
 )
 
 data class BenWithCbacDomain(

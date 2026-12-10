@@ -151,7 +151,12 @@ class TBScreeningListFragment : Fragment() {
             }
             content.addView(row.root)
         }
-        dialog.setContentView(content)
+//        dialog.setContentView(content)
+        // FLW-1279: scrollable so every screening row stays reachable when there are many
+        val scrollView = androidx.core.widget.NestedScrollView(requireContext()).apply {
+            addView(content)
+        }
+        dialog.setContentView(scrollView)
         dialog.show()
     }
 

@@ -28,6 +28,7 @@ import org.piramalswasthya.sakhi.adapters.dynamicAdapter.FormRendererAdapter
 import org.piramalswasthya.sakhi.configuration.dynamicDataSet.FormField
 import org.piramalswasthya.sakhi.databinding.FragmentNcdReferalFollowUpFormBinding
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
+import org.piramalswasthya.sakhi.ui.home_activity.non_communicable_diseases.ncd_referred.NcdFollowUpRules
 import org.piramalswasthya.sakhi.ui.home_activity.disease_control.general_checkup.form.GeneralCheckupFormViewModel
 import org.piramalswasthya.sakhi.utils.Log
 import org.piramalswasthya.sakhi.utils.dynamicFormConstants.FormConstants
@@ -120,6 +121,9 @@ class NCDReferalFormFragment : Fragment() {
         hhId = args.hhId
         referReason = args.referReason
 
+        // FLW-1281: NCD labels in the current language (the cached server schema may be in another one)
+        if (viewModel.isNcdForm) viewModel.ncdText = buildNcdText()
+
         setupFormRecyclerView()
         setupFollowUpTable()
         setupFabEdit()
@@ -158,7 +162,9 @@ class NCDReferalFormFragment : Fragment() {
             formId = when {
                 viewModel.isGcForm -> FormConstants.GC_REFERRAL_FOLLOW_UP
                 viewModel.isTbForm -> FormConstants.Tb_Referral_Follow_Up
-                else -> null
+//                else -> null
+                // FLW-1281: NCD follow-up (Normal disables the other statuses, date bounds, NCD Card label)
+                else -> FormConstants.CDTF_001
             }
         )
 
@@ -178,6 +184,12 @@ class NCDReferalFormFragment : Fragment() {
 
         lifecycleScope.launch {
             viewModel.visitHistory.collectLatest { history ->
+                // FLW-1281: NCD visits are listed in the Follow up (n) sheet, not in the form
+                if (viewModel.isNcdForm) {
+                    table.root.isGone = true
+                    binding.followupHeading.isGone = true
+                    return@collectLatest
+                }
                 val followUpsOnly = history.filter { it.followUpNo >= 1 }
 
                 table.root.isVisible = followUpsOnly.isNotEmpty()
@@ -207,7 +219,11 @@ class NCDReferalFormFragment : Fragment() {
     private fun setupSaveButton() {
         binding.btnSave.setOnClickListener { handleFormSubmission() }
     }
+    private var isSaving = false
+
     private fun handleFormSubmission() {
+        // FLW-1281: one tap, one visit
+        if (isSaving) return
         val currentSchema = viewModel.schema.value ?: return
 
         val updatedFields = formAdapter.getUpdatedFields()
@@ -224,7 +240,15 @@ class NCDReferalFormFragment : Fragment() {
             }
         }
 
-        val followUpError = viewModel.getFollowUpDateErrorFromUI()
+//        val followUpError = viewModel.getFollowUpDateErrorFromUI()
+        // FLW-1281: the NCD form has its own date rules (getNcdErrors); the monthly rule no longer applies
+        val followUpError = if (viewModel.isNcdForm) null else viewModel.getFollowUpDateErrorFromUI()
+        viewModel.getNcdErrors().forEach { ncdError ->
+            val message = getString(ncdError.resId, *ncdError.formatArgs.toTypedArray())
+            currentSchema.sections.flatMap { it.fields }
+                .find { it.fieldId == ncdError.fieldId }?.errorMessage = message
+            updatedFields.find { it.fieldId == ncdError.fieldId }?.errorMessage = message
+        }
         if (followUpError != null) {
             val errorMessage = getString(followUpError.resId, *followUpError.formatArgs.toTypedArray())
             currentSchema.sections.flatMap { it.fields }
@@ -256,6 +280,8 @@ class NCDReferalFormFragment : Fragment() {
         }
         if (hasErrors) return
 
+        isSaving = true
+        binding.btnSave.isEnabled = false
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -264,6 +290,8 @@ class NCDReferalFormFragment : Fragment() {
                 WorkerUtils.triggerAmritPushWorker(requireContext())
                 findNavController().popBackStack()
             } catch (_: Exception) {
+                isSaving = false
+                _binding?.btnSave?.isEnabled = true
             }
         }
     }
@@ -333,14 +361,39 @@ class NCDReferalFormFragment : Fragment() {
                         }
 
                         formAdapter.updateFields(visibleFields)
-                        binding.btnSave.isVisible = !viewModel.isViewMode
-                        binding.fabEdit.isVisible = viewModel.isViewMode
+//                        binding.btnSave.isVisible = !viewModel.isViewMode
+//                        binding.fabEdit.isVisible = viewModel.isViewMode
+                        // FLW-1281: a submitted visit is read-only; the edit (pencil) button is removed
+                        binding.btnSave.isVisible = !viewModel.isNcdReadOnly
+                        binding.fabEdit.isGone = true
+                        binding.followupHeading.isGone = true
+                        binding.includeBottleTable.root.isGone = true
                     }
 
                 }
             }
         }
     }
+    /** FLW-1281: localized labels for the NCD form; stored values stay English. */
+    private fun buildNcdText() = NCDReferalFormViewModel.NcdText(
+        statusLabel = getString(R.string.ncd_follow_up_status),
+        statusOptionLabels = mapOf(
+            NcdFollowUpRules.STATUS_HTN to getString(R.string.ncd_status_hypertension),
+            NcdFollowUpRules.STATUS_DM to getString(R.string.ncd_status_diabetes),
+            NcdFollowUpRules.STATUS_CANCER to getString(R.string.ncd_status_cancer),
+            NcdFollowUpRules.STATUS_OTHER to getString(R.string.ncd_status_other),
+            NcdFollowUpRules.STATUS_NORMAL to getString(R.string.ncd_status_normal)
+        ),
+        cancerTypeLabel = getString(R.string.ncd_type_of_cancer),
+        cancerTypeOptionLabels = mapOf(
+            "Oral" to getString(R.string.ncd_cancer_oral),
+            "Cervical" to getString(R.string.ncd_cancer_cervical),
+            "Breast" to getString(R.string.ncd_cancer_breast),
+            "Other" to getString(R.string.ncd_cancer_other)
+        ),
+        ncdCardLabel = getString(R.string.ncd_card)
+    )
+
     override fun onStart() {
         super.onStart()
         activity?.let {

@@ -323,4 +323,25 @@
     <string name="tb_alert_collect_sputum">HWC-তে রেফার করুন এবং থুতুর নমুনা সংগ্রহ করুন।</string>
     <string name="tb_alert_screen_family">HWC-তে রেফার করুন এবং পরিবারের সকল সদস্যকে পরীক্ষা করার জন্য ANM/MPW-কে জানান।</string>
     <string name="tb_alert_collect_sputum_and_screen_family">HWC-তে রেফার করুন, থুতুর নমুনা সংগ্রহ করুন এবং পরিবারের সকল সদস্যকে পরীক্ষা করার জন্য ANM/MPW-কে জানান।</string>
+
+    <!-- FLW-1281: NCD referral follow-up -->
+    <string name="ncd_follow_up_status">ফলো-আপের অবস্থা</string>
+    <string name="ncd_status_hypertension">উচ্চ রক্তচাপ (BP)</string>
+    <string name="ncd_status_diabetes">ডায়াবেটিস (DM)</string>
+    <string name="ncd_status_cancer">ক্যান্সার</string>
+    <string name="ncd_status_other">অন্যান্য</string>
+    <string name="ncd_status_normal">স্বাভাবিক</string>
+    <string name="ncd_type_of_cancer">ক্যান্সারের ধরন</string>
+    <string name="ncd_cancer_oral">মুখের</string>
+    <string name="ncd_cancer_cervical">জরায়ুমুখের</string>
+    <string name="ncd_cancer_breast">স্তনের</string>
+    <string name="ncd_cancer_other">অন্যান্য</string>
+    <string name="ncd_card">এনসিডি কার্ড</string>
+    <string name="ncd_select_follow_up_status">অন্তত একটি ফলো-আপের অবস্থা বেছে নিন</string>
+    <string name="ncd_select_cancer_type">ক্যান্সারের ধরন বেছে নিন</string>
+    <string name="ncd_select_date_between">%1$s এবং আজকের মধ্যে একটি তারিখ বেছে নিন</string>
+    <string name="ncd_add_follow_visit">ফলো-আপ ভিজিট যোগ করুন</string>
+    <string name="ncd_follow_up_count">ফলো-আপ (%1$d)</string>
+    <string name="ncd_follow_up_visit_n">ফলো-আপ ভিজিট %1$d</string>
+    <string name="ncd_last_follow_up">ভিজিট-%1$d · ফলো-আপের তারিখ %2$s</string>
 </resources>

@@ -391,8 +391,36 @@
                         android:layout_height="wrap_content"
                         android:baselineAligned="false"
                         android:orientation="horizontal">
+
+                        <!-- FLW-1281: "Visit-n · follow-up date dd-mm-yyyy" on NCD cards after Visit-1 -->
+                        <TextView
+                            android:id="@+id/tv_ncd_last_follow_up"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:padding="@dimen/padding_small"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                            android:textColor="?attr/colorOnPrimary"
+                            android:visibility="gone"
+                            tools:text="Visit-1 · follow-up date 14-10-2026"
+                            tools:visibility="visible" />
                     </LinearLayout>
                 </LinearLayout>
+
+                <!-- FLW-1281: NCD card after Visit-1 - Add Follow Visit (left) + Follow up (n) (right) -->
+                <Button
+                    android:id="@+id/btnAddFollowVisit"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_marginBottom="5dp"
+                    android:backgroundTint="?attr/colorOnPrimary"
+                    android:text="@string/ncd_add_follow_visit"
+                    android:textColor="?attr/colorPrimary"
+                    android:visibility="gone"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/btnFollowUp"
+                    app:layout_constraintTop_toBottomOf="@+id/linear_ncd_eligible_Layout" />
 
                 <Button
                     android:visibility="gone"

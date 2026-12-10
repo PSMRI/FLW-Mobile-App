@@ -105,7 +105,9 @@ class NCDFollowUpFormRepository @Inject constructor(
                         hhId = it.hhId,
                         visitNo = it.visitNo,
                         followUpNo = it.followUpNo,
-                        treatmentStartDate = it.treatmentStartDate,
+//                        treatmentStartDate = it.treatmentStartDate,
+                        // FLW-1281: a Normal visit has no treatment date; the local column is NOT NULL
+                        treatmentStartDate = it.treatmentStartDate.orEmpty(),
                         followUpDate = it.followUpDate,
                         diagnosisCodes = it.diagnosisCodes,
                         formId = it.formId,
@@ -210,6 +212,13 @@ class NCDFollowUpFormRepository @Inject constructor(
 
 
     /* ---------------- HISTORY ---------------- */
+    // FLW-1281: referrals of the beneficiary, to link each NCD follow-up to its referral
+    suspend fun getReferralsOfBen(benId: Long): List<org.piramalswasthya.sakhi.model.ReferalCache> =
+        db.referalDao.getAllReferalsOfBen(benId)
+
+    suspend fun getFormResponseById(id: Int): NCDReferalFormResponseJsonEntity? =
+        jsonResponseDao.getFormResponseById(id)
+
     suspend fun getAllVisitsByBeneficiary(benId: Long, formId: String): List<NCDReferalFormResponseJsonEntity> =
         jsonResponseDao.getAllVisitsByBeneficiary(benId, formId)
 

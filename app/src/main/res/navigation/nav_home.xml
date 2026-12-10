@@ -2421,6 +2421,11 @@
             android:name="isViewMode"
             android:defaultValue="false"
             app:argType="boolean" />
+        <!-- FLW-1281: NCD follow-up record to show read-only (VIEW in the visits sheet); -1 = new visit -->
+        <argument
+            android:name="followUpRecordId"
+            android:defaultValue="-1"
+            app:argType="integer" />
 
 
     </fragment>

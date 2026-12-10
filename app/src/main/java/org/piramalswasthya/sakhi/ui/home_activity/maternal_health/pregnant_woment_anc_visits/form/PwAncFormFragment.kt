@@ -267,6 +267,10 @@ class PwAncFormFragment : Fragment() {
         binding.llWeeksOfPreg.visibility = View.GONE
         binding.llLastTd.visibility = View.VISIBLE
         val notAvailable = resources.getString(R.string.str_not_available)
+        // FLW-1254: default to "Not available"; the observers below only fire when a value exists
+        binding.lmp.text = notAvailable
+        binding.edd.text = notAvailable
+        binding.lastTd.text = notAvailable
         viewModel.benLmp.observe(viewLifecycleOwner) {
             binding.lmp.text = it ?: notAvailable
         }

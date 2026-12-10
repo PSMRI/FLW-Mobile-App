@@ -37,7 +37,9 @@ class NDCFollowUpPushWorker @AssistedInject constructor(
                     hhId = form.hhId,
                     visitNo = form.visitNo,
                     followUpNo = form.followUpNo,
-                    treatmentStartDate = form.treatmentStartDate,
+//                    treatmentStartDate = form.treatmentStartDate,
+                    // FLW-1281: "" would fail LocalDate.parse on the server and block the whole batch
+                    treatmentStartDate = form.treatmentStartDate.ifBlank { null },
                     followUpDate = form.followUpDate,
                     diagnosisCodes = form.diagnosisCodes,
                     formId = form.formId,
