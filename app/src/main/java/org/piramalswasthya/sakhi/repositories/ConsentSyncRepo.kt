@@ -18,6 +18,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
 import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
+import org.piramalswasthya.sakhi.helpers.EvidenceFileEncryptor
 import org.piramalswasthya.sakhi.model.ConsentEventCache
 import org.piramalswasthya.sakhi.model.ConsentEvidenceCache
 import org.piramalswasthya.sakhi.model.ConsentGetAllBeneficiary
@@ -39,6 +40,7 @@ import org.piramalswasthya.sakhi.network.AmritApiService
 import retrofit2.Response
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -55,6 +57,9 @@ import javax.inject.Inject
  *
  * A consent is sent only after its beneficiary has a server id (benRegId). A consent whose clip
  * the server refused for good is held and never sent (the dashboard shows it as failed).
+ *
+ * Clips are stored encrypted ([EvidenceFileEncryptor]). For upload each one is decrypted into a
+ * temporary file in the app's cache, checked against its stored sha256 and deleted right after.
  */
 class ConsentSyncRepo @Inject constructor(
     @ApplicationContext private val appContext: Context,
@@ -62,6 +67,7 @@ class ConsentSyncRepo @Inject constructor(
     private val api: AmritApiService,
     private val pref: PreferenceDao,
     private val userRepo: UserRepo,
+    private val evidenceFileEncryptor: EvidenceFileEncryptor,
 ) {
 
     enum class Outcome {
@@ -87,6 +93,7 @@ class ConsentSyncRepo @Inject constructor(
             Timber.w("Consent push: no logged-in user")
             return@withContext Outcome.FAILED
         }
+        clearStaleUploads()
         val records = consentDao.getRecordsToUpload()
         Timber.d("Consent push: ${records.size} consents to send")
         if (records.isEmpty()) return@withContext Outcome.DONE
@@ -190,21 +197,67 @@ class ConsentSyncRepo @Inject constructor(
         object Unauthorized : UploadResult()
     }
 
-    private suspend fun uploadOne(evidence: ConsentEvidenceCache, isHashRetry: Boolean = false): UploadResult {
-        val file = File(evidence.filePath)
-        if (!file.isFile || file.length() == 0L) {
+    /**
+     * Decrypts the stored clip into a temporary file, checks it against the sha256 taken when it
+     * was recorded and uploads the original audio. The temporary file is always deleted.
+     */
+    private suspend fun uploadOne(evidence: ConsentEvidenceCache): UploadResult {
+        val stored = File(evidence.filePath)
+        if (!stored.isFile || stored.length() == 0L) {
             return UploadResult.Permanent("FILE_MISSING", "The recording is no longer on the phone")
         }
-        if (sha256(file) != evidence.sha256) {
-            return UploadResult.Permanent("FILE_CHANGED", "The recording on the phone has changed")
+        val plain = File(uploadDir(), "${evidence.evidenceLocalId}_${UUID.randomUUID()}.m4a")
+        try {
+            if (!decrypt(stored, plain)) {
+                return UploadResult.Permanent("FILE_UNREADABLE", "The recording on the phone could not be read")
+            }
+            if (sha256(plain) != evidence.sha256) {
+                return UploadResult.Permanent("FILE_CHANGED", "The recording on the phone has changed")
+            }
+            return send(evidence, plain)
+        } finally {
+            plain.delete()
         }
+    }
 
+    /**
+     * Writes the decrypted clip to [target]. Returns false when the stored file cannot be decrypted
+     * (unknown format, damaged file, key no longer on the phone): that will not get better. A failure
+     * to write [target] (for example a full disk) is thrown as IOException, so the run is retried.
+     */
+    private fun decrypt(source: File, target: File): Boolean {
+        val input = try {
+            evidenceFileEncryptor.openDecrypted(source)
+        } catch (e: Exception) {
+            Timber.e(e, "Consent evidence: cannot open ${source.name}")
+            return false
+        }
+        input.use { decrypted ->
+            target.outputStream().use { out ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val read = try {
+                        decrypted.read(buffer)
+                    } catch (e: IOException) {
+                        // Includes the GCM tag check at the end of the file.
+                        Timber.e(e, "Consent evidence: cannot decrypt ${source.name}")
+                        return false
+                    }
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                }
+            }
+        }
+        return true
+    }
+
+    private suspend fun send(evidence: ConsentEvidenceCache, file: File, isHashRetry: Boolean = false): UploadResult {
         val response = callWithAuth { auth ->
             api.uploadConsentEvidence(
                 authorization = auth,
                 idempotencyKey = evidence.idempotencyKey,
                 file = MultipartBody.Part.createFormData(
-                    "file", file.name, file.asRequestBody(evidence.mimeType.toMediaType())
+                    "file", "${evidence.evidenceLocalId}.m4a", file.asRequestBody(evidence.mimeType.toMediaType())
                 ),
                 type = evidence.type.toRequestBody(TEXT),
                 sha256 = evidence.sha256.toRequestBody(TEXT),
@@ -227,12 +280,22 @@ class ConsentSyncRepo @Inject constructor(
         Timber.e("Consent evidence upload: HTTP $code ${envelope?.errorCode()} traceId=${envelope?.traceId()}")
         // The bytes did not match sha256 (the file was checked just before): try once more, then
         // the file is treated as damaged.
-        if (code == 422 && !isHashRetry) return uploadOne(evidence, isHashRetry = true)
+        if (code == 422 && !isHashRetry) return send(evidence, file, isHashRetry = true)
         // 408, 429 and 5xx are worth retrying with the same key; any other 4xx (400, 403, 409,
         // 413, 415, a second 422) means this file will never be accepted.
         return if (code in 400..499 && code != 408 && code != 429) {
             UploadResult.Permanent(envelope?.errorCode() ?: "HTTP_$code", envelope?.message())
         } else UploadResult.Temporary
+    }
+
+    private fun uploadDir(): File = File(appContext.cacheDir, UPLOAD_DIR).apply { mkdirs() }
+
+    /** Removes decrypted copies left by a run that was stopped mid-upload. */
+    private fun clearStaleUploads() {
+        val cutoff = System.currentTimeMillis() - STALE_UPLOAD_AFTER_MS
+        File(appContext.cacheDir, UPLOAD_DIR).listFiles()
+            ?.filter { it.lastModified() < cutoff }
+            ?.forEach { it.delete() }
     }
 
     /** Set when the last call got 401 even after a token refresh. */
@@ -534,6 +597,12 @@ class ConsentSyncRepo @Inject constructor(
 
         /** Re-upload a clip an hour before the server's 24-hour expiry of unused uploads. */
         private val EVIDENCE_REUPLOAD_AFTER_MS = TimeUnit.HOURS.toMillis(23)
+
+        /** Decrypted copies of clips, kept only while they are uploaded. */
+        private const val UPLOAD_DIR = "consent_upload"
+
+        /** A decrypted copy older than this was left by a stopped run (another run may be uploading). */
+        private val STALE_UPLOAD_AFTER_MS = TimeUnit.HOURS.toMillis(1)
 
         /** First getAll on a device: a date before the first consent could be recorded (2026-01-01 UTC). */
         private const val FIRST_PULL_FROM_DATE = 1767225600000L

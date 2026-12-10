@@ -15,6 +15,7 @@ import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import okio.Buffer
@@ -30,6 +31,7 @@ import org.piramalswasthya.sakhi.base.BaseRepositoryTest
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
+import org.piramalswasthya.sakhi.helpers.EvidenceFileEncryptor
 import org.piramalswasthya.sakhi.model.ConsentDeclarationWording
 import org.piramalswasthya.sakhi.model.ConsentEvidenceCache
 import org.piramalswasthya.sakhi.model.ConsentMode
@@ -43,6 +45,7 @@ import org.piramalswasthya.sakhi.repositories.ConsentSyncRepo.Outcome
 import retrofit2.Response
 import java.io.File
 import java.security.MessageDigest
+import javax.crypto.KeyGenerator
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsentSyncRepoTest : BaseRepositoryTest() {
@@ -57,6 +60,18 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
     @MockK private lateinit var userRepo: UserRepo
 
     private lateinit var repo: ConsentSyncRepo
+    private lateinit var cacheDir: File
+
+    /** The real encryptor, with a software key instead of the Android Keystore. */
+    private val encryptor = EvidenceFileEncryptor().apply {
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        keyProvider = { key }
+    }
+
+    /** The original (plain) audio of the test clip and its sha256, as stored at capture time. */
+    private val plainAudio = ByteArray(20_000) { (it * 31).toByte() }
+    private val plainSha = MessageDigest.getInstance("SHA-256").digest(plainAudio)
+        .joinToString("") { "%02x".format(it) }
 
     @Before
     override fun setUp() {
@@ -64,7 +79,9 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
         mockkStatic(Settings.Secure::class)
         every { Settings.Secure.getString(any(), any()) } returns "device01"
         every { pref.getAmritToken() } returns "token"
-        repo = ConsentSyncRepo(appContext, consentDao, api, pref, userRepo)
+        cacheDir = tmp.newFolder("cache")
+        every { appContext.cacheDir } returns cacheDir
+        repo = ConsentSyncRepo(appContext, consentDao, api, pref, userRepo, encryptor)
     }
 
     /* ------------------------------------------------------------------ helpers */
@@ -129,12 +146,9 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
     private fun grant(id: String = "local-1") =
         listOf(ConsentPurposeDecisionCache(id, "P-REG", "GRANT", true))
 
-    private fun sha256(file: File): String =
-        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
-
     private fun evidence(
         file: File,
-        sha: String = sha256(file),
+        sha: String = plainSha,
         serverId: String? = null,
         uploadFailed: Boolean = false,
     ) = ConsentEvidenceCache(
@@ -154,7 +168,16 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
         uploadFailed = uploadFailed,
     )
 
-    private fun clip(): File = tmp.newFile("clip.m4a").apply { writeBytes(ByteArray(64) { it.toByte() }) }
+    /** The clip as ConsentRepo stores it: encrypted, in a `.m4a.enc` file. */
+    private fun clip(): File {
+        val plain = tmp.newFile("rec.m4a").apply { writeBytes(plainAudio) }
+        return File(tmp.root, "ev-1.m4a.enc").also { encryptor.encrypt(plain, it) }
+    }
+
+    private fun MultipartBody.Part.bytes(): ByteArray = Buffer().also { body.writeTo(it) }.readByteArray()
+
+    private fun uploadLeftovers(): List<File> =
+        File(cacheDir, "consent_upload").listFiles()?.toList().orEmpty()
 
     private fun oneRecord(rec: ConsentRecordCache = record()) {
         loggedIn()
@@ -449,14 +472,25 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
         oneRecord()
         val file = clip()
         coEvery { consentDao.getEvidence("local-1") } returns listOf(evidence(file))
+        // The file part is read during the call, as OkHttp would: the decrypted copy is deleted after.
+        val part = slot<MultipartBody.Part>()
+        var sentBytes = ByteArray(0)
         coEvery {
-            api.uploadConsentEvidence("token", "key-1", any(), any(), any(), any())
-        } returns ok("""{"evidenceId":"EV-9"}""")
+            api.uploadConsentEvidence("token", "key-1", capture(part), any(), any(), any())
+        } coAnswers {
+            sentBytes = part.captured.bytes()
+            ok("""{"evidenceId":"EV-9"}""")
+        }
         val body = slot<RequestBody>()
         coEvery { api.saveAllConsents(any(), capture(body)) } returns savedResult()
 
         assertEquals(Outcome.DONE, repo.pushConsents())
 
+        assertTrue("the original audio is sent, not the encrypted file", sentBytes.contentEquals(plainAudio))
+        val disposition = part.captured.headers?.get("Content-Disposition").orEmpty()
+        assertTrue(disposition, disposition.contains("filename=\"ev-1.m4a\""))
+        assertEquals("audio/mp4", part.captured.body.contentType().toString())
+        assertTrue("the decrypted copy is deleted", uploadLeftovers().isEmpty())
         coVerify { consentDao.markEvidenceUploaded("ev-1", "EV-9", any()) }
         val ids = JsonParser.parseString(body.captured.text()).asJsonArray[0].asJsonObject["consent"]
             .asJsonObject["evidenceIds"].asJsonArray
@@ -502,6 +536,58 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
 
         repo.pushConsents()
         coVerify { consentDao.markEvidenceFailed("ev-1", "FILE_CHANGED", any()) }
+    }
+
+    @Test
+    fun `a clip that is not encrypted is held as unreadable`() = runTest {
+        oneRecord()
+        val plainFile = tmp.newFile("old.m4a").apply { writeBytes(plainAudio) }
+        coEvery { consentDao.getEvidence("local-1") } returns listOf(evidence(plainFile))
+
+        assertEquals(Outcome.DONE, repo.pushConsents())
+        coVerify { consentDao.markEvidenceFailed("ev-1", "FILE_UNREADABLE", any()) }
+        coVerify(exactly = 0) { api.uploadConsentEvidence(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.saveAllConsents(any(), any()) }
+    }
+
+    @Test
+    fun `a damaged encrypted clip is held as unreadable`() = runTest {
+        oneRecord()
+        val file = clip()
+        val bytes = file.readBytes()
+        bytes[bytes.size - 1] = (bytes[bytes.size - 1].toInt() xor 0x01).toByte()
+        file.writeBytes(bytes)
+        coEvery { consentDao.getEvidence("local-1") } returns listOf(evidence(file))
+
+        repo.pushConsents()
+
+        coVerify { consentDao.markEvidenceFailed("ev-1", "FILE_UNREADABLE", any()) }
+        coVerify(exactly = 0) { api.uploadConsentEvidence(any(), any(), any(), any(), any(), any()) }
+        assertTrue(uploadLeftovers().isEmpty())
+    }
+
+    @Test
+    fun `a clip encrypted with a key no longer on the phone is held as unreadable`() = runTest {
+        oneRecord()
+        val file = clip()
+        coEvery { consentDao.getEvidence("local-1") } returns listOf(evidence(file))
+        val otherKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        encryptor.keyProvider = { otherKey }
+
+        repo.pushConsents()
+
+        coVerify { consentDao.markEvidenceFailed("ev-1", "FILE_UNREADABLE", any()) }
+    }
+
+    @Test
+    fun `the decrypted copy is deleted even when the upload fails`() = runTest {
+        oneRecord()
+        coEvery { consentDao.getEvidence("local-1") } returns listOf(evidence(clip()))
+        coEvery { api.uploadConsentEvidence(any(), any(), any(), any(), any(), any()) } returns error(503)
+
+        repo.pushConsents()
+
+        assertTrue(uploadLeftovers().isEmpty())
     }
 
     @Test
