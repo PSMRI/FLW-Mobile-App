@@ -174,7 +174,9 @@ object NcdFollowUpRules {
 
     fun ncdReasons(context: Context): Set<String> = cachedNcdReasons ?: Languages.entries.flatMap { language ->
         val res = HelperUtil.getLocalizedResources(context, language)
-        listOf(R.string.tb_suspected_ncd_case, R.string.suspected_copd_case, R.string.suspected_c_case)
+//        listOf(R.string.tb_suspected_ncd_case, R.string.suspected_copd_case, R.string.suspected_c_case)
+        // FLW-1281 QA: CBAC saves COPD referrals with tb_suspected_copd_case, whose hi/as/bn text differs from suspected_copd_case
+        listOf(R.string.tb_suspected_ncd_case, R.string.suspected_copd_case, R.string.tb_suspected_copd_case, R.string.suspected_c_case)
             .map { res.getString(it).trim() }
     }.filter { it.isNotEmpty() }.toSet().also { if (it.isNotEmpty()) cachedNcdReasons = it }
 }

@@ -5,6 +5,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import android.content.Context
+import android.content.res.Resources
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import org.piramalswasthya.sakhi.R
+import org.piramalswasthya.sakhi.utils.HelperUtil
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.model.BenBasicDomain
 import org.piramalswasthya.sakhi.model.BenWithCbacReferDomain
@@ -188,5 +196,27 @@ class NcdFollowUpRulesTest {
         assertFalse(
             NcdFollowUpRules.isClosedSinceCbac(listOf(row(1, millis(2026, 5, 11), closed = true, isNcd = false)), cbac)
         )
+    }
+
+    // ---------------- FLW-1281 QA: COPD referral reason saved by CBAC ----------------
+
+    @Test
+    fun `isNcdReferral recognises a Hindi COPD referral saved with the CBAC tb_suspected_copd_case text`() {
+        val hindi = mockk<Resources>()
+        every { hindi.getString(any()) } returns ""
+        every { hindi.getString(R.string.tb_suspected_copd_case) } returns "सीओपीडी का संदिग्ध मामला"
+        every { hindi.getString(R.string.suspected_copd_case) } returns "सीओपीडी संदिग्ध मामला"
+        mockkObject(HelperUtil)
+        try {
+            every { HelperUtil.getLocalizedResources(any(), any()) } returns hindi
+            NcdFollowUpRules::class.java.getDeclaredField("cachedNcdReasons").apply { isAccessible = true }
+                .set(NcdFollowUpRules, null)
+            val downloaded = referral(1, "सीओपीडी का संदिग्ध मामला", millis(2026, 7, 27), type = null)
+            assertTrue(NcdFollowUpRules.isNcdReferral(downloaded, mockk<Context>(relaxed = true)))
+        } finally {
+            NcdFollowUpRules::class.java.getDeclaredField("cachedNcdReasons").apply { isAccessible = true }
+                .set(NcdFollowUpRules, null)
+            unmockkObject(HelperUtil)
+        }
     }
 }
