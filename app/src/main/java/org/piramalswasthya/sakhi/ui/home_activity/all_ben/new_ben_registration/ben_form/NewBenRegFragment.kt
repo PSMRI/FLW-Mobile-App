@@ -435,6 +435,12 @@ class NewBenRegFragment : Fragment() {
                 Gender.FEMALE -> resources.getStringArray(R.array.nbr_relationship_to_head_female).toList()
                 else -> resources.getStringArray(R.array.nbr_relationship_to_head_male).toList()
             }.toMutableList()
+            // FLW-1289: synced position = index in (_src + canonical items not in _src) + 1, as in
+            // BenRegFormDataset / the Add member dialogs. The canonical index alone is wrong after
+            // Daughter in Law (Brother in Law, Stepson .. Step-granddaughter).
+            val sourceRelations = resources.getStringArray(R.array.nbr_relationship_to_head_src)
+            val relationOptions = sourceRelations.toList() +
+                resources.getStringArray(R.array.nbr_relationship_to_head).filter { it !in sourceRelations }
             if (hof != null) {
                 val common = resources.getStringArray(R.array.nbr_relationship_to_head)
                 if (members.any { it.familyHeadRelationPosition == 2 }) base.remove(common[1])
@@ -475,7 +481,7 @@ class NewBenRegFragment : Fragment() {
                     val hofAgeAtMarriage = hof.genDetails?.ageAtMarriage ?: 0
                     val spouseAgeAtMarriage = hofSpouse?.genDetails?.ageAtMarriage
                     base.removeAll {
-                        val relationPosition = common.indexOf(it) + 1
+                        val relationPosition = relationOptions.indexOf(it) + 1
                         !BenRegFormDataset.isRelationAgeEligible(
                             relationPosition = relationPosition,
                             memberAge = memberAge,
@@ -491,7 +497,7 @@ class NewBenRegFragment : Fragment() {
                 .setTitle(R.string.select_relationship_to_hof)
                 .setItems(base.toTypedArray()) { dialog, which ->
                     val relation = base[which]
-                    val position = resources.getStringArray(R.array.nbr_relationship_to_head).indexOf(relation) + 1
+                    val position = relationOptions.indexOf(relation) + 1
                     viewLifecycleOwner.lifecycleScope.launch {
                         viewModel.linkToHousehold(householdId, relation, position)
                         Toast.makeText(requireContext(), R.string.beneficiary_linked_successfully, Toast.LENGTH_SHORT).show()

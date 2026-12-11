@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FLW-1281: Follow up (n) sheet of an NCD referral card, same style as the ANC visits sheet -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/padding_normal">
+
+    <TextView
+        android:id="@+id/tv_sheet_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/padding_wide"
+        android:paddingTop="@dimen/padding_wide"
+        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+        tools:text="MEENA FUNK" />
+
+    <TextView
+        android:id="@+id/tv_sheet_reason"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/padding_wide"
+        android:paddingBottom="@dimen/padding_small"
+        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+        tools:text="Suspected NCD Case" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_ncd_visits"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        tools:itemCount="3"
+        tools:listitem="@layout/rv_item_ncd_follow_up_visit" />
+
+</LinearLayout>

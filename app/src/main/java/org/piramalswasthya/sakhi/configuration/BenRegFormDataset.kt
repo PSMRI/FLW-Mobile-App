@@ -76,7 +76,15 @@ class BenRegFormDataset(var context: Context, language: Languages) : Dataset(con
                 1, 2, 11, 12, 13, 14 ->
                     memberAge >= hofAge + Konstants.minAgeForGenBen
 
-                7, 8, 9, 10, 15, 16, 17, 18 -> {
+                // FLW-1289: a stepchild (23 Stepson / 24 Stepdaughter) was born before the
+                // current marriage, so only the older of HoF / spouse has to be 15+ years older.
+                23, 24 -> {
+                    val maxParentAge = spouseAge?.let { maxOf(hofAge, it) } ?: hofAge
+                    memberAge + Konstants.minAgeForGenBen <= maxParentAge
+                }
+
+                // FLW-1289: 25 Step-grandson / 26 Step-granddaughter follow the Grand Son / Grand Daughter rule.
+                7, 8, 9, 10, 15, 16, 17, 18, 25, 26 -> {
                     if (relationPosition == 9 || relationPosition == 10) {
                         val minParentAge = spouseAge?.let { minOf(hofAge, it) } ?: hofAge
                         val minAgeAtMarriage = spouseAgeAtMarriage?.let {
@@ -407,6 +415,12 @@ class BenRegFormDataset(var context: Context, language: Languages) : Dataset(con
                 .filterNot { contains(it) }
                 .forEach(::add)
         }.toTypedArray()
+
+    // FLW-1289: "Other" is the last item of _src (position 21). It is no longer the last item of
+    // relationToHeadListDefault (Brother in Law and the step relations come after it), so the
+    // "Other relation" text box must be matched by this label, not by lastIndex.
+    private val otherRelationLabel =
+        resources.getStringArray(R.array.nbr_relationship_to_head_src).last()
 
     private val relationToHeadListMale =
         resources.getStringArray(R.array.nbr_relationship_to_head_male)
@@ -837,7 +851,7 @@ class BenRegFormDataset(var context: Context, language: Languages) : Dataset(con
         }
 
         val relationHeadIndex = list.indexOf(relationToHead)
-        if (relationToHead.entries != null && relationToHead.value == relationToHead.entries!!.last() && relationHeadIndex >= 0) {
+        if (relationToHead.entries != null && relationToHead.value == otherRelationLabel && relationHeadIndex >= 0) {
             list.add(relationHeadIndex + 1, otherRelationToHead)
         }
 
@@ -1268,7 +1282,7 @@ class BenRegFormDataset(var context: Context, language: Languages) : Dataset(con
             }
 //            gender.inputType = TEXT_VIEW
             relationToHead.value = relationToHeadListDefault.getOrNull(relationToHeadId)
-            if (relationToHeadId == relationToHead.entries!!.lastIndex) {
+            if (relationToHead.value == otherRelationLabel) {
                 list.add(list.indexOf(relationToHead) + 1, otherRelationToHead)
             }
             list.remove(reproductiveStatus)
@@ -1396,7 +1410,7 @@ class BenRegFormDataset(var context: Context, language: Languages) : Dataset(con
             contactNumber.value = saved.contactNumber.toString()
 //            relationToHead.entries = relationToHeadListDefault
             relationToHead.value = relationToHeadListDefault.getOrNull(relationToHeadId)
-            if (relationToHeadId == relationToHead.entries!!.lastIndex) {
+            if (relationToHead.value == otherRelationLabel) {
                 list.add(list.indexOf(relationToHead) + 1, otherRelationToHead)
             }
             otherRelationToHead.value = saved.familyHeadRelationOther
@@ -1535,6 +1549,20 @@ class BenRegFormDataset(var context: Context, language: Languages) : Dataset(con
 
             maxAgeYear = maxSonYears
 
+        }
+        // FLW-1289: Stepson (index 22) / Stepdaughter (index 23). Unlike Son / Daughter, the parent
+        // names are not pre-filled and the marriage-date cap is not applied (the child was born
+        // before the current marriage). Only the older of HoF / spouse must be 15+ years older.
+        if (relationToHeadId == 22 || relationToHeadId == 23) hoF?.let {
+            val hoFAge = getAgeFromDob(it.dob)
+            val hoFSpouseAge = hoFSpouse.firstOrNull()?.dob?.takeIf { dob -> dob > 0 }
+                ?.let { dob -> getAgeFromDob(dob) }
+            val maxParentAge = hoFSpouseAge?.let { age -> maxOf(hoFAge, age) } ?: hoFAge
+            val maxStepChildAge = (maxParentAge - Konstants.minAgeForGenBen).coerceAtLeast(0)
+            agePopup.min = Calendar.getInstance().setToStartOfTheDay().apply {
+                add(Calendar.YEAR, -maxStepChildAge)
+            }.timeInMillis
+            maxAgeYear = maxStepChildAge
         }
         if (relationToHeadId == 0 || relationToHeadId == 1) hoF?.let {
             val hoFAge = getAgeFromDob(it.dob)
@@ -2719,7 +2747,7 @@ class BenRegFormDataset(var context: Context, language: Languages) : Dataset(con
                 triggerDependants(
                     source = relationToHead,
                     passedIndex = index,
-                    triggerIndex = relationToHead.entries!!.lastIndex,
+                    triggerIndex = relationToHead.entries!!.indexOf(otherRelationLabel),
                     target = otherRelationToHead
                 )
             }

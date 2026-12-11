@@ -192,35 +192,43 @@
         <item>ভাই</item>
         <item>ভণ্টি</item>
         <item>বউ</item>
-        <item>গৰু</item>
-        <item>ভতিজী</item>
+        <item>স্বামী</item>
+        <item>ভতিজা</item>
         <item>ভতিজী</item>
         <item>পুত্ৰ</item>
         <item>জীয়ৰী</item>
-        <item>পৰোৱা পিতা</item>
-        <item>আইতা</item>আইতা
-        <item>বেহীৰীৰ পিতা</item>
-        <item>বেহীৰীৰ মা</item>
         <item>ককাদেউতা</item>
+        <item>আইতা</item>
         <item>শহুৰেক</item>
+        <item>শাহুআই</item>
         <item>নাতি</item>
+        <item>নাতিনী/নাতিনীয়েক</item>
         <item>জোঁৱাই</item>
+        <item>বোৱাৰী</item>
         <item>খুলশালি/দেওৰ</item>
+        <item>সৎ পুত্ৰ</item>
+        <item>সৎ জীয়ৰী</item>
+        <item>সৎ নাতি</item>
+        <item>সৎ নাতিনী</item>
         <item>অন্যান্য</item>
     </string-array>
 
     <string-array name="nbr_relationship_to_head_unmarried_filter">
         <item>বউ</item>
-        <item>গৰু</item>
+        <item>স্বামী</item>
         <item>পুত্ৰ</item>
         <item>জীয়ৰী</item>
-        <item>বেহীৰীৰ পিতা</item>
-        <item>বেহীৰীৰ মা</item>
-        <item>ককাদেউতা</item>
         <item>শহুৰেক</item>
+        <item>শাহুআই</item>
         <item>নাতি</item>
+        <item>নাতিনী/নাতিনীয়েক</item>
         <item>জোঁৱাই</item>
+        <item>বোৱাৰী</item>
         <item>খুলশালি/দেওৰ</item>
+        <item>সৎ পুত্ৰ</item>
+        <item>সৎ জীয়ৰী</item>
+        <item>সৎ নাতি</item>
+        <item>সৎ নাতিনী</item>
     </string-array>
 
     <string-array name="nbr_relationship_to_head_src">
@@ -229,18 +237,18 @@
         <item>ভাই</item>
         <item>ভণ্টি</item>
         <item>বউ</item>
-        <item>গৰু</item>
-        <item>ভতিজী</item>
+        <item>স্বামী</item>
+        <item>ভতিজা</item>
         <item>ভতিজী</item>
         <item>পুত্ৰ</item>
         <item>জীয়ৰী</item>
-        <item>পৰোৱা পিতা</item>
-        <item>আইতা</item>
-        <item>বেহীৰীৰ পিতা</item>
-        <item>শাহুআই</item>
         <item>ককাদেউতা</item>
-        <item>নাতিনী/নাতিনীয়েক</item>
+        <item>আইতা</item>
+        <item>শহুৰেক</item>
+        <item>শাহুআই</item>
         <item>নাতি</item>
+        <item>নাতিনী/নাতিনীয়েক</item>
+        <item>জোঁৱাই</item>
         <item>বোৱাৰী</item>
         <item>আত্ম</item>
         <item>নবৌ/নন্দ</item>
@@ -251,14 +259,16 @@
     <string-array name="nbr_relationship_to_head_male">
         <item>পিতৃ</item>
         <item>ভাই</item>
-        <item>গৰু</item>
-        <item>ভতিজী</item>
+        <item>স্বামী</item>
+        <item>ভতিজা</item>
         <item>পুত্ৰ</item>
         <item>ককাদেউতা</item>
         <item>শহুৰেক</item>
         <item>নাতি</item>
         <item>জোঁৱাই</item>
         <item>খুলশালি/দেওৰ</item>
+        <item>সৎ পুত্ৰ</item>
+        <item>সৎ নাতি</item>
         <item>অন্যান্য</item>
     </string-array>
 
@@ -273,6 +283,8 @@
         <item>নাতিনী/নাতিনীয়েক</item>
         <item>বোৱাৰী</item>
         <item>নবৌ/নন্দ</item>
+        <item>সৎ জীয়ৰী</item>
+        <item>সৎ নাতিনী</item>
         <item>অন্যান্য</item>
     </string-array>
 

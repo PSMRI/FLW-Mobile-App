@@ -132,6 +132,10 @@
         <item>दामाद</item>
         <item>बहू</item>
         <item>साला/देवर</item>
+        <item>सौतेला बेटा</item>
+        <item>सौतेली बेटी</item>
+        <item>सौतेला पोता</item>
+        <item>सौतेली पोती</item>
         <item>अन्य</item>
     </string-array>
     <string-array name="nbr_relationship_to_head_unmarried_filter">
@@ -146,6 +150,10 @@
         <item>दामाद</item>
         <item>बहू</item>
         <item>साला/देवर</item>
+        <item>सौतेला बेटा</item>
+        <item>सौतेली बेटी</item>
+        <item>सौतेला पोता</item>
+        <item>सौतेली पोती</item>
     </string-array>
     <string-array name="nbr_relationship_to_head_src">
         <item>मां</item>
@@ -183,6 +191,8 @@
         <item>पोता</item>
         <item>दामाद</item>
         <item>साला/देवर</item>
+        <item>सौतेला बेटा</item>
+        <item>सौतेला पोता</item>
         <item>अन्य</item>
     </string-array>
 
@@ -197,6 +207,8 @@
         <item>पोती/नातनी</item>
         <item>बहू</item>
         <item>भाभी/नन्द/साली</item>
+        <item>सौतेली बेटी</item>
+        <item>सौतेली पोती</item>
         <item>अन्य</item>
     </string-array>
 

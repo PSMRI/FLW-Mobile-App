@@ -849,6 +849,7 @@ object HelperUtil {
             14 -> 12     // mother in law and father in law
             12 -> 11     // grand mother and grand father
             10 -> 16     // daughter and son in law
+            24 -> 16     // FLW-1289: stepdaughter and son in law
             1 -> 1     // Mother
             19 -> 4     // Mother
 
@@ -861,6 +862,7 @@ object HelperUtil {
         return when (relToHeadId) {
 
             9 -> 17     // son- daugther in law
+            23 -> 17     // FLW-1289: stepson - daughter in law
             2 -> 0     // father and mother
             7 -> 17     // nephew and daughter in law
             17 -> 10    // son in law and Daughter

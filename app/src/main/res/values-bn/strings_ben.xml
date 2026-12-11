@@ -199,6 +199,10 @@
         <item>জামাই</item>
         <item>পুত্রবধূ</item>
         <item>শালা/দেবর</item>
+        <item>সৎ ছেলে</item>
+        <item>সৎ মেয়ে</item>
+        <item>সৎ নাতি</item>
+        <item>সৎ নাতনি</item>
         <item>অন্যান্য</item>
     </string-array>
 
@@ -214,6 +218,10 @@
         <item>জামাই</item>
         <item>পুত্রবধূ</item>
         <item>শালা/দেবর</item>
+        <item>সৎ ছেলে</item>
+        <item>সৎ মেয়ে</item>
+        <item>সৎ নাতি</item>
+        <item>সৎ নাতনি</item>
     </string-array>
 
     <string-array name="nbr_relationship_to_head_male">
@@ -227,6 +235,8 @@
         <item>নাতি</item>
         <item>জামাই</item>
         <item>শালা/দেবর</item>
+        <item>সৎ ছেলে</item>
+        <item>সৎ নাতি</item>
         <item>অন্যান্য</item>
     </string-array>
 
@@ -254,6 +264,8 @@
         <item>নাতনি</item>
         <item>পুত্রবধূ</item>
         <item>ননদ/শালি</item>
+        <item>সৎ মেয়ে</item>
+        <item>সৎ নাতনি</item>
         <item>অন্যান্য</item>
     </string-array>
 
