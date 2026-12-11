@@ -24,6 +24,8 @@ class PregnantWomanAncVisitDataset(
 ) : Dataset(context, currentLanguage) {
 
     private var lastAncVisitDate: Long = 0L
+    // FLW-1254 QA: set when a legacy visit is restored with anyHighRisk = 1 but HRP not confirmed
+    private var legacyAnyHighRisk = false
 
     private lateinit var regis: PregnantWomanRegistrationCache
 
@@ -645,6 +647,7 @@ class PregnantWomanAncVisitDataset(
             } else if (savedAnc.anyHighRisk == true && !saved.highRisk.isNullOrEmpty() && list.contains(hrpConfirm)) {
                 // FLW-1254: legacy visit saved with old "Any high risk conditions? = Yes" but HRP not confirmed.
                 // Such women stay on the HRP list (anyHighRisk = 1), so show the recorded condition read-only.
+                legacyAnyHighRisk = true
                 highRiskCondition.value =
                     getLocalValueInArray(highRiskCondition.arrayId, saved.highRisk)
                 list.add(list.indexOf(hrpConfirm) + 1, highRiskCondition)
@@ -957,33 +960,44 @@ class PregnantWomanAncVisitDataset(
 //                target = hrpConfirmedBy,
 //            )
             // FLW-1254: High Risk Conditions nested under "Is HRP Confirmed?"
-            hrpConfirm.id -> triggerDependants(
-                source = hrpConfirm,
-                passedIndex = index,
-                triggerIndex = 1,
-                target = listOf(hrpConfirmedBy, highRiskCondition),
-                targetSideEffect = listOf(otherHighRiskCondition)
-            ).also {
-                if (index == 1) {
-                    hb.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.toDouble()?.let {
-                        if (it < 7)
-                            highRiskCondition.value = highRiskCondition.entries!![5]
-                    }
-                    bp.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.let {
-                        try {
-                            val sys = it.substringBefore("/").toInt()
-                            val dia = it.substringAfter("/").toInt()
-//                            if (sys > 140 || dia > 90) {
-                            // FLW-1254: BRD - HIGH BP is Systolic >= 140 and/or Diastolic >= 90
-                            if (sys >= 140 || dia >= 90) {
-                                highRiskCondition.value = highRiskCondition.entries!![1]
-                            }
-                        } catch (e: NumberFormatException) {
-                            Log.w("ANC_VISIT_FORM", "Invalid Number $e")
+            hrpConfirm.id -> {
+                // FLW-1254 QA: a legacy visit already shows High Risk Conditions (without "Who identified");
+                // take it out first so the Yes branch re-adds it once instead of duplicating it.
+                if (index == 1 && !list.contains(hrpConfirmedBy)) {
+                    list.remove(highRiskCondition)
+                    list.remove(otherHighRiskCondition)
+                }
+                triggerDependants(
+                    source = hrpConfirm,
+                    passedIndex = index,
+                    triggerIndex = 1,
+                    target = listOf(hrpConfirmedBy, highRiskCondition),
+                    targetSideEffect = listOf(otherHighRiskCondition)
+                ).also {
+                    if (index == 1) {
+                        hb.value?.takeIf { it.isNotEmpty() && hb.errorText == null }?.toDouble()?.let {
+                            if (it < 7)
+                                highRiskCondition.value = highRiskCondition.entries!![5]
                         }
+                        bp.value?.takeIf { it.isNotEmpty() && bp.errorText == null }?.let {
+                            try {
+                                val sys = it.substringBefore("/").toInt()
+                                val dia = it.substringAfter("/").toInt()
+//                            if (sys > 140 || dia > 90) {
+                                // FLW-1254: BRD - HIGH BP is Systolic >= 140 and/or Diastolic >= 90
+                                if (sys >= 140 || dia >= 90) {
+                                    highRiskCondition.value = highRiskCondition.entries!![1]
+                                }
+                            } catch (e: NumberFormatException) {
+                                Log.w("ANC_VISIT_FORM", "Invalid Number $e")
+                            }
+                        }
+                        if (highRiskCondition.value == null)
+                            highRiskCondition.value = highRiskCondition.entries!!.first()
+                        // FLW-1254 QA: legacy "OTHER" condition keeps its text box after re-adding
+                        if (highRiskCondition.value == highRiskCondition.entries!!.last() && !list.contains(otherHighRiskCondition))
+                            list.add(list.indexOf(highRiskCondition) + 1, otherHighRiskCondition)
                     }
-                    if (highRiskCondition.value == null)
-                        highRiskCondition.value = highRiskCondition.entries!!.first()
                 }
             }
 
@@ -1116,7 +1130,11 @@ class PregnantWomanAncVisitDataset(
 //            }
             // FLW-1254: question removed; anyHighRisk still drives the HRP list / PMSMA / sync, so mirror "Is HRP Confirmed?"
             hrpConfirm.value?.let {
-                cache.anyHighRisk = it == hrpConfirm.entries!!.last()
+//                cache.anyHighRisk = it == hrpConfirm.entries!!.last()
+                // FLW-1254 QA: a legacy high-risk visit (old "Any high risk = Yes", HRP not confirmed) must stay
+                // on the HRP list when re-saved, as long as its High Risk Condition is still shown.
+                cache.anyHighRisk = it == hrpConfirm.entries!!.last() ||
+                        (legacyAnyHighRisk && list.contains(highRiskCondition))
             }
             cache.highRisk = getEnglishValueInArray(highRiskCondition.arrayId, highRiskCondition.value)
             cache.highRiskId = highRiskCondition.getPosition()

@@ -800,4 +800,49 @@ class PregnantWomanAncVisitDatasetTest : BaseViewModelTest() {
         assertEquals(-1, d.getIndexById(26))
         assertEquals(-1, d.getIndexById(22))
     }
+
+    // ---- FLW-1254 QA: legacy visit (old "Any high risk = Yes", HRP not confirmed) ----
+
+    private fun savedLegacyHighRisk(): PregnantWomanAncCache {
+        val s = savedHighRiskNotOther()
+        every { s.hrpConfirmed } returns false
+        return s
+    }
+
+    @Test
+    fun `FLW-1254 QA legacy visit set to HRP yes shows High Risk Conditions once`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(2, ben, regis2(), null, false, savedLegacyHighRisk())
+        assertTrue(d.getIndexById(22) != -1)
+        d.setValueById(25, "opt1")
+        d.updateList(25, 1)
+        assertEquals(1, d.listFlow.value.count { it.id == 22 })
+        assertEquals(d.getIndexById(25) + 1, d.getIndexById(26))
+        assertEquals(d.getIndexById(26) + 1, d.getIndexById(22))
+        assertEquals("opt1", d.listFlow.value.first { it.id == 22 }.value)
+    }
+
+    @Test
+    fun `FLW-1254 QA re-saving a legacy high-risk visit keeps her on the HRP list`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(2, ben, regis2(), null, false, savedLegacyHighRisk())
+        val cache = mockk<PregnantWomanAncCache>(relaxed = true)
+        runCatching { d.mapValues(cache, 0) }
+        verify { cache.anyHighRisk = true }
+    }
+
+    @Test
+    fun `FLW-1254 QA legacy visit explicitly set to HRP no clears the high-risk flag`() = runTest {
+        val d = ds()
+        val ben = mockk<BenRegCache>(relaxed = true)
+        d.setUpPage(2, ben, regis2(), null, false, savedLegacyHighRisk())
+        d.setValueById(25, "opt0")
+        d.updateList(25, 0)
+        assertEquals(-1, d.getIndexById(22))
+        val cache = mockk<PregnantWomanAncCache>(relaxed = true)
+        runCatching { d.mapValues(cache, 0) }
+        verify { cache.anyHighRisk = false }
+    }
 }
