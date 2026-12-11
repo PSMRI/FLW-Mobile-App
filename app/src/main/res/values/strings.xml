@@ -834,6 +834,7 @@
         <item>Filaria MDA Campaign</item>
         <item>General Check-up</item>
         <item>Consent</item>
+        <item>Consent (not accepted)</item>
     </string-array>
 
     <string-array name="place_array">
@@ -1836,8 +1837,8 @@
     <string name="beneficiary_linked_successfully">Beneficiary linked successfully</string>
 
     <!-- DPDP consent screen (FLW-1263 / 1264 / 1265) -->
-    <string name="dpdp_title">Patient consent</string>
-    <string name="dpdp_choose_language">Choose the patient\'s language</string>
+    <string name="dpdp_title">Beneficiary consent</string>
+    <string name="dpdp_choose_language">Choose the beneficiary\'s language</string>
     <string name="dpdp_change_language">Change language</string>
     <string name="dpdp_play_notice">Play notice aloud</string>
     <string name="dpdp_stop_reading">Stop reading</string>
@@ -1852,20 +1853,18 @@
     <string name="dpdp_required">Required for this service</string>
     <string name="dpdp_optional">Optional</string>
     <string name="dpdp_mode_title">How was consent taken?</string>
-    <string name="dpdp_mode_self_read">Patient read it</string>
+    <string name="dpdp_mode_self_read">Beneficiary read it</string>
     <string name="dpdp_mode_read_aloud">Read aloud + recorded agreement</string>
-    <string name="dpdp_mode_witnessed">Guardian / Representative</string>
-    <string name="dpdp_declaration_title">Patient declaration</string>
-    <string name="dpdp_default_patient_declaration">I have read this notice, or had it read to me, in a language I understand, and I agree to the uses I have selected.</string>
-    <string name="dpdp_default_representative_declaration">I am the parent, guardian or authorised representative of the patient. I have read this notice, or had it read to me, and I agree on the patient\'s behalf to the uses I have selected.</string>
-    <string name="dpdp_patient_agrees">The patient agrees to this declaration</string>
-    <string name="dpdp_representative_agrees">The guardian / representative agrees to this declaration</string>
-    <string name="dpdp_read_aloud_steps">1. Read the declaration aloud to the patient.\n2. Ask the patient if they give consent. Record the reading and the answer.\n3. Tap the patient\'s answer: Yes or No.</string>
+    <string name="dpdp_mode_witnessed">Witnessed</string>
+    <string name="dpdp_declaration_title">Declaration</string>
+    <string name="dpdp_patient_agrees">The beneficiary agrees to this declaration</string>
+    <string name="dpdp_representative_agrees">The guardian agrees to this declaration</string>
+    <string name="dpdp_read_aloud_steps">1. Read the declaration aloud to the beneficiary.\n2. Ask the beneficiary if they give consent. Record the reading and the answer.\n3. Tap the beneficiary\'s answer: Yes or No.</string>
     <string name="dpdp_play_declaration">Play declaration (optional)</string>
-    <string name="dpdp_representative_name">Guardian / Representative name</string>
-    <string name="dpdp_representative_relationship">Relationship to patient</string>
-    <string name="dpdp_record_self_read">Record the patient saying they agree (%1$d to %2$d seconds)</string>
-    <string name="dpdp_record_read_aloud">Record the declaration and the patient\'s answer (%1$d to %2$d seconds)</string>
+    <string name="dpdp_representative_name">Guardian\'s name</string>
+    <string name="dpdp_representative_relationship">Guardian\'s relationship to the beneficiary</string>
+    <string name="dpdp_record_self_read">Record the beneficiary saying they agree (%1$d to %2$d seconds)</string>
+    <string name="dpdp_record_read_aloud">Record the declaration and the beneficiary\'s answer (%1$d to %2$d seconds)</string>
     <string name="dpdp_start_recording">Start recording</string>
     <string name="dpdp_stop_recording">Stop recording</string>
     <string name="dpdp_play_recording">Play</string>
@@ -1875,20 +1874,36 @@
     <string name="dpdp_recording_too_short">The recording must be at least %1$d seconds long. Please record again.</string>
     <string name="dpdp_recording_failed">Could not record. Please try again.</string>
     <string name="dpdp_mic_permission_needed">Microphone permission is needed to record consent.</string>
-    <string name="dpdp_answer_question">Does the patient give consent?</string>
+    <string name="dpdp_answer_question">Does the beneficiary give consent?</string>
     <string name="dpdp_yes">Yes</string>
     <string name="dpdp_no">No</string>
     <string name="dpdp_decline">Decline</string>
     <string name="dpdp_accept">Accept</string>
-    <string name="dpdp_hint_choose_language">Choose the patient\'s language</string>
+    <string name="dpdp_hint_choose_language">Choose the beneficiary\'s language</string>
     <string name="dpdp_hint_read_notice">Scroll the notice to the end or play it fully to continue</string>
     <string name="dpdp_hint_mandatory">Select all purposes required for this service</string>
     <string name="dpdp_hint_mode">Choose how consent was taken</string>
     <string name="dpdp_hint_agree">The declaration must be agreed</string>
-    <string name="dpdp_hint_recording">Record the patient\'s agreement</string>
-    <string name="dpdp_hint_answer">Tap the patient\'s answer: Yes or No</string>
-    <string name="dpdp_hint_answer_no">The patient did not give consent. Tap Decline.</string>
-    <string name="dpdp_hint_representative">Enter the guardian / representative\'s name and relationship</string>
+    <string name="dpdp_hint_recording">Record the beneficiary\'s agreement</string>
+    <string name="dpdp_hint_answer">Tap the beneficiary\'s answer: Yes or No</string>
+    <string name="dpdp_hint_answer_no">The beneficiary did not give consent. Tap Decline.</string>
+    <string name="dpdp_hint_representative">Fill in all guardian details: type, name, relationship, a 10-digit mobile number and ID check</string>
+    <string name="dpdp_hint_party">Choose who gives consent</string>
+    <string name="dpdp_hint_witness">Enter the witness\'s name and relationship to the beneficiary</string>
+    <string name="dpdp_hint_no_declaration">This notice has no declaration for this choice. Registration cannot continue.</string>
+    <string name="dpdp_party_title">Who gives consent?</string>
+    <string name="dpdp_party_self">Beneficiary</string>
+    <string name="dpdp_party_guardian">Guardian</string>
+    <string name="dpdp_guardian_type">Type of guardian</string>
+    <string name="dpdp_guardian_parent">Parent</string>
+    <string name="dpdp_guardian_disability">Disability guardian</string>
+    <string name="dpdp_guardian_phone">Guardian\'s mobile number</string>
+    <string name="dpdp_guardian_verification">Guardian\'s ID</string>
+    <string name="dpdp_verification_id_sighted">ID seen</string>
+    <string name="dpdp_verification_unverified">Not verified</string>
+    <string name="dpdp_witness_name">Witness\'s name</string>
+    <string name="dpdp_witness_relationship">Witness\'s relationship to the beneficiary</string>
+    <string name="dpdp_notify_sms">Send the Consent ID to the beneficiary\'s mobile by SMS</string>
     <string name="dpdp_decline_title">Decline consent?</string>
     <string name="dpdp_decline_message">Registration cannot continue without consent to the purposes required for this service. Nothing will be saved.</string>
     <string name="dpdp_cancel">Cancel</string>

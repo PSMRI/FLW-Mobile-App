@@ -250,7 +250,16 @@ interface SyncDao {
                 "    UNION ALL " +
                 "    SELECT 53 as id, 'Consent' as name, cr.syncState as syncState " +
                 "    FROM CONSENT_RECORD cr " +
-                "    WHERE cr.beneficiaryId IS NOT NULL " +
+                "    WHERE cr.beneficiaryId IS NOT NULL AND cr.syncErrorCode IS NULL " +
+                "    AND NOT EXISTS (SELECT 1 FROM CONSENT_EVIDENCE ce " +
+                "        WHERE ce.consentLocalId = cr.consentLocalId AND ce.uploadFailed = 1) " +
+                "    UNION ALL " +
+                // Consents the server rejected, or whose voice clip it refused: not sent again.
+                "    SELECT 54 as id, 'Consent (not accepted)' as name, cr.syncState as syncState " +
+                "    FROM CONSENT_RECORD cr " +
+                "    WHERE cr.beneficiaryId IS NOT NULL AND (cr.syncErrorCode IS NOT NULL " +
+                "    OR EXISTS (SELECT 1 FROM CONSENT_EVIDENCE ce " +
+                "        WHERE ce.consentLocalId = cr.consentLocalId AND ce.uploadFailed = 1)) " +
                 ") AS combined_data " +
                 "GROUP BY id, name, syncState " +
                 "ORDER BY id; "

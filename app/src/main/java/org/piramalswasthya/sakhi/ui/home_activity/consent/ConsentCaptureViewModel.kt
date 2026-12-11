@@ -37,7 +37,10 @@ class ConsentCaptureViewModel @Inject constructor(
 
     companion object {
         const val MIN_RECORDING_SEC = 30
-        const val MAX_RECORDING_SEC = 60
+        /** Server limits per mode (API 6 / saveAll): SELF_READ 60 s, READ_ALOUD 120 s. */
+        const val MAX_RECORDING_SEC_SELF_READ = 60
+        const val MAX_RECORDING_SEC_READ_ALOUD = 120
+        private val PHONE_REGEX = Regex("^\\d{10}$")
     }
 
     /** Downloaded content for the consent screen; null while the cache is being read. */
@@ -61,11 +64,21 @@ class ConsentCaptureViewModel @Inject constructor(
         val granted: Set<String> = emptySet(),
         val mode: String? = null,
         val agreed: Boolean = false,
+        /** WITNESSED only: null until chosen, false = the beneficiary, true = a guardian. */
+        val guardian: Boolean? = null,
+        /** Guardian's name and relationship to the beneficiary. */
         val representativeName: String = "",
         val representativeRelationship: String = "",
+        val guardianType: String? = null,
+        val guardianPhone: String = "",
+        val guardianVerification: String? = null,
+        val witnessName: String = "",
+        val witnessRelationship: String = "",
         val readAloudAnswer: Boolean? = null,
         val recording: File? = null,
         val recordingDurationSec: Int = 0,
+        /** Send the Consent ID to the beneficiary's mobile by SMS once it reaches the server. */
+        val notifyBySms: Boolean = false,
     )
 
     /** State of the notice download job. WAITING: queued for a connection or a retry. */
@@ -166,21 +179,26 @@ class ConsentCaptureViewModel @Inject constructor(
         return ready.configDto.defaultMode?.takeIf { it in ready.modes } ?: ready.modes.firstOrNull()
     }
 
-    fun isRepresentativeMode(mode: String? = _selection.value.mode) = mode == ConsentMode.WITNESSED
+    fun isWitnessed(mode: String? = _selection.value.mode) = mode == ConsentMode.WITNESSED
+
+    /** A guardian consents on the beneficiary's behalf; only possible with WITNESSED. */
+    fun isGuardian(s: Selection = _selection.value) = isWitnessed(s.mode) && s.guardian == true
 
     fun needsRecording(mode: String? = _selection.value.mode) = mode in ConsentMode.NEEDS_VOICE_CLIP
 
-    /** The declaration to show for the chosen mode: the published text, else the app default. */
-    fun declarationText(): String {
-        val notice = currentNotice()
-        val app = getApplication<Application>()
-        return if (isRepresentativeMode()) {
-            notice?.representativeDeclaration?.takeIf { it.isNotBlank() }
-                ?: app.getString(R.string.dpdp_default_representative_declaration)
-        } else {
-            notice?.declaration?.takeIf { it.isNotBlank() }
-                ?: app.getString(R.string.dpdp_default_patient_declaration)
-        }
+    /** Longest clip the server accepts for [mode]. */
+    fun maxRecordingSec(mode: String? = _selection.value.mode) =
+        if (mode == ConsentMode.READ_ALOUD) MAX_RECORDING_SEC_READ_ALOUD else MAX_RECORDING_SEC_SELF_READ
+
+    /**
+     * The published declaration for who is consenting, or null when the notice has none. The
+     * server accepts only the published text, so there is no app default: without it the consent
+     * (and so the registration) cannot go ahead.
+     */
+    fun declarationText(): String? {
+        val notice = currentNotice() ?: return null
+        return if (isGuardian()) notice.representativeDeclaration?.takeIf { it.isNotBlank() }
+        else notice.declaration?.takeIf { it.isNotBlank() }
     }
 
     /* ---------- Selection changes ---------- */
@@ -210,12 +228,38 @@ class ConsentCaptureViewModel @Inject constructor(
         if (mode == _selection.value.mode) return
         discardRecording()
         _selection.update {
-            it.copy(
-                mode = mode, agreed = false, readAloudAnswer = null,
-                representativeName = "", representativeRelationship = ""
+            Selection(
+                languageCode = it.languageCode, noticeKey = it.noticeKey, noticeRead = it.noticeRead,
+                granted = it.granted, mode = mode, notifyBySms = it.notifyBySms
             )
         }
     }
+
+    /** WITNESSED: who gives consent. Changing it clears what was entered for the other. */
+    fun setGuardian(guardian: Boolean) {
+        if (_selection.value.guardian == guardian) return
+        _selection.update {
+            it.copy(
+                guardian = guardian, agreed = false,
+                representativeName = "", representativeRelationship = "",
+                guardianType = null, guardianPhone = "", guardianVerification = null
+            )
+        }
+    }
+
+    fun setGuardianType(type: String?) = _selection.update { it.copy(guardianType = type) }
+
+    fun setGuardianPhone(phone: String) = _selection.update { it.copy(guardianPhone = phone) }
+
+    fun setGuardianVerification(verification: String?) =
+        _selection.update { it.copy(guardianVerification = verification) }
+
+    fun setWitnessName(name: String) = _selection.update { it.copy(witnessName = name) }
+
+    fun setWitnessRelationship(relationship: String) =
+        _selection.update { it.copy(witnessRelationship = relationship) }
+
+    fun setNotifyBySms(notify: Boolean) = _selection.update { it.copy(notifyBySms = notify) }
 
     fun setAgreed(agreed: Boolean) = _selection.update { it.copy(agreed = agreed) }
 
@@ -249,8 +293,13 @@ class ConsentCaptureViewModel @Inject constructor(
             !s.noticeRead -> R.string.dpdp_hint_read_notice
             purposes.any { it.isMandatory && it.purposeCode !in s.granted } -> R.string.dpdp_hint_mandatory
             s.mode == null -> R.string.dpdp_hint_mode
-            isRepresentativeMode() && (s.representativeName.isBlank() || s.representativeRelationship.isBlank()) ->
-                R.string.dpdp_hint_representative
+            isWitnessed() && s.guardian == null -> R.string.dpdp_hint_party
+            declarationText() == null -> R.string.dpdp_hint_no_declaration
+            isGuardian(s) && (s.guardianType == null || s.representativeName.isBlank() ||
+                    s.representativeRelationship.isBlank() || !isValidPhone(s.guardianPhone) ||
+                    s.guardianVerification == null) -> R.string.dpdp_hint_representative
+            isWitnessed() && (s.witnessName.isBlank() || s.witnessRelationship.isBlank()) ->
+                R.string.dpdp_hint_witness
             s.mode == ConsentMode.READ_ALOUD && s.recording == null -> R.string.dpdp_hint_recording
             s.mode == ConsentMode.READ_ALOUD && s.readAloudAnswer == null -> R.string.dpdp_hint_answer
             s.mode == ConsentMode.READ_ALOUD && s.readAloudAnswer == false -> R.string.dpdp_hint_answer_no
@@ -260,6 +309,8 @@ class ConsentCaptureViewModel @Inject constructor(
         }
     }
 
+    private fun isValidPhone(phone: String) = PHONE_REGEX.matches(phone.trim())
+
     fun accept() {
         if (missingRequirement() != null || _saveState.value == SaveState.Saving) return
         val ready = content.value as? Content.Ready ?: return
@@ -267,7 +318,10 @@ class ConsentCaptureViewModel @Inject constructor(
         val s = _selection.value
         if (s.noticeKey == null || currentNoticeKey() != s.noticeKey) return
         val mode = s.mode ?: return
+        val declaration = declarationText() ?: return
         val purposes = currentPurposes()
+        val guardian = isGuardian(s)
+        val witnessed = isWitnessed(mode)
         _saveState.value = SaveState.Saving
         viewModelScope.launch {
             try {
@@ -278,12 +332,17 @@ class ConsentCaptureViewModel @Inject constructor(
                         mode = mode,
                         purposes = purposes,
                         grantedPurposeCodes = s.granted.intersect(purposes.map { it.purposeCode }.toSet()),
-                        declarationText = declarationText(),
-                        isRepresentative = isRepresentativeMode(mode),
+                        declarationText = declaration,
+                        isRepresentative = guardian,
                         workerConfirmed = true,
-                        representativeName = s.representativeName.trim().takeIf { isRepresentativeMode(mode) },
-                        representativeRelationship = s.representativeRelationship.trim()
-                            .takeIf { isRepresentativeMode(mode) },
+                        representativeName = s.representativeName.trim().takeIf { guardian },
+                        representativeRelationship = s.representativeRelationship.trim().takeIf { guardian },
+                        guardianType = s.guardianType.takeIf { guardian },
+                        guardianPhone = s.guardianPhone.trim().takeIf { guardian },
+                        guardianVerification = s.guardianVerification.takeIf { guardian },
+                        witnessName = s.witnessName.trim().takeIf { witnessed },
+                        witnessRelationship = s.witnessRelationship.trim().takeIf { witnessed },
+                        notifyBySms = s.notifyBySms,
                         recording = s.recording.takeIf { needsRecording(mode) },
                         recordingDurationSec = s.recordingDurationSec.takeIf { needsRecording(mode) },
                     )

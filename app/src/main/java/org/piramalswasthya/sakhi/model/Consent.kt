@@ -1,5 +1,6 @@
 package org.piramalswasthya.sakhi.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -33,6 +34,26 @@ object ConsentMode {
 
 object ConsentEvidenceType {
     const val VOICE_CLIP = "VOICE_CLIP"
+}
+
+object ConsentParty {
+    const val SELF = "SELF"
+    const val GUARDIAN = "GUARDIAN"
+}
+
+object ConsentDeclarationWording {
+    const val PATIENT = "PATIENT"
+    const val REPRESENTATIVE = "REPRESENTATIVE"
+}
+
+object ConsentGuardianType {
+    const val PARENT = "PARENT"
+    const val DISABILITY_GUARDIAN = "DISABILITY_GUARDIAN"
+}
+
+object ConsentGuardianVerification {
+    const val ID_SIGHTED = "ID_SIGHTED"
+    const val UNVERIFIED = "UNVERIFIED"
 }
 
 /** The consent configuration for one context, as returned by fetchConsentConfig. */
@@ -99,11 +120,31 @@ data class ConsentRecordCache(
     /** PATIENT or REPRESENTATIVE. */
     val declarationWording: String,
     val workerConfirmed: Boolean,
+    /** Guardian's name (GUARDIAN only). */
     val representativeName: String?,
+    /** Guardian's relationship to the beneficiary (GUARDIAN only). */
     val representativeRelationship: String?,
     val capturedBy: Int,
     val capturedAt: Long,
     val syncState: SyncState,
+    /* Added in v81 (consent sync). */
+    /** Witness of a WITNESSED consent. */
+    val witnessName: String? = null,
+    val witnessRelationship: String? = null,
+    /** PARENT or DISABILITY_GUARDIAN (GUARDIAN only). */
+    val guardianType: String? = null,
+    val guardianPhone: String? = null,
+    /** ID_SIGHTED or UNVERIFIED (GUARDIAN only). */
+    val guardianVerification: String? = null,
+    /** The health worker chose to send the Consent ID to the beneficiary by SMS. */
+    @ColumnInfo(defaultValue = "0")
+    val notifyBySms: Boolean = false,
+    /** Consent ID returned by saveAll (SAVED or DUPLICATE). */
+    val serverConsentId: String? = null,
+    /** Set when saveAll rejected the row; the row is not sent again until fixed. */
+    val syncErrorCode: String? = null,
+    val syncErrorMessage: String? = null,
+    val syncErrorPurposeCode: String? = null,
 )
 
 /** The decision for one purpose of a consent event. */
@@ -153,6 +194,64 @@ data class ConsentEvidenceCache(
     val serverEvidenceId: String?,
     val syncState: SyncState,
     val createdAt: Long,
+    /* Added in v81 (consent sync). */
+    /** When the upload succeeded; the server deletes evidence no consent uses within 24 hours. */
+    val uploadedAt: Long? = null,
+    /** The upload was refused for good (bad file, too large...); the consent is held. */
+    @ColumnInfo(defaultValue = "0")
+    val uploadFailed: Boolean = false,
+    val uploadErrorCode: String? = null,
+    val uploadErrorMessage: String? = null,
+)
+
+/* ---------- Downloaded by getAll: consent status of the ASHA's beneficiaries ---------- */
+
+/** Current status of one purpose for a beneficiary, as getAll's `current`. */
+@Entity(tableName = "CONSENT_PURPOSE_STATUS", primaryKeys = ["benRegId", "purposeCode"])
+data class ConsentPurposeStatusCache(
+    val benRegId: Long,
+    val purposeCode: String,
+    val name: String?,
+    val isMandatory: Boolean,
+    val isWithdrawable: Boolean,
+    /** GRANTED, DENIED, WITHDRAWN, EXPIRED, RECONSENT_REQUIRED or SUPERSEDED. */
+    val status: String,
+    /** ISO-8601 UTC, as sent by the server. */
+    val validUntil: String?,
+    val versionNo: Int,
+)
+
+/** A consent event recorded on the server (by anyone), as getAll's `events`. */
+@Entity(tableName = "CONSENT_EVENT", indices = [Index("benRegId")])
+data class ConsentEventCache(
+    @PrimaryKey
+    val consentId: String,
+    val benRegId: Long,
+    val eventType: String,
+    val consentingParty: String?,
+    val noticeVersionId: Long?,
+    val languageCode: String?,
+    val mode: String?,
+    val capturedBy: Int?,
+    /** ISO-8601 UTC, as sent by the server. */
+    val capturedAt: String?,
+    val serviceLine: String?,
+    /** The event's `purposes` array, kept as JSON. */
+    val purposesJson: String,
+    val withdrawalReason: String?,
+)
+
+/** Consent still needed for a beneficiary, as getAll's `pendingActions`. */
+@Entity(tableName = "CONSENT_PENDING_ACTION", indices = [Index("benRegId")])
+data class ConsentPendingActionCache(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val benRegId: Long,
+    /** CONSENT_MISSING, LEGACY, RECONSENT_REQUIRED or GUARDIAN_TO_SELF. */
+    val reason: String,
+    /** The action's `purposeCodes` array, kept as JSON. */
+    val purposeCodesJson: String,
+    val dueSince: String?,
 )
 
 /* ---------- Network ---------- */
@@ -244,4 +343,120 @@ data class ConsentPurpose(
     val name: String,
     val description: String?,
     val isMandatory: Boolean,
+)
+
+/* ---------- Consent sync (API 6 evidence, API 20 saveAll, API 21 getAll) ---------- */
+
+/** One row of saveAll. Serialised with Gson, so null fields are left out. */
+data class ConsentSyncRow(
+    val localId: String,
+    val type: String,
+    val consent: ConsentSyncBody? = null,
+)
+
+data class ConsentSyncBody(
+    val beneficiaryRegId: Long,
+    val eventType: String,
+    val consentingParty: String,
+    val noticeVersionId: Long,
+    val languageCode: String,
+    val textHash: String,
+    val channel: String = "FACILITY",
+    val mode: String,
+    val deviceId: String,
+    val capturedAt: String,
+    val decisions: List<ConsentSyncDecision>,
+    val evidenceIds: List<String>,
+    val proof: ConsentSyncProof,
+    val guardian: ConsentSyncGuardian?,
+    /** Absent on a full decline (no GRANT). */
+    val declaration: ConsentSyncDeclaration?,
+    val notify: ConsentSyncNotify?,
+    val providerServiceMapId: Int?,
+    val facilityId: Int?,
+    val projectId: Int?,
+    val configVersion: Int?,
+)
+
+data class ConsentSyncDecision(val purposeCode: String, val decision: String)
+
+data class ConsentSyncProof(
+    val workerConfirmed: Boolean?,
+    val witnessName: String?,
+    val witnessRelationship: String?,
+)
+
+data class ConsentSyncGuardian(
+    val guardianType: String,
+    val name: String,
+    val relationship: String,
+    val phone: String,
+    val verification: String,
+    val witnessName: String,
+)
+
+data class ConsentSyncDeclaration(
+    val text: String,
+    val languageCode: String,
+    val noticeVersionId: Long,
+    val wording: String,
+)
+
+data class ConsentSyncNotify(val channel: String = "SMS", val phone: String)
+
+/** One entry of saveAll's `data`. */
+data class ConsentSyncResult(
+    val localId: String?,
+    /** SAVED, DUPLICATE or REJECTED. */
+    val status: String?,
+    val consentId: String?,
+    val errorCode: String?,
+    val message: String?,
+    val purposeCode: String?,
+)
+
+/** Body of getAll. */
+data class ConsentGetAllRequest(
+    val ashaId: Int,
+    val fromDate: Long,
+    val toDate: Long,
+    val projectId: Int?,
+)
+
+/** One beneficiary of getAll's `data`. */
+data class ConsentGetAllBeneficiary(
+    val beneficiaryRegId: Long?,
+    val current: List<ConsentGetAllPurpose>?,
+    val events: List<ConsentGetAllEvent>?,
+    val pendingActions: List<ConsentGetAllPendingAction>?,
+)
+
+data class ConsentGetAllPurpose(
+    val purposeCode: String?,
+    val name: String?,
+    val isMandatory: Boolean?,
+    val isWithdrawable: Boolean?,
+    val status: String?,
+    val validUntil: String?,
+    val versionNo: Int?,
+)
+
+data class ConsentGetAllEvent(
+    val consentId: String?,
+    val eventType: String?,
+    val consentingParty: String?,
+    val noticeVersionId: Long?,
+    val languageCode: String?,
+    val mode: String?,
+    val capturedBy: Int?,
+    val capturedAt: String?,
+    val serviceLine: String?,
+    val purposes: com.google.gson.JsonArray?,
+    val withdrawalReason: String?,
+)
+
+data class ConsentGetAllPendingAction(
+    val reason: String?,
+    val purposeCodes: List<String>?,
+    val dueSince: String?,
 )
