@@ -27,6 +27,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -60,6 +61,7 @@ import org.piramalswasthya.sakhi.ui.abha_id_activity.AbhaIdActivity
 import org.piramalswasthya.sakhi.ui.checkFileSize
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_form.NewBenRegViewModel.Companion.isOtpVerified
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_form.NewBenRegViewModel.State
 import org.piramalswasthya.sakhi.work.WorkerUtils
@@ -862,7 +864,13 @@ class NewBenRegFragment : Fragment() {
             }
             else -> {
                 viewModel.dpdpConsentRequested = true
-                navController.navigate(R.id.action_newBenRegFragment_to_consentCaptureFragment)
+                navController.navigate(
+                    R.id.action_newBenRegFragment_to_consentCaptureFragment,
+                    bundleOf(
+                        ConsentCaptureViewModel.ARG_GUARDIAN_HH_ID to viewModel.hhId,
+                        ConsentCaptureViewModel.ARG_REL_TO_HEAD_ID to viewModel.relToHeadId
+                    )
+                )
             }
         }
         return true

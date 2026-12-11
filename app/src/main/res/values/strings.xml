@@ -1852,6 +1852,8 @@
     <string name="dpdp_required">Required for this service</string>
     <string name="dpdp_optional">Optional</string>
     <string name="dpdp_mode_title">How was consent taken?</string>
+    <string name="dpdp_note_title">Note:</string>
+    <string name="dpdp_guardian_hint">If the beneficiary is under 18 years or has a disability, select Guardian / Representative.</string>
     <string name="dpdp_mode_self_read">Patient read it</string>
     <string name="dpdp_mode_read_aloud">Read aloud + recorded agreement</string>
     <string name="dpdp_mode_witnessed">Guardian / Representative</string>

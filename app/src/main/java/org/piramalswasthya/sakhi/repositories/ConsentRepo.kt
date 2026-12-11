@@ -396,6 +396,25 @@ class ConsentRepo @Inject constructor(
         consentDao.linkToBeneficiary(consentLocalId, beneficiaryId)
     }
 
+    suspend fun saveBeneficiariesWithConsent(
+        consentLocalId: String,
+        saveBeneficiaries: suspend () -> List<Long>
+    ) = database.withTransaction {
+        val beneficiaryIds = saveBeneficiaries()
+        val first = beneficiaryIds.firstOrNull() ?: return@withTransaction
+        consentDao.linkToBeneficiary(consentLocalId, first)
+        val record = consentDao.getRecord(consentLocalId) ?: return@withTransaction
+        val decisions = consentDao.getDecisions(consentLocalId)
+        beneficiaryIds.drop(1).forEach { beneficiaryId ->
+            val copyId = UUID.randomUUID().toString()
+            consentDao.saveConsent(
+                record.copy(consentLocalId = copyId, beneficiaryId = beneficiaryId),
+                decisions.map { it.copy(consentLocalId = copyId) },
+                null
+            )
+        }
+    }
+
     /** Follows a beneficiary's temporary id to its server id after the beneficiary is synced. */
     suspend fun onBeneficiaryIdChanged(oldBenId: Long, newBenId: Long, benRegId: Long) =
         consentDao.updateBeneficiaryId(oldBenId, newBenId, benRegId)

@@ -13,6 +13,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -36,6 +37,7 @@ import org.piramalswasthya.sakhi.model.LocationEntity
 import org.piramalswasthya.sakhi.model.LocationRecord
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.repositories.EcrRepo
 import org.piramalswasthya.sakhi.repositories.HouseholdRepo
 import org.piramalswasthya.sakhi.repositories.UserRepo
@@ -73,6 +75,9 @@ class NewChildBenViewModelTest : BaseViewModelTest() {
 
     @MockK
     private lateinit var userRepo: UserRepo
+
+    @MockK
+    private lateinit var consentRepo: ConsentRepo
 
     private lateinit var user: User
 
@@ -141,7 +146,8 @@ class NewChildBenViewModelTest : BaseViewModelTest() {
         benRepo,
         ecrRepo,
         householdRepo,
-        userRepo
+        userRepo,
+        consentRepo
     )
 
     // ----------------------------------------------------------------------------------------
@@ -358,6 +364,84 @@ class NewChildBenViewModelTest : BaseViewModelTest() {
     @Test
     fun `saveForm creates a new child record and persists the ecr form on success`() = runTest {
         val selectedBenId = 33L
+        val savedEcr = stubSaveableChild(selectedBenId)
+        var consentUsed = false
+        coEvery { consentRepo.saveBeneficiariesWithConsent(any(), any()) } coAnswers { consentUsed = true }
+
+        val vm = buildVm(hhId = 1L, selectedBenId = selectedBenId)
+        advanceUntilIdle()
+        enterOneChild(vm)
+
+        vm.saveForm()
+        advanceUntilIdle()
+
+        assertEquals(NewChildBenViewModel.State.SAVE_SUCCESS, vm.state.value)
+        coVerify { benRepo.persistRecord(any()) }
+        coVerify { benRepo.updateBeneficiaryChildrenAdded(1L, selectedBenId, SyncState.UNSYNCED) }
+        coVerify { ecrRepo.persistRecord(savedEcr) }
+        assertFalse(consentUsed)
+    }
+
+    @Test
+    fun `saveForm links the guardian consent to the new children`() = runTest {
+        val selectedBenId = 33L
+        stubSaveableChild(selectedBenId)
+        var linkedIds: List<Long>? = null
+        coEvery { consentRepo.saveBeneficiariesWithConsent(any(), any()) } coAnswers {
+            linkedIds = secondArg<suspend () -> List<Long>>().invoke()
+        }
+
+        val vm = buildVm(hhId = 1L, selectedBenId = selectedBenId)
+        advanceUntilIdle()
+        enterOneChild(vm)
+        vm.dpdpConsentId = "consent-1"
+
+        vm.saveForm()
+        advanceUntilIdle()
+
+        assertEquals(NewChildBenViewModel.State.SAVE_SUCCESS, vm.state.value)
+        coVerify { consentRepo.saveBeneficiariesWithConsent("consent-1", any()) }
+        assertEquals(listOf(-1L), linkedIds)
+    }
+
+    @Test
+    fun `dpdp consent state round trips through the saved state`() {
+        val vm = buildVm()
+        assertEquals(null, vm.dpdpConsentId)
+        assertFalse(vm.dpdpConsentRequested)
+        vm.dpdpConsentRequested = true
+        vm.dpdpConsentId = "consent-2"
+        assertTrue(vm.dpdpConsentRequested)
+        assertEquals("consent-2", vm.dpdpConsentId)
+    }
+
+    @Test
+    fun `needsDpdpConsentForNewChild only when child count rises without consent`() {
+        val vm = buildVm()
+        vm.oldChildCount = 1
+        vm.dataset.noOfChildren.value = "1"
+        assertFalse(vm.needsDpdpConsentForNewChild(12))
+        vm.dataset.noOfChildren.value = "2"
+        assertFalse(vm.needsDpdpConsentForNewChild(17))
+        assertTrue(vm.needsDpdpConsentForNewChild(12))
+        vm.dpdpConsentRequested = true
+        assertFalse(vm.needsDpdpConsentForNewChild(12))
+        vm.dpdpConsentRequested = false
+        vm.dpdpConsentId = "consent-3"
+        assertFalse(vm.needsDpdpConsentForNewChild(12))
+    }
+
+    private fun TestScope.enterOneChild(vm: NewChildBenViewModel) {
+        vm.updateValueByIdAndReturnListIndex(12, "1")
+        vm.updateListOnValueChanged(12, 0)
+        advanceUntilIdle()
+        vm.updateValueByIdAndReturnListIndex(111, "BABYNAME")
+        vm.updateValueByIdAndReturnListIndex(17, "01-01-2020")
+        vm.updateValueByIdAndReturnListIndex(18, "5")
+        vm.updateValueByIdAndReturnListIndex(19, "opt0")
+    }
+
+    private fun stubSaveableChild(selectedBenId: Long): EligibleCoupleRegCache {
         val household = mockk<HouseholdCache>(relaxed = true)
         every { household.locationRecord } returns sampleLocationRecord()
         every { household.benId } returns 0L
@@ -390,26 +474,7 @@ class NewChildBenViewModelTest : BaseViewModelTest() {
         coEvery { benRepo.persistRecord(any()) } just Runs
         coEvery { benRepo.updateBeneficiaryChildrenAdded(any(), any(), any()) } just Runs
         coEvery { ecrRepo.persistRecord(any()) } just Runs
-
-        val vm = buildVm(hhId = 1L, selectedBenId = selectedBenId)
-        advanceUntilIdle()
-
-        vm.updateValueByIdAndReturnListIndex(12, "1")
-        vm.updateListOnValueChanged(12, 0)
-        advanceUntilIdle()
-
-        vm.updateValueByIdAndReturnListIndex(111, "BABYNAME")
-        vm.updateValueByIdAndReturnListIndex(17, "01-01-2020")
-        vm.updateValueByIdAndReturnListIndex(18, "5")
-        vm.updateValueByIdAndReturnListIndex(19, "opt0")
-
-        vm.saveForm()
-        advanceUntilIdle()
-
-        assertEquals(NewChildBenViewModel.State.SAVE_SUCCESS, vm.state.value)
-        coVerify { benRepo.persistRecord(any()) }
-        coVerify { benRepo.updateBeneficiaryChildrenAdded(1L, selectedBenId, SyncState.UNSYNCED) }
-        coVerify { ecrRepo.persistRecord(savedEcr) }
+        return savedEcr
     }
 
     // ----------------------------------------------------------------------------------------

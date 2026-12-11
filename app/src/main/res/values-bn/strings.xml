@@ -1594,4 +1594,5 @@
         <item>জেলা যক্ষ্মা কেন্দ্র (DTC)</item>
         <item>সরকারি মেডিকেল কলেজ</item>
     </string-array>
+    <string name="dpdp_guardian_hint">যদি সুবিধাভোগীর বয়স ১৮ বছরের কম হয় বা তিনি প্রতিবন্ধী হন, তাহলে Guardian / Representative নির্বাচন করুন।</string>
 </resources>

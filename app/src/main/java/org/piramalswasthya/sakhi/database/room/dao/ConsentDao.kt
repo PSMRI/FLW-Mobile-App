@@ -74,6 +74,9 @@ interface ConsentDao {
     @Query("SELECT * FROM CONSENT_RECORD WHERE consentLocalId = :consentLocalId LIMIT 1")
     suspend fun getRecord(consentLocalId: String): ConsentRecordCache?
 
+    @Query("SELECT * FROM CONSENT_PURPOSE_DECISION WHERE consentLocalId = :consentLocalId")
+    suspend fun getDecisions(consentLocalId: String): List<ConsentPurposeDecisionCache>
+
     @Query("UPDATE CONSENT_RECORD SET beneficiaryId = :beneficiaryId WHERE consentLocalId = :consentLocalId")
     suspend fun linkToBeneficiary(consentLocalId: String, beneficiaryId: Long)
 

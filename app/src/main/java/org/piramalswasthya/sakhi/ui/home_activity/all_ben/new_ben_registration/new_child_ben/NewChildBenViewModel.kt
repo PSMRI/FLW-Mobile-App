@@ -24,6 +24,7 @@ import org.piramalswasthya.sakhi.model.HouseholdCache
 import org.piramalswasthya.sakhi.model.LocationRecord
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.repositories.EcrRepo
 import org.piramalswasthya.sakhi.repositories.HouseholdRepo
 import org.piramalswasthya.sakhi.repositories.UserRepo
@@ -35,13 +36,14 @@ import javax.inject.Inject
 
 @HiltViewModel
 class NewChildBenViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val preferenceDao: PreferenceDao,
     @ApplicationContext context: Context,
     private val benRepo: BenRepo,
     private val ecrRepo: EcrRepo,
     private val householdRepo: HouseholdRepo,
-    userRepo: UserRepo
+    userRepo: UserRepo,
+    private val consentRepo: ConsentRepo
 ) : ViewModel() {
     enum class State {
         IDLE, SAVING, SAVE_SUCCESS, SAVE_FAILED
@@ -75,12 +77,34 @@ class NewChildBenViewModel @Inject constructor(
 
     companion object {
         var isOtpVerified = false
+        private const val KEY_DPDP_CONSENT_ID = "dpdp_consent_id"
+        private const val KEY_DPDP_CONSENT_REQUESTED = "dpdp_consent_requested"
     }
+
+    var dpdpConsentId: String?
+        get() = savedStateHandle[KEY_DPDP_CONSENT_ID]
+        set(value) {
+            savedStateHandle[KEY_DPDP_CONSENT_ID] = value
+        }
+
+    var dpdpConsentRequested: Boolean
+        get() = savedStateHandle[KEY_DPDP_CONSENT_REQUESTED] ?: false
+        set(value) {
+            savedStateHandle[KEY_DPDP_CONSENT_REQUESTED] = value
+        }
+
+    fun needsDpdpConsentForNewChild(formId: Int): Boolean =
+        formId == dataset.noOfChildren.id &&
+            dpdpConsentId == null &&
+            !dpdpConsentRequested &&
+            (dataset.noOfChildren.value?.toIntOrNull() ?: 0) > oldChildCount
 
     val benIdFromArgs =
         NewBenRegFragmentArgs.fromSavedStateHandle(savedStateHandle).benId
     private val SelectedbenIdFromArgs =
         NewBenRegFragmentArgs.fromSavedStateHandle(savedStateHandle).selectedBenId
+
+    val selectedBenId: Long get() = SelectedbenIdFromArgs
 
     private val isAddspouse =
         NewBenRegFragmentArgs.fromSavedStateHandle(savedStateHandle).isAddSpouse
@@ -211,59 +235,10 @@ class NewChildBenViewModel @Inject constructor(
                 try {
                     _state.postValue(State.SAVING)
 
-                    val childCount = dataset.noOfChildren.value?.toIntOrNull() ?: 0
-
-
-                    for (i in (oldChildCount + 1)..childCount) {
-
-                        val benIdToSet = minOf(benRepo.getMinBenId() - 1L, -1L)
-
-                        val ben = BenRegCache(
-                            ashaId = user.userId,
-                            beneficiaryId = benIdToSet,
-                            isDeath = false,
-                            isDeathValue = "",
-                            dateOfDeath = "",
-                            timeOfDeath = "",
-                            reasonOfDeath = "",
-                            reasonOfDeathId = -1,
-                            placeOfDeath = "",
-                            placeOfDeathId = -1,
-                            otherPlaceOfDeath = "",
-                            householdId = hhId,
-                            isAdult = false,
-                            isKid = true,
-                            isDraft = true,
-                            kidDetails = BenRegKid(),
-                            genDetails = BenRegGen(),
-                            syncState = SyncState.UNSYNCED,
-                            locationRecord = locationRecord,
-                            isConsent = isOtpVerified
-                        )
-
-                        val mapped = dataset.mapChild(ben, i)
-
-                        mapped.apply {
-                            if (beneficiaryId < 0L) {
-                                serverUpdatedStatus = 1
-                                processed = "N"
-                            } else {
-                                serverUpdatedStatus = 2
-                                processed = "U"
-                            }
-                            syncState = SyncState.UNSYNCED
-
-                            if (createdDate == null) {
-                                createdDate = System.currentTimeMillis()
-                                createdBy = user.userName
-                            }
-                            updatedDate = System.currentTimeMillis()
-                            updatedBy = user.userName
-                        }
-
-
-                        benRepo.persistRecord(mapped)
-                    }
+                    val consentId = dpdpConsentId
+                    if (consentId != null) {
+                        consentRepo.saveBeneficiariesWithConsent(consentId) { saveNewChildren() }
+                    } else saveNewChildren()
 
                     benRepo.updateBeneficiaryChildrenAdded(
                         hhId,
@@ -280,6 +255,63 @@ class NewChildBenViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private suspend fun saveNewChildren(): List<Long> {
+        val savedIds = mutableListOf<Long>()
+        val childCount = dataset.noOfChildren.value?.toIntOrNull() ?: 0
+
+        for (i in (oldChildCount + 1)..childCount) {
+
+            val benIdToSet = minOf(benRepo.getMinBenId() - 1L, -1L)
+
+            val ben = BenRegCache(
+                ashaId = user.userId,
+                beneficiaryId = benIdToSet,
+                isDeath = false,
+                isDeathValue = "",
+                dateOfDeath = "",
+                timeOfDeath = "",
+                reasonOfDeath = "",
+                reasonOfDeathId = -1,
+                placeOfDeath = "",
+                placeOfDeathId = -1,
+                otherPlaceOfDeath = "",
+                householdId = hhId,
+                isAdult = false,
+                isKid = true,
+                isDraft = true,
+                kidDetails = BenRegKid(),
+                genDetails = BenRegGen(),
+                syncState = SyncState.UNSYNCED,
+                locationRecord = locationRecord,
+                isConsent = isOtpVerified
+            )
+
+            val mapped = dataset.mapChild(ben, i)
+
+            mapped.apply {
+                if (beneficiaryId < 0L) {
+                    serverUpdatedStatus = 1
+                    processed = "N"
+                } else {
+                    serverUpdatedStatus = 2
+                    processed = "U"
+                }
+                syncState = SyncState.UNSYNCED
+
+                if (createdDate == null) {
+                    createdDate = System.currentTimeMillis()
+                    createdBy = user.userName
+                }
+                updatedDate = System.currentTimeMillis()
+                updatedBy = user.userName
+            }
+
+            benRepo.persistRecord(mapped)
+            savedIds.add(mapped.beneficiaryId)
+        }
+        return savedIds
     }
 
     fun updateListOnValueChanged(formId: Int, index: Int) {

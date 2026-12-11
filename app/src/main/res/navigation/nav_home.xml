@@ -1304,6 +1304,9 @@
         <argument
             android:name="babyIndex"
             app:argType="integer" />
+        <action
+            android:id="@+id/action_childRegFragment_to_consentCaptureFragment"
+            app:destination="@id/consentCaptureFragment" />
     </fragment>
     <fragment
         android:id="@+id/cdFragment"
@@ -1390,7 +1393,24 @@
         android:id="@+id/consentCaptureFragment"
         android:name="org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment"
         android:label="ConsentCaptureFragment"
-        tools:layout="@layout/fragment_consent_capture" />
+        tools:layout="@layout/fragment_consent_capture">
+        <argument
+            android:name="guardianOnly"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <argument
+            android:name="guardianBenId"
+            android:defaultValue="0L"
+            app:argType="long" />
+        <argument
+            android:name="guardianHhId"
+            android:defaultValue="0L"
+            app:argType="long" />
+        <argument
+            android:name="relToHeadId"
+            android:defaultValue="-1"
+            app:argType="integer" />
+    </fragment>
     <fragment
         android:id="@+id/eyeSurgeryFormFragment"
         android:name="org.piramalswasthya.sakhi.ui.home_activity.all_ben.eye_surgery_registration.EyeSurgeryFormFragment"
@@ -2339,6 +2359,9 @@
             android:id="@+id/action_newBenRegFragment_self"
             app:destination="@id/newBenRegFragment"
             app:launchSingleTop="true" />
+        <action
+            android:id="@+id/action_newChildAsBenRegistrationFragment_to_consentCaptureFragment"
+            app:destination="@id/consentCaptureFragment" />
       </fragment>
     <fragment
         android:id="@+id/NCDReferalForm"
