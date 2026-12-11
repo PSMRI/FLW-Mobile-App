@@ -548,6 +548,9 @@
             app:destination="@id/homeFragment"
             app:popUpTo="@id/homeFragment"
             app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_newBenRegG15Fragment_to_consentCaptureFragment"
+            app:destination="@id/consentCaptureFragment" />
         <argument
             android:name="benId"
             android:defaultValue="0L"
@@ -1390,7 +1393,17 @@
         android:id="@+id/consentCaptureFragment"
         android:name="org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment"
         android:label="ConsentCaptureFragment"
-        tools:layout="@layout/fragment_consent_capture" />
+        tools:layout="@layout/fragment_consent_capture">
+        <argument android:name="beneficiaryId" android:defaultValue="0L" app:argType="long" />
+    </fragment>
+    <fragment
+        android:id="@+id/consentPreferencesFragment"
+        android:name="org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentPreferencesFragment"
+        android:label="Consent preferences"
+        tools:layout="@layout/fragment_consent_preferences">
+        <argument android:name="beneficiaryId" app:argType="long" />
+        <argument android:name="beneficiaryName" app:argType="string" />
+    </fragment>
     <fragment
         android:id="@+id/eyeSurgeryFormFragment"
         android:name="org.piramalswasthya.sakhi.ui.home_activity.all_ben.eye_surgery_registration.EyeSurgeryFormFragment"

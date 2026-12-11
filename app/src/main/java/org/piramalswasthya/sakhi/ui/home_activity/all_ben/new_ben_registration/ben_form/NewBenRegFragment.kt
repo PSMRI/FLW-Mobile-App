@@ -554,7 +554,6 @@ class NewBenRegFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        if (!gateOnDpdpConsent()) return
         if (viewModel.hhId == 0L) {
             requireActivity().onBackPressedDispatcher.addCallback(
                 viewLifecycleOwner,
@@ -619,7 +618,7 @@ class NewBenRegFragment : Fragment() {
         binding.btnSubmit.setOnClickListener {
            // submitBenForm()
             if (validateCurrentPage()) {
-                showPreview()
+                if (gateOnDpdpConsent()) showPreview()
             }
         }
         binding.btnLinkHousehold.setOnClickListener { showLinkHouseholdDialog() }
@@ -835,6 +834,13 @@ class NewBenRegFragment : Fragment() {
                     binding.llContent.visibility = View.VISIBLE
                     binding.pbForm.visibility = View.GONE
                 }
+
+                State.CONSENT_REQUIRED -> {
+                    binding.llContent.visibility = View.VISIBLE
+                    binding.pbForm.visibility = View.GONE
+                    Toast.makeText(requireContext(), R.string.dpdp_registration_consent_required, Toast.LENGTH_LONG).show()
+                    gateOnDpdpConsent()
+                }
             }
         }
 
@@ -845,27 +851,14 @@ class NewBenRegFragment : Fragment() {
     }
 
     /**
-     * DPDP consent (FLW-1263): opens the consent screen before a new household member is
-     * registered. Returns false when the registration must not open (consent not given).
+     * Opens consent capture before the final save for a new beneficiary.
      */
     private fun gateOnDpdpConsent(): Boolean {
-        if (!viewModel.isAwaitingDpdpConsent) return true
-        val navController = findNavController()
-        val result = navController.currentBackStackEntry?.savedStateHandle
-            ?.remove<String>(ConsentCaptureFragment.RESULT_CONSENT_ID)
-        when {
-            result != null -> viewModel.dpdpConsentId = result
-            viewModel.dpdpConsentRequested -> {
-                // Came back from the consent screen without consent: registration stays closed.
-                navigateBackFromRegistration()
-                return false
-            }
-            else -> {
-                viewModel.dpdpConsentRequested = true
-                navController.navigate(R.id.action_newBenRegFragment_to_consentCaptureFragment)
-            }
-        }
-        return true
+        if (!viewModel.requiresDpdpConsent || viewModel.dpdpConsentId != null) return true
+        if (viewModel.dpdpConsentRequested) return false
+        viewModel.dpdpConsentRequested = true
+        findNavController().navigate(R.id.action_newBenRegFragment_to_consentCaptureFragment)
+        return false
     }
 
     private fun viewDocuments(it: Int) {
@@ -1078,10 +1071,27 @@ class NewBenRegFragment : Fragment() {
         }
 
         viewModel.recordExists.observe(viewLifecycleOwner) {
-            // New household members give DPDP consent instead of the old dialog.
+            // New beneficiaries give DPDP consent instead of the old dialog.
             if (!it && !viewModel.getIsConsentAgreed() && !viewModel.requiresDpdpConsent) consentAlert.show()
         }
 
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (viewModel.requiresDpdpConsent && viewModel.dpdpConsentId == null && !viewModel.dpdpConsentRequested) {
+            gateOnDpdpConsent()
+        } else if (viewModel.dpdpConsentRequested) {
+            val result = findNavController().currentBackStackEntry?.savedStateHandle
+                ?.remove<String>(ConsentCaptureFragment.RESULT_CONSENT_ID)
+            if (result != null) {
+                viewModel.dpdpConsentId = result
+                viewModel.dpdpConsentRequested = false
+            } else {
+                viewModel.dpdpConsentRequested = false
+                findNavController().navigateUp()
+            }
+        }
     }
 
     private fun requestLocationPermission() {

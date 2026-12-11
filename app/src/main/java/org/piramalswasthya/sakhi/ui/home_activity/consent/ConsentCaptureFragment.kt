@@ -578,6 +578,25 @@ class ConsentCaptureFragment : Fragment() {
             is SaveState.Saved -> {
                 val nav = findNavController()
                 if (nav.currentDestination?.id != R.id.consentCaptureFragment) return
+                val resumeActionId = arguments.consentResumeActionId()
+                if (resumeActionId > 0) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val beneficiaryId = arguments?.getLong("beneficiaryId") ?: 0L
+                        val access = runCatching { viewModel.checkTreatmentConsent(beneficiaryId) }.getOrNull()
+                        if (access?.allowed == true) {
+                            val resumeArgs = arguments.consentResumeArgs()
+                            if (nav.popBackStack()) nav.navigate(resumeActionId, resumeArgs)
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                R.string.dpdp_access_treatment_must_be_granted,
+                                Toast.LENGTH_LONG
+                            ).show()
+                            viewModel.onSavedConsentDoesNotAllowTreatment()
+                        }
+                    }
+                    return
+                }
                 nav.previousBackStackEntry?.savedStateHandle?.set(RESULT_CONSENT_ID, state.consentLocalId)
                 nav.popBackStack()
             }

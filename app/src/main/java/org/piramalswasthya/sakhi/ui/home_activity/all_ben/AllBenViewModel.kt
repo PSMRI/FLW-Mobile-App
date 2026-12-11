@@ -30,6 +30,7 @@ import org.piramalswasthya.sakhi.model.BenBasicDomain
 import org.piramalswasthya.sakhi.repositories.ABHAGenratedRepo
 import org.piramalswasthya.sakhi.repositories.BenRepo
 import org.piramalswasthya.sakhi.repositories.RecordsRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import java.io.File
 import java.io.FileWriter
 import javax.inject.Inject
@@ -39,7 +40,8 @@ class AllBenViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val recordsRepo: RecordsRepo,
     abhaGenratedRepo: ABHAGenratedRepo,
-    private val benRepo: BenRepo
+    private val benRepo: BenRepo,
+    consentRepo: ConsentRepo
 ) : ViewModel() {
 
     private var sourceFromArgs = AllBenFragmentArgs.fromSavedStateHandle(savedStateHandle).source
@@ -48,17 +50,19 @@ class AllBenViewModel @Inject constructor(
     private val kindOrg = MutableStateFlow(0)
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    val benList: Flow<PagingData<BenBasicDomain>> = combine(filterOrg, kindOrg) { text, kind ->
-        Pair(text, kind)
-    }.debounce { (text, _) ->
+    val benList: Flow<PagingData<BenBasicDomain>> = combine(
+        filterOrg, kindOrg, consentRepo.observeBeneficiaryIdsWithConsent()
+    ) { text, kind, consentedIds -> Triple(text, kind, consentedIds.toSet()) }.debounce { (text, _, _) ->
         if (text.isEmpty()) 0L else 300L
-    }.flatMapLatest { (text, kind) ->
+    }.flatMapLatest { (text, kind, consentedIds) ->
         Pager(
             config = PagingConfig(pageSize = 30, prefetchDistance = 10)
         ) {
             recordsRepo.searchBenPagedSource(text, kind, sourceFromArgs)
         }.flow.map { pagingData ->
-            pagingData.map { it.asBasicDomainModel() }
+            pagingData.map { cached ->
+                cached.asBasicDomainModel().copy(hasDpdpConsent = cached.benId in consentedIds)
+            }
         }
     }
 

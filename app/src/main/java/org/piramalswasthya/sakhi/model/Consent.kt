@@ -1,9 +1,11 @@
 package org.piramalswasthya.sakhi.model
 
 import androidx.room.Entity
+import androidx.room.Embedded
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 import com.squareup.moshi.JsonClass
 import org.piramalswasthya.sakhi.database.room.SyncState
 
@@ -17,6 +19,21 @@ import org.piramalswasthya.sakhi.database.room.SyncState
 
 object ConsentContext {
     const val REGISTRATION = "REGISTRATION"
+}
+
+/** Result of checking one beneficiary purpose against consent events stored on this device. */
+data class ConsentAccessResult(
+    val allowed: Boolean,
+    val reason: String? = null,
+)
+
+object ConsentAccessReason {
+    const val NOT_FOUND = "CONSENT_NOT_FOUND"
+    const val DENIED = "CONSENT_DENIED"
+    const val WITHDRAWN = "CONSENT_WITHDRAWN"
+    const val EXPIRED = "CONSENT_EXPIRED"
+    const val RECONSENT_REQUIRED = "RECONSENT_REQUIRED"
+    const val GUARDIAN_REQUIRED = "GUARDIAN_REQUIRED"
 }
 
 object ConsentMode {
@@ -123,6 +140,15 @@ data class ConsentPurposeDecisionCache(
     /** GRANT or DENY. */
     val decision: String,
     val isMandatory: Boolean,
+)
+
+data class ConsentRecordWithDecisions(
+    @Embedded val record: ConsentRecordCache,
+    @Relation(
+        parentColumn = "consentLocalId",
+        entityColumn = "consentLocalId"
+    )
+    val decisions: List<ConsentPurposeDecisionCache>
 )
 
 /** The evidence file of a consent event (exactly one per consent when the mode needs it). */

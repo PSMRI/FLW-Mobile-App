@@ -902,7 +902,8 @@ data class BenBasicDomain(
     var isDeactivate: Boolean =false,
     val createdDate: Long? = null,
     val updatedDate: Long? = null,
-    val regDateMillis: Long = 0L
+    val regDateMillis: Long = 0L,
+    val hasDpdpConsent: Boolean = false
 
 ) : Parcelable{
     fun lifoMillis(): Long = maxOf(updatedDate ?: 0L, createdDate ?: 0L, regDateMillis)

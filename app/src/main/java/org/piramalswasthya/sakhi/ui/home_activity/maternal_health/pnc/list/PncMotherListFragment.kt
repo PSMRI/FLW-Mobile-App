@@ -12,17 +12,22 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.adapters.PncVisitListAdapter
 import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
 import org.piramalswasthya.sakhi.databinding.FragmentDisplaySearchRvButtonBinding
 import org.piramalswasthya.sakhi.helpers.EcFilterType
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
+import org.piramalswasthya.sakhi.ui.home_activity.consent.navigateWithTreatmentConsent
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.ui.home_activity.eligible_couple.EcFilterBottomSheetFragment
 
 @AndroidEntryPoint
 class PncMotherListFragment : Fragment() {
+
+    @Inject lateinit var consentRepo: ConsentRepo
 
     val args: PncMotherListFragmentArgs by lazy {
         PncMotherListFragmentArgs.fromBundle(requireArguments())
@@ -83,12 +88,14 @@ class PncMotherListFragment : Fragment() {
                 },
                 addVisit = { benId, hhId, visitNumber ->
                     if (findNavController().currentDestination?.id == R.id.pncMotherListFragment) {
-                        findNavController().navigate(
+                        navigateWithTreatmentConsent(
+                            consentRepo,
+                            benId,
                             PncMotherListFragmentDirections.actionPncMotherListFragmentToPncFormFragment(
                                 benId,
                                 hhId.toString(),
                                 visitNumber
-                            )
+                            ),
                         )
                     }
                 })

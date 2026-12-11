@@ -12,17 +12,22 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.adapters.ECRegistrationAdapter
 import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
 import org.piramalswasthya.sakhi.databinding.FragmentDisplaySearchRvButtonBinding
 import org.piramalswasthya.sakhi.helpers.EcFilterType
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.ui.home_activity.eligible_couple.EcFilterBottomSheetFragment
+import org.piramalswasthya.sakhi.ui.home_activity.consent.navigateWithTreatmentConsent
 
 @AndroidEntryPoint
 class EligibleCoupleListFragment : Fragment() {
+
+    @Inject lateinit var consentRepo: ConsentRepo
 
     private var _binding: FragmentDisplaySearchRvButtonBinding? = null
     private val binding: FragmentDisplaySearchRvButtonBinding
@@ -67,7 +72,9 @@ class EligibleCoupleListFragment : Fragment() {
             ECRegistrationAdapter.ClickListener(
                 clickedForm = { hhId, benId ->
                     if (findNavController().currentDestination?.id == R.id.eligibleCoupleListFragment) {
-                        findNavController().navigate(
+                        navigateWithTreatmentConsent(
+                            consentRepo,
+                            benId,
                             EligibleCoupleListFragmentDirections
                                 .actionEligibleCoupleListFragmentToEligibleCoupleRegFragment(benId)
                         )
@@ -75,7 +82,9 @@ class EligibleCoupleListFragment : Fragment() {
                 },
                 clickedAddAllBenBtn = { item, benId, hhId, isViewMode, isIFA ->
                     if (findNavController().currentDestination?.id == R.id.eligibleCoupleListFragment) {
-                        findNavController().navigate(
+                        navigateWithTreatmentConsent(
+                            consentRepo,
+                            benId,
                             EligibleCoupleListFragmentDirections.actionEligibleCoupleListFragmentToBenIfaFormFragment(
                                 hhId = hhId,
                                 benId = benId,
