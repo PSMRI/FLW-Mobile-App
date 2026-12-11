@@ -181,7 +181,7 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
 
     private fun oneRecord(rec: ConsentRecordCache = record()) {
         loggedIn()
-        coEvery { consentDao.getRecordsToUpload(any()) } returns listOf(rec)
+        coEvery { consentDao.getRecordsToUpload(4008, any()) } returns listOf(rec)
         coEvery { consentDao.getDecisions(rec.consentLocalId) } returns grant(rec.consentLocalId)
         coEvery { consentDao.getEvidence(rec.consentLocalId) } returns emptyList()
     }
@@ -265,6 +265,44 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
     }
 
     @Test
+    fun `pull skips an answer older than the snapshot already applied`() = runTest {
+        loggedIn()
+        // First read gives fromDate; by the time the answer arrives a newer snapshot is applied.
+        every { pref.getConsentPullToDate(4008) } returnsMany listOf(1000L, Long.MAX_VALUE)
+        coEvery { api.getAllConsents(any(), any()) } returns ok(
+            """[{"beneficiaryRegId":1001,"current":[{"purposeCode":"P-REG","status":"GRANTED"}]}]"""
+        )
+
+        assertEquals(Outcome.DONE, repo.pullConsentStatus())
+
+        coVerify(exactly = 0) { consentDao.applyServerStatus(any(), any(), any(), any()) }
+        verify(exactly = 0) { pref.setConsentPullToDate(any(), any()) }
+    }
+
+    @Test
+    fun `pull retries and keeps the previous toDate when a 200 has no data array`() = runTest {
+        loggedIn()
+        every { pref.getConsentPullToDate(any()) } returns null
+        for (body in listOf("not json", """{"success":true,"statusCode":200}""", """{"success":true,"data":{}}""")) {
+            coEvery { api.getAllConsents(any(), any()) } returns json(200, body)
+
+            assertEquals(body, Outcome.RETRY, repo.pullConsentStatus())
+        }
+        coVerify(exactly = 0) { consentDao.applyServerStatus(any(), any(), any(), any()) }
+        verify(exactly = 0) { pref.setConsentPullToDate(any(), any()) }
+    }
+
+    @Test
+    fun `pull with an empty data array succeeds and saves toDate`() = runTest {
+        loggedIn()
+        every { pref.getConsentPullToDate(any()) } returns null
+        coEvery { api.getAllConsents(any(), any()) } returns ok("[]")
+
+        assertEquals(Outcome.DONE, repo.pullConsentStatus())
+        verify(exactly = 1) { pref.setConsentPullToDate(4008, any()) }
+    }
+
+    @Test
     fun `pull retries on a server error and keeps the previous toDate`() = runTest {
         loggedIn()
         coEvery { api.getAllConsents(any(), any()) } returns error(503)
@@ -307,9 +345,20 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
     @Test
     fun `push does nothing when there is nothing to send`() = runTest {
         loggedIn()
-        coEvery { consentDao.getRecordsToUpload(any()) } returns emptyList()
+        coEvery { consentDao.getRecordsToUpload(any(), any()) } returns emptyList()
 
         assertEquals(Outcome.DONE, repo.pushConsents())
+        coVerify(exactly = 0) { api.saveAllConsents(any(), any()) }
+    }
+
+    @Test
+    fun `push only sends consents the signed-in worker captured`() = runTest {
+        loggedIn(userId = 777)
+        coEvery { consentDao.getRecordsToUpload(any(), any()) } returns emptyList()
+
+        assertEquals(Outcome.DONE, repo.pushConsents())
+
+        coVerify(exactly = 1) { consentDao.getRecordsToUpload(777, any()) }
         coVerify(exactly = 0) { api.saveAllConsents(any(), any()) }
     }
 

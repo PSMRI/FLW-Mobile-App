@@ -87,12 +87,22 @@ interface ConsentDao {
 
     /* ---------- Upload (evidence API, then saveAll) ---------- */
 
-    /** Consents ready to send: beneficiary synced, not yet saved, not rejected. Oldest first. */
+    /**
+     * Consents ready to send that [capturedBy] (the signed-in worker) recorded: beneficiary synced,
+     * not yet saved, not rejected, no clip refused for good (only permanent failures set
+     * uploadFailed; a clip that failed for now stays eligible). Oldest first. Some logouts keep the
+     * database, so another worker's consents may be on the phone; they stay queued until that
+     * worker signs in again.
+     */
     @Query(
-        "SELECT * FROM CONSENT_RECORD WHERE benRegId IS NOT NULL AND benRegId > 0 " +
-                "AND syncState != :synced AND syncErrorCode IS NULL ORDER BY capturedAt"
+        "SELECT * FROM CONSENT_RECORD WHERE capturedBy = :capturedBy AND benRegId IS NOT NULL " +
+                "AND benRegId > 0 AND syncState != :synced AND syncErrorCode IS NULL " +
+                "AND NOT EXISTS (SELECT 1 FROM CONSENT_EVIDENCE " +
+                "WHERE CONSENT_EVIDENCE.consentLocalId = CONSENT_RECORD.consentLocalId " +
+                "AND CONSENT_EVIDENCE.uploadFailed = 1) " +
+                "ORDER BY capturedAt"
     )
-    suspend fun getRecordsToUpload(synced: SyncState = SyncState.SYNCED): List<ConsentRecordCache>
+    suspend fun getRecordsToUpload(capturedBy: Int, synced: SyncState = SyncState.SYNCED): List<ConsentRecordCache>
 
     @Query("SELECT * FROM CONSENT_PURPOSE_DECISION WHERE consentLocalId = :consentLocalId")
     suspend fun getDecisions(consentLocalId: String): List<ConsentPurposeDecisionCache>

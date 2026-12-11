@@ -10,6 +10,8 @@ import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -89,12 +91,13 @@ class ConsentSyncRepo @Inject constructor(
     /* ---------------------------------------------------------------------------------------- */
 
     suspend fun pushConsents(): Outcome = withContext(Dispatchers.IO) {
-        if (pref.getLoggedInUser() == null) {
+        val user = pref.getLoggedInUser() ?: run {
             Timber.w("Consent push: no logged-in user")
             return@withContext Outcome.FAILED
         }
         clearStaleUploads()
-        val records = consentDao.getRecordsToUpload()
+        // Only the signed-in worker's consents: the calls below carry that worker's session.
+        val records = consentDao.getRecordsToUpload(user.userId)
         Timber.d("Consent push: ${records.size} consents to send")
         if (records.isEmpty()) return@withContext Outcome.DONE
 
@@ -423,76 +426,89 @@ class ConsentSyncRepo @Inject constructor(
      * current purpose status, the server's events and the pending actions.
      */
     suspend fun pullConsentStatus(projectId: Int? = null): Outcome = withContext(Dispatchers.IO) {
-        val user = pref.getLoggedInUser() ?: run {
-            Timber.w("Consent getAll: no logged-in user")
-            return@withContext Outcome.FAILED
-        }
-        val fromDate = pref.getConsentPullToDate(user.userId) ?: FIRST_PULL_FROM_DATE
-        val toDate = System.currentTimeMillis()
-        Timber.d("Consent getAll: ashaId=${user.userId} fromDate=$fromDate toDate=$toDate projectId=$projectId")
-        val body = gson.toJson(
-            ConsentGetAllRequest(
-                ashaId = user.userId, fromDate = fromDate, toDate = toDate,
-                projectId = projectId?.takeIf { it > 0 }
-            )
-        ).toRequestBody(jsonType)
+        // The push-chain run and the standalone run can overlap: one getAll at a time, so an older
+        // answer cannot overwrite a newer one or move the checkpoint back.
+        pullMutex.withLock {
+            val user = pref.getLoggedInUser() ?: run {
+                Timber.w("Consent getAll: no logged-in user")
+                return@withContext Outcome.FAILED
+            }
+            val fromDate = pref.getConsentPullToDate(user.userId) ?: FIRST_PULL_FROM_DATE
+            val toDate = System.currentTimeMillis()
+            Timber.d("Consent getAll: ashaId=${user.userId} fromDate=$fromDate toDate=$toDate projectId=$projectId")
+            val body = gson.toJson(
+                ConsentGetAllRequest(
+                    ashaId = user.userId, fromDate = fromDate, toDate = toDate,
+                    projectId = projectId?.takeIf { it > 0 }
+                )
+            ).toRequestBody(jsonType)
 
-        val response = callWithAuth { auth -> api.getAllConsents(auth, body) }
-            ?: return@withContext Outcome.RETRY
-        val code = response.code()
-        val envelope = response.envelope()
-        if (!response.isSuccessful) {
-            Timber.e("Consent getAll: HTTP $code ${envelope?.errorCode()} traceId=${envelope?.traceId()}")
-            return@withContext if (code >= 500 || code == 408 || code == 429) Outcome.RETRY else Outcome.FAILED
-        }
-        val data = envelope?.data()
-        val beneficiaries: List<ConsentGetAllBeneficiary> = if (data != null && data.isJsonArray) {
-            gson.fromJson(data, object : TypeToken<List<ConsentGetAllBeneficiary>>() {}.type)
-        } else emptyList()
+            val response = callWithAuth { auth -> api.getAllConsents(auth, body) }
+                ?: return@withContext Outcome.RETRY
+            val code = response.code()
+            val envelope = response.envelope()
+            if (!response.isSuccessful) {
+                Timber.e("Consent getAll: HTTP $code ${envelope?.errorCode()} traceId=${envelope?.traceId()}")
+                return@withContext if (code >= 500 || code == 408 || code == 429) Outcome.RETRY else Outcome.FAILED
+            }
+            // Never apply a snapshot older than one already applied (e.g. the clock was set back).
+            val applied = pref.getConsentPullToDate(user.userId)
+            if (applied != null && toDate <= applied) {
+                Timber.w("Consent getAll: toDate=$toDate is not after applied $applied, answer skipped")
+                return@withContext Outcome.DONE
+            }
+            // An unreadable answer is not "no changes": keep the checkpoint and try again later.
+            val data = envelope?.data()?.takeIf { it.isJsonArray } ?: run {
+                Timber.e("Consent getAll: HTTP $code without a data array, will retry")
+                return@withContext Outcome.RETRY
+            }
+            val beneficiaries: List<ConsentGetAllBeneficiary> =
+                gson.fromJson(data, object : TypeToken<List<ConsentGetAllBeneficiary>>() {}.type)
 
-        for (ben in beneficiaries) {
-            val benRegId = ben.beneficiaryRegId?.takeIf { it > 0 } ?: continue
-            val status = ben.current.orEmpty().mapNotNull { p ->
-                ConsentPurposeStatusCache(
-                    benRegId = benRegId,
-                    purposeCode = p.purposeCode ?: return@mapNotNull null,
-                    name = p.name,
-                    isMandatory = p.isMandatory ?: false,
-                    isWithdrawable = p.isWithdrawable ?: false,
-                    status = p.status ?: return@mapNotNull null,
-                    validUntil = p.validUntil,
-                    versionNo = p.versionNo ?: 0,
-                )
+            for (ben in beneficiaries) {
+                val benRegId = ben.beneficiaryRegId?.takeIf { it > 0 } ?: continue
+                val status = ben.current.orEmpty().mapNotNull { p ->
+                    ConsentPurposeStatusCache(
+                        benRegId = benRegId,
+                        purposeCode = p.purposeCode ?: return@mapNotNull null,
+                        name = p.name,
+                        isMandatory = p.isMandatory ?: false,
+                        isWithdrawable = p.isWithdrawable ?: false,
+                        status = p.status ?: return@mapNotNull null,
+                        validUntil = p.validUntil,
+                        versionNo = p.versionNo ?: 0,
+                    )
+                }
+                val events = ben.events.orEmpty().mapNotNull { e ->
+                    ConsentEventCache(
+                        consentId = e.consentId ?: return@mapNotNull null,
+                        benRegId = benRegId,
+                        eventType = e.eventType ?: return@mapNotNull null,
+                        consentingParty = e.consentingParty,
+                        noticeVersionId = e.noticeVersionId,
+                        languageCode = e.languageCode,
+                        mode = e.mode,
+                        capturedBy = e.capturedBy,
+                        capturedAt = e.capturedAt,
+                        serviceLine = e.serviceLine,
+                        purposesJson = (e.purposes ?: com.google.gson.JsonArray()).toString(),
+                        withdrawalReason = e.withdrawalReason,
+                    )
+                }
+                val actions = ben.pendingActions.orEmpty().mapNotNull { a ->
+                    ConsentPendingActionCache(
+                        benRegId = benRegId,
+                        reason = a.reason ?: return@mapNotNull null,
+                        purposeCodesJson = gson.toJson(a.purposeCodes.orEmpty()),
+                        dueSince = a.dueSince,
+                    )
+                }
+                consentDao.applyServerStatus(benRegId, status, events, actions)
             }
-            val events = ben.events.orEmpty().mapNotNull { e ->
-                ConsentEventCache(
-                    consentId = e.consentId ?: return@mapNotNull null,
-                    benRegId = benRegId,
-                    eventType = e.eventType ?: return@mapNotNull null,
-                    consentingParty = e.consentingParty,
-                    noticeVersionId = e.noticeVersionId,
-                    languageCode = e.languageCode,
-                    mode = e.mode,
-                    capturedBy = e.capturedBy,
-                    capturedAt = e.capturedAt,
-                    serviceLine = e.serviceLine,
-                    purposesJson = (e.purposes ?: com.google.gson.JsonArray()).toString(),
-                    withdrawalReason = e.withdrawalReason,
-                )
-            }
-            val actions = ben.pendingActions.orEmpty().mapNotNull { a ->
-                ConsentPendingActionCache(
-                    benRegId = benRegId,
-                    reason = a.reason ?: return@mapNotNull null,
-                    purposeCodesJson = gson.toJson(a.purposeCodes.orEmpty()),
-                    dueSince = a.dueSince,
-                )
-            }
-            consentDao.applyServerStatus(benRegId, status, events, actions)
+            pref.setConsentPullToDate(user.userId, toDate)
+            Timber.d("Consent getAll: ${beneficiaries.size} beneficiaries updated")
+            Outcome.DONE
         }
-        pref.setConsentPullToDate(user.userId, toDate)
-        Timber.d("Consent getAll: ${beneficiaries.size} beneficiaries updated")
-        Outcome.DONE
     }
 
     /* ---------------------------------------------------------------------------------------- */
@@ -583,6 +599,8 @@ class ConsentSyncRepo @Inject constructor(
     }
 
     companion object {
+        /** Shared by all instances: the repo is not a singleton. */
+        private val pullMutex = Mutex()
         private const val MAX_ROWS = 100
         private const val ROW_CONSENT = "CONSENT"
         private const val DECISION_GRANT = "GRANT"
