@@ -259,6 +259,23 @@ class AllBenFragment : Fragment() {
                     }
                 },{
 
+                },
+                { item ->
+                    if (findNavController().currentDestination?.id != R.id.allBenFragment) return@BenClickListener
+                    if (item.hasDpdpConsent) {
+                        findNavController().navigate(
+                            R.id.consentPreferencesFragment,
+                            Bundle().apply {
+                                putLong("beneficiaryId", item.benId)
+                                putString("beneficiaryName", item.benFullName)
+                            }
+                        )
+                    } else {
+                        findNavController().navigate(
+                            R.id.consentCaptureFragment,
+                            Bundle().apply { putLong("beneficiaryId", item.benId) }
+                        )
+                    }
                 }
 
                 ),

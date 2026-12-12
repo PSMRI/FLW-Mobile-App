@@ -20,6 +20,8 @@ import org.piramalswasthya.sakhi.model.ConsentConfigDto
 import org.piramalswasthya.sakhi.model.ConsentConfigRequest
 import org.piramalswasthya.sakhi.model.ConsentConfigResponseData
 import org.piramalswasthya.sakhi.model.ConsentContext
+import org.piramalswasthya.sakhi.model.ConsentAccessReason
+import org.piramalswasthya.sakhi.model.ConsentAccessResult
 import org.piramalswasthya.sakhi.model.ConsentDeclarationWording
 import org.piramalswasthya.sakhi.model.ConsentEvidenceCache
 import org.piramalswasthya.sakhi.model.ConsentEvidenceType
@@ -32,6 +34,7 @@ import org.piramalswasthya.sakhi.model.ConsentParty
 import org.piramalswasthya.sakhi.model.ConsentPurpose
 import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
 import org.piramalswasthya.sakhi.model.ConsentRecordCache
+import org.piramalswasthya.sakhi.model.ConsentRecordWithDecisions
 import org.piramalswasthya.sakhi.network.AmritApiService
 import timber.log.Timber
 import java.io.File
@@ -61,6 +64,174 @@ class ConsentRepo @Inject constructor(
     }
 
     private val gson = Gson()
+
+    fun observeBeneficiaryIdsWithConsent(): Flow<List<Long>> = consentDao.observeBeneficiaryIdsWithConsent()
+
+    fun observeConsentHistory(beneficiaryId: Long): Flow<List<ConsentRecordWithDecisions>> =
+        consentDao.observeConsentHistory(beneficiaryId)
+
+    /** Checks the locally saved Treatment decision used by beneficiary-care modules. */
+    suspend fun checkTreatmentConsent(beneficiaryId: Long): ConsentAccessResult = withContext(Dispatchers.IO) {
+        val history = consentDao.getConsentHistory(beneficiaryId)
+            .filter { it.record.context == ConsentContext.REGISTRATION }
+            .sortedByDescending { it.record.capturedAt }
+        if (history.isEmpty()) return@withContext ConsentAccessResult(false, ConsentAccessReason.NOT_FOUND)
+
+        // Registration is the primary capture point. If the active notice no longer exposes a
+        // resolvable Treatment purpose code, reuse this beneficiary's accepted local capture
+        // instead of prompting again from every module.
+        val hasAcceptedRegistrationConsent = history.any { event ->
+            event.record.eventType == "NEW" && event.record.workerConfirmed &&
+                event.decisions.any {
+                    it.decision.equals("GRANT", ignoreCase = true) ||
+                        it.decision.equals("GRANTED", ignoreCase = true)
+                }
+        }
+
+        val notices = consentDao.getNotices(ConsentContext.REGISTRATION)
+        val treatmentCodes = notices.flatMap(::noticePurposes)
+            .filter { purpose ->
+                purpose.name?.trim()?.contains("treatment", ignoreCase = true) == true ||
+                    purpose.purposeCode?.contains("TREAT", ignoreCase = true) == true
+            }
+            .mapNotNull { it.purposeCode }
+            .toSet()
+        val purposeCode = treatmentCodes.firstOrNull()
+            ?: history.asSequence().flatMap { it.decisions.asSequence() }
+                .firstOrNull { it.purposeCode.equals("TREATMENT", ignoreCase = true) }
+                ?.purposeCode
+            ?: return@withContext ConsentAccessResult(
+                allowed = hasAcceptedRegistrationConsent,
+                reason = if (hasAcceptedRegistrationConsent) null else ConsentAccessReason.NOT_FOUND,
+            )
+
+        val latest = history.firstNotNullOfOrNull { event ->
+            event.decisions.firstOrNull { it.purposeCode.equals(purposeCode, ignoreCase = true) }
+                ?.let { it to event.record }
+        } ?: return@withContext ConsentAccessResult(
+            allowed = hasAcceptedRegistrationConsent,
+            reason = if (hasAcceptedRegistrationConsent) null else ConsentAccessReason.NOT_FOUND,
+        )
+        val (decision, record) = latest
+
+        if (decision.decision.equals("WITHDRAWN", ignoreCase = true)) {
+            return@withContext ConsentAccessResult(false, ConsentAccessReason.WITHDRAWN)
+        }
+        if (decision.decision.equals("DENY", ignoreCase = true) || decision.decision.equals("DENIED", ignoreCase = true)) {
+            return@withContext ConsentAccessResult(false, ConsentAccessReason.DENIED)
+        }
+        if (!decision.decision.equals("GRANT", ignoreCase = true) && !decision.decision.equals("GRANTED", ignoreCase = true)) {
+            return@withContext ConsentAccessResult(false, ConsentAccessReason.NOT_FOUND)
+        }
+
+        val latestNotice = notices
+            .filter { notice ->
+                notice.languageCode == record.languageCode &&
+                    noticePurposes(notice).any { it.purposeCode.equals(purposeCode, ignoreCase = true) }
+            }
+            .maxByOrNull { it.fetchedAt }
+        if (latestNotice != null && record.noticeVersionId != latestNotice.noticeVersionId) {
+            return@withContext ConsentAccessResult(false, ConsentAccessReason.RECONSENT_REQUIRED)
+        }
+
+        val validityDays = latestNotice?.let { notice ->
+            noticePurposes(notice).firstOrNull { it.purposeCode.equals(purposeCode, ignoreCase = true) }?.validityDays
+        }
+        if (validityDays != null && validityDays > 0) {
+            val expiresAt = record.capturedAt + java.util.concurrent.TimeUnit.DAYS.toMillis(validityDays.toLong())
+            if (System.currentTimeMillis() >= expiresAt) {
+                return@withContext ConsentAccessResult(false, ConsentAccessReason.EXPIRED)
+            }
+        }
+        ConsentAccessResult(allowed = true)
+    }
+
+    /** Appends a local preference event. Only the selected purpose gets a new decision. */
+    suspend fun turnOffPurposeLocally(beneficiaryId: Long, purposeCode: String): Int =
+        withContext(Dispatchers.IO) {
+            val latest = latestDecisions(beneficiaryId)[purposeCode] ?: return@withContext 0
+            if (latest.first.decision !in setOf("GRANT", "GRANTED") || latest.first.isMandatory) return@withContext 0
+            savePreferenceEvent(
+                beneficiaryId = beneficiaryId,
+                changes = listOf(latest.first to "DENY"),
+                eventType = "PREFERENCE_CHANGE"
+            )
+        }
+
+    /** Appends one local withdrawal event for a single optional, withdrawable purpose. */
+    suspend fun withdrawPurposeLocally(beneficiaryId: Long, purposeCode: String): Int =
+        withContext(Dispatchers.IO) {
+            val latest = latestDecisions(beneficiaryId)[purposeCode] ?: return@withContext 0
+            if (latest.first.decision !in setOf("GRANT", "GRANTED") || latest.first.isMandatory) return@withContext 0
+            val withdrawableCodes = withdrawablePurposeCodes()
+            if (purposeCode !in withdrawableCodes) return@withContext 0
+            savePreferenceEvent(
+                beneficiaryId = beneficiaryId,
+                changes = listOf(latest.first to "WITHDRAWN"),
+                eventType = "WITHDRAWAL"
+            )
+        }
+
+    /** Appends one history event; records for the other purposes are not rewritten. */
+    suspend fun withdrawAllLocally(beneficiaryId: Long): Int = withContext(Dispatchers.IO) {
+        val withdrawableCodes = withdrawablePurposeCodes()
+        val changes = latestDecisions(beneficiaryId).values
+            .filter { (decision, _) ->
+                decision.purposeCode in withdrawableCodes &&
+                    !decision.isMandatory && decision.decision in setOf("GRANT", "GRANTED")
+            }
+            .map { (decision, _) -> decision to "WITHDRAWN" }
+        if (changes.isEmpty()) return@withContext 0
+        savePreferenceEvent(beneficiaryId, changes, eventType = "WITHDRAWAL")
+    }
+
+    private suspend fun latestDecisions(beneficiaryId: Long): Map<String, Pair<ConsentPurposeDecisionCache, ConsentRecordCache>> {
+        val latest = linkedMapOf<String, Pair<ConsentPurposeDecisionCache, ConsentRecordCache>>()
+        consentDao.getConsentHistory(beneficiaryId).sortedByDescending { it.record.capturedAt }.forEach { event ->
+            event.decisions.forEach { decision -> latest.putIfAbsent(decision.purposeCode, decision to event.record) }
+        }
+        return latest
+    }
+
+    private suspend fun withdrawablePurposeCodes(): Set<String> = consentDao
+        .getNotices(ConsentContext.REGISTRATION)
+        .flatMap(::noticePurposes)
+        .filter { it.isWithdrawable == true && it.isMandatory != true }
+        .mapNotNull { it.purposeCode }
+        .toSet()
+
+    private suspend fun savePreferenceEvent(
+        beneficiaryId: Long,
+        changes: List<Pair<ConsentPurposeDecisionCache, String>>,
+        eventType: String,
+    ): Int {
+        if (changes.isEmpty()) return 0
+        val baseRecord = consentDao.getConsentHistory(beneficiaryId)
+            .maxByOrNull { it.record.capturedAt }?.record ?: return 0
+        val user = pref.getLoggedInUser() ?: error("No logged-in user")
+        val capturedAt = maxOf(System.currentTimeMillis(), baseRecord.capturedAt + 1)
+        val id = UUID.randomUUID().toString()
+        val record = baseRecord.copy(
+            consentLocalId = id,
+            eventType = eventType,
+            mode = "PREFERENCE_CENTER",
+            declarationText = "Beneficiary consent preference changed in the local preference centre.",
+            workerConfirmed = false,
+            capturedBy = user.userId,
+            capturedAt = capturedAt,
+            syncState = SyncState.UNSYNCED,
+        )
+        val decisions = changes.map { (oldDecision, newValue) ->
+            ConsentPurposeDecisionCache(
+                consentLocalId = id,
+                purposeCode = oldDecision.purposeCode,
+                decision = newValue,
+                isMandatory = oldDecision.isMandatory,
+            )
+        }
+        consentDao.saveConsent(record, decisions, evidence = null)
+        return decisions.size
+    }
 
     /* ---------------------------------------------------------------------------------------- */
     /* Download                                                                                  */
@@ -294,6 +465,7 @@ class ConsentRepo @Inject constructor(
         evidenceFileEncryptor.openDecrypted(File(evidence.filePath))
 
     data class Capture(
+        val beneficiaryId: Long? = null,
         val notice: ConsentNoticeCache,
         val config: ConsentConfigCache,
         val mode: String,
@@ -322,7 +494,7 @@ class ConsentRepo @Inject constructor(
 
         val record = ConsentRecordCache(
             consentLocalId = consentLocalId,
-            beneficiaryId = null,
+            beneficiaryId = capture.beneficiaryId,
             benRegId = null,
             context = capture.notice.context,
             eventType = "NEW",

@@ -3,6 +3,7 @@ package org.piramalswasthya.sakhi.ui.home_activity.consent
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
@@ -22,6 +23,7 @@ import org.piramalswasthya.sakhi.model.ConsentConfigCache
 import org.piramalswasthya.sakhi.model.ConsentConfigDto
 import org.piramalswasthya.sakhi.model.ConsentMode
 import org.piramalswasthya.sakhi.model.ConsentNoticeCache
+import org.piramalswasthya.sakhi.model.ConsentAccessResult
 import org.piramalswasthya.sakhi.model.ConsentPurpose
 import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.work.WorkerUtils
@@ -33,7 +35,10 @@ import javax.inject.Inject
 class ConsentCaptureViewModel @Inject constructor(
     application: Application,
     private val consentRepo: ConsentRepo,
+    savedStateHandle: SavedStateHandle,
 ) : AndroidViewModel(application) {
+
+    private val beneficiaryId = savedStateHandle.get<Long>("beneficiaryId")?.takeIf { it > 0L }
 
     companion object {
         const val MIN_RECORDING_SEC = 30
@@ -327,6 +332,7 @@ class ConsentCaptureViewModel @Inject constructor(
             try {
                 val id = consentRepo.saveConsent(
                     ConsentRepo.Capture(
+                        beneficiaryId = beneficiaryId,
                         notice = notice,
                         config = ready.config,
                         mode = mode,
@@ -359,6 +365,13 @@ class ConsentCaptureViewModel @Inject constructor(
 
     fun onSaveFailedShown() {
         if (_saveState.value == SaveState.Failed) _saveState.value = SaveState.Idle
+    }
+
+    suspend fun checkTreatmentConsent(beneficiaryId: Long): ConsentAccessResult =
+        consentRepo.checkTreatmentConsent(beneficiaryId)
+
+    fun onSavedConsentDoesNotAllowTreatment() {
+        if (_saveState.value is SaveState.Saved) _saveState.value = SaveState.Idle
     }
 
     override fun onCleared() {

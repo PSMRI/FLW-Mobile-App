@@ -15,6 +15,7 @@ import org.piramalswasthya.sakhi.model.ConsentPendingActionCache
 import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
 import org.piramalswasthya.sakhi.model.ConsentPurposeStatusCache
 import org.piramalswasthya.sakhi.model.ConsentRecordCache
+import org.piramalswasthya.sakhi.model.ConsentRecordWithDecisions
 
 @Dao
 interface ConsentDao {
@@ -26,6 +27,9 @@ interface ConsentDao {
 
     @Query("SELECT * FROM CONSENT_NOTICE WHERE context = :context ORDER BY languageName")
     fun observeNotices(context: String): Flow<List<ConsentNoticeCache>>
+
+    @Query("SELECT * FROM CONSENT_NOTICE WHERE context = :context ORDER BY languageName")
+    suspend fun getNotices(context: String): List<ConsentNoticeCache>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertConfig(config: ConsentConfigCache)
@@ -77,6 +81,17 @@ interface ConsentDao {
 
     @Query("SELECT * FROM CONSENT_RECORD WHERE consentLocalId = :consentLocalId LIMIT 1")
     suspend fun getRecord(consentLocalId: String): ConsentRecordCache?
+
+    @Query("SELECT DISTINCT beneficiaryId FROM CONSENT_RECORD WHERE beneficiaryId IS NOT NULL")
+    fun observeBeneficiaryIdsWithConsent(): Flow<List<Long>>
+
+    @Transaction
+    @Query("SELECT * FROM CONSENT_RECORD WHERE beneficiaryId = :beneficiaryId ORDER BY capturedAt DESC")
+    fun observeConsentHistory(beneficiaryId: Long): Flow<List<ConsentRecordWithDecisions>>
+
+    @Transaction
+    @Query("SELECT * FROM CONSENT_RECORD WHERE beneficiaryId = :beneficiaryId ORDER BY capturedAt DESC")
+    suspend fun getConsentHistory(beneficiaryId: Long): List<ConsentRecordWithDecisions>
 
     @Query("UPDATE CONSENT_RECORD SET beneficiaryId = :beneficiaryId WHERE consentLocalId = :consentLocalId")
     suspend fun linkToBeneficiary(consentLocalId: String, beneficiaryId: Long)

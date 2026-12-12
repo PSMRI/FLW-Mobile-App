@@ -59,6 +59,13 @@ def coverageExclusions = [
         '**/*Dialog.*', '**/*Dialog$*.*',
         '**/*BottomSheet.*', '**/*BottomSheet$*.*',
         '**/*ViewHolder.*', '**/*ViewHolder$*.*',
+        // Platform-bound views and application/service entry points. These require an Android
+        // runtime (or device) and cannot be exercised by the local JVM unit-test task.
+        '**/PinView*.*', '**/BlockEditText*.*', '**/BadgeConfettiView*.*',
+        '**/SakhiApplication*.*', '**/FBMessaging*.*',
+        // Android media APIs and Play Core/Firebase update APIs are likewise runtime-bound.
+        '**/ConsentSpeaker*.*', '**/ConsentVoiceRecorder*.*', '**/InAppUpdateHelper*.*',
+        '**/RecapMusicController*.*',
         // Kotlin synthetic / generated
         '**/*$*Lambda$*.*', '**/*$inlined$*.*',
         // Fragment/BottomSheetDialogFragment subclasses whose class name doesn't end in

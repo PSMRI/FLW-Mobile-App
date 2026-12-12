@@ -27,6 +27,7 @@ import org.piramalswasthya.sakhi.model.BenBasicDomain
 import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.repositories.ABHAGenratedRepo
 import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.repositories.RecordsRepo
 import java.nio.file.Files
 
@@ -36,6 +37,7 @@ class AllBenViewModelTest : BaseViewModelTest() {
     @MockK private lateinit var recordsRepo: RecordsRepo
     @MockK private lateinit var abhaGenratedRepo: ABHAGenratedRepo
     @MockK private lateinit var benRepo: BenRepo
+    @MockK private lateinit var consentRepo: ConsentRepo
 
     private lateinit var viewModel: AllBenViewModel
 
@@ -47,7 +49,8 @@ class AllBenViewModelTest : BaseViewModelTest() {
     override fun setUp() {
         super.setUp()
         every { recordsRepo.childCountsByBen } returns flowOf(emptyMap())
-        viewModel = AllBenViewModel(savedStateHandle, recordsRepo, abhaGenratedRepo, benRepo)
+        every { consentRepo.observeBeneficiaryIdsWithConsent() } returns flowOf(emptyList())
+        viewModel = AllBenViewModel(savedStateHandle, recordsRepo, abhaGenratedRepo, benRepo, consentRepo)
     }
 
     // =====================================================
@@ -294,8 +297,8 @@ class AllBenViewModelTest : BaseViewModelTest() {
 
     @Test
     fun `multiple instances are independent`() {
-        val vm1 = AllBenViewModel(savedStateHandle, recordsRepo, abhaGenratedRepo, benRepo)
-        val vm2 = AllBenViewModel(savedStateHandle, recordsRepo, abhaGenratedRepo, benRepo)
+        val vm1 = AllBenViewModel(savedStateHandle, recordsRepo, abhaGenratedRepo, benRepo, consentRepo)
+        val vm2 = AllBenViewModel(savedStateHandle, recordsRepo, abhaGenratedRepo, benRepo, consentRepo)
         assertNotNull(vm1)
         assertNotNull(vm2)
     }

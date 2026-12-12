@@ -30,12 +30,17 @@ import org.piramalswasthya.sakhi.model.Gender
 import org.piramalswasthya.sakhi.ui.asha_supervisor.SupervisorActivity
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.ui.home_activity.all_household.AllHouseholdFragmentDirections
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
+import org.piramalswasthya.sakhi.ui.home_activity.consent.navigateWithTreatmentConsent
 import org.piramalswasthya.sakhi.utils.RoleConstants
 import timber.log.Timber
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class PwRegistrationListFragment : Fragment() {
+
+    @Inject
+    lateinit var consentRepo: ConsentRepo
 
     @Inject
     lateinit var prefDao: PreferenceDao
@@ -119,10 +124,12 @@ class PwRegistrationListFragment : Fragment() {
                 },
                 { hhId, benId ->
                     if (findNavController().currentDestination?.id == R.id.pwRegistrationFragment) {
-                        findNavController().navigate(
+                        navigateWithTreatmentConsent(
+                            consentRepo,
+                            benId,
                             PwRegistrationListFragmentDirections.actionPwRegistrationFragmentToPregnancyRegistrationFormFragment(
                                 benId
-                            )
+                            ),
                         )
                     }
                 }), prefDao
