@@ -1924,7 +1924,7 @@
     <string name="dpdp_access_reconsent_required">Treatment consent needs to be renewed before continuing.</string>
     <string name="dpdp_access_guardian_required">Guardian consent is required before continuing.</string>
     <string name="dpdp_access_treatment_must_be_granted">Treatment consent was not granted. This form will stay closed.</string>
-    <string name="dpdp_hint_choose_language">Choose the patient\'s language</string>
+<!--    <string name="dpdp_hint_choose_language">Choose the patient\'s language</string>-->
     <string name="dpdp_hint_choose_language">Choose the beneficiary\'s language</string>
     <string name="dpdp_hint_read_notice">Scroll the notice to the end or play it fully to continue</string>
     <string name="dpdp_hint_mandatory">Select all purposes required for this service</string>
