@@ -22,6 +22,7 @@ import org.piramalswasthya.sakhi.model.ConsentConfigResponseData
 import org.piramalswasthya.sakhi.model.ConsentContext
 import org.piramalswasthya.sakhi.model.ConsentAccessReason
 import org.piramalswasthya.sakhi.model.ConsentAccessResult
+import org.piramalswasthya.sakhi.model.ConsentDeclarationWording
 import org.piramalswasthya.sakhi.model.ConsentEvidenceCache
 import org.piramalswasthya.sakhi.model.ConsentEvidenceType
 import org.piramalswasthya.sakhi.model.ConsentMode
@@ -29,6 +30,7 @@ import org.piramalswasthya.sakhi.model.ConsentNoticeCache
 import org.piramalswasthya.sakhi.model.ConsentNoticeDto
 import org.piramalswasthya.sakhi.model.ConsentNoticeLanguageDto
 import org.piramalswasthya.sakhi.model.ConsentNoticePurposeDto
+import org.piramalswasthya.sakhi.model.ConsentParty
 import org.piramalswasthya.sakhi.model.ConsentPurpose
 import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
 import org.piramalswasthya.sakhi.model.ConsentRecordCache
@@ -474,6 +476,12 @@ class ConsentRepo @Inject constructor(
         val workerConfirmed: Boolean,
         val representativeName: String?,
         val representativeRelationship: String?,
+        val guardianType: String?,
+        val guardianPhone: String?,
+        val guardianVerification: String?,
+        val witnessName: String?,
+        val witnessRelationship: String?,
+        val notifyBySms: Boolean,
         val recording: File?,
         val recordingDurationSec: Int?,
     )
@@ -490,7 +498,7 @@ class ConsentRepo @Inject constructor(
             benRegId = null,
             context = capture.notice.context,
             eventType = "NEW",
-            consentingParty = if (capture.isRepresentative) "GUARDIAN" else "SELF",
+            consentingParty = if (capture.isRepresentative) ConsentParty.GUARDIAN else ConsentParty.SELF,
             projectId = capture.config.projectId,
             configVersion = capture.config.version,
             noticeVersionId = capture.notice.noticeVersionId,
@@ -498,13 +506,20 @@ class ConsentRepo @Inject constructor(
             textHash = capture.notice.textHash,
             mode = capture.mode,
             declarationText = capture.declarationText,
-            declarationWording = if (capture.isRepresentative) "REPRESENTATIVE" else "PATIENT",
+            declarationWording = if (capture.isRepresentative) ConsentDeclarationWording.REPRESENTATIVE
+            else ConsentDeclarationWording.PATIENT,
             workerConfirmed = capture.workerConfirmed,
             representativeName = capture.representativeName,
             representativeRelationship = capture.representativeRelationship,
             capturedBy = user.userId,
             capturedAt = now,
-            syncState = SyncState.UNSYNCED
+            syncState = SyncState.UNSYNCED,
+            witnessName = capture.witnessName,
+            witnessRelationship = capture.witnessRelationship,
+            guardianType = capture.guardianType,
+            guardianPhone = capture.guardianPhone,
+            guardianVerification = capture.guardianVerification,
+            notifyBySms = capture.notifyBySms,
         )
         val decisions = capture.purposes.map {
             ConsentPurposeDecisionCache(

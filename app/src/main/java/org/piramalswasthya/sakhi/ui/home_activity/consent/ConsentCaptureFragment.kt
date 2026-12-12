@@ -35,10 +35,11 @@ import kotlinx.coroutines.launch
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.databinding.FragmentConsentCaptureBinding
 import org.piramalswasthya.sakhi.model.ConsentGrievanceDto
+import org.piramalswasthya.sakhi.model.ConsentGuardianType
+import org.piramalswasthya.sakhi.model.ConsentGuardianVerification
 import org.piramalswasthya.sakhi.model.ConsentMode
 import org.piramalswasthya.sakhi.model.ConsentNoticeCache
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
-import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel.Companion.MAX_RECORDING_SEC
 import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel.Companion.MIN_RECORDING_SEC
 import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel.Content
 import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel.SaveState
@@ -87,7 +88,7 @@ class ConsentCaptureFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         speaker = ConsentSpeaker(requireContext()) { if (_binding != null) renderTtsAvailability() }
-        recorder = ConsentVoiceRecorder(requireContext(), MAX_RECORDING_SEC) {
+        recorder = ConsentVoiceRecorder(requireContext()) {
             if (_binding != null) stopRecording()
         }
 
@@ -115,6 +116,45 @@ class ConsentCaptureFragment : Fragment() {
         }
         binding.etRepresentativeRelationship.doAfterTextChanged {
             if (!bindingViews) viewModel.setRepresentativeRelationship(it?.toString().orEmpty())
+        }
+        binding.etGuardianPhone.doAfterTextChanged {
+            if (!bindingViews) viewModel.setGuardianPhone(it?.toString().orEmpty())
+        }
+        binding.etWitnessName.doAfterTextChanged {
+            if (!bindingViews) viewModel.setWitnessName(it?.toString().orEmpty())
+        }
+        binding.etWitnessRelationship.doAfterTextChanged {
+            if (!bindingViews) viewModel.setWitnessRelationship(it?.toString().orEmpty())
+        }
+        binding.tgParty.addOnButtonCheckedListener { group, _, _ ->
+            if (bindingViews) return@addOnButtonCheckedListener
+            when (group.checkedButtonId) {
+                R.id.btn_party_self -> viewModel.setGuardian(false)
+                R.id.btn_party_guardian -> viewModel.setGuardian(true)
+            }
+        }
+        binding.tgGuardianType.addOnButtonCheckedListener { group, _, _ ->
+            if (bindingViews) return@addOnButtonCheckedListener
+            viewModel.setGuardianType(
+                when (group.checkedButtonId) {
+                    R.id.btn_guardian_parent -> ConsentGuardianType.PARENT
+                    R.id.btn_guardian_disability -> ConsentGuardianType.DISABILITY_GUARDIAN
+                    else -> null
+                }
+            )
+        }
+        binding.tgVerification.addOnButtonCheckedListener { group, _, _ ->
+            if (bindingViews) return@addOnButtonCheckedListener
+            viewModel.setGuardianVerification(
+                when (group.checkedButtonId) {
+                    R.id.btn_verification_id -> ConsentGuardianVerification.ID_SIGHTED
+                    R.id.btn_verification_none -> ConsentGuardianVerification.UNVERIFIED
+                    else -> null
+                }
+            )
+        }
+        binding.cbNotifySms.setOnCheckedChangeListener { _, checked ->
+            if (!bindingViews) viewModel.setNotifyBySms(checked)
         }
         binding.tgAnswer.addOnButtonCheckedListener { group, _, _ ->
             if (bindingViews) return@addOnButtonCheckedListener
@@ -359,23 +399,52 @@ class ConsentCaptureFragment : Fragment() {
         }
         if (mode == null) b.rgModes.clearCheck()
 
+        if (b.cbNotifySms.isChecked != s.notifyBySms) b.cbNotifySms.isChecked = s.notifyBySms
         b.layoutModeDetails.isVisible = mode != null
         if (mode != null) {
             val isReadAloud = mode == ConsentMode.READ_ALOUD
-            val isRepresentative = viewModel.isRepresentativeMode(mode)
+            val isWitnessed = viewModel.isWitnessed(mode)
+            val isGuardian = viewModel.isGuardian(s)
+            val partyChosen = !isWitnessed || s.guardian != null
 
-            if (renderedMode != mode) {
-                renderedMode = mode
+            // Text fields are filled from the selection only when their section is (re)opened,
+            // so typing is not interrupted.
+            val renderKey = "$mode|${s.guardian}"
+            if (renderedMode != renderKey) {
+                renderedMode = renderKey
                 b.etRepresentativeName.setText(s.representativeName)
                 b.etRepresentativeRelationship.setText(s.representativeRelationship)
+                b.etGuardianPhone.setText(s.guardianPhone)
+                b.etWitnessName.setText(s.witnessName)
+                b.etWitnessRelationship.setText(s.witnessRelationship)
             }
-            b.tvDeclaration.text = viewModel.declarationText()
+            b.layoutParty.isVisible = isWitnessed
+            checkToggle(b.tgParty, when (s.guardian) {
+                false -> R.id.btn_party_self
+                true -> R.id.btn_party_guardian
+                null -> View.NO_ID
+            })
+            b.layoutRepresentative.isVisible = isGuardian
+            checkToggle(b.tgGuardianType, when (s.guardianType) {
+                ConsentGuardianType.PARENT -> R.id.btn_guardian_parent
+                ConsentGuardianType.DISABILITY_GUARDIAN -> R.id.btn_guardian_disability
+                else -> View.NO_ID
+            })
+            checkToggle(b.tgVerification, when (s.guardianVerification) {
+                ConsentGuardianVerification.ID_SIGHTED -> R.id.btn_verification_id
+                ConsentGuardianVerification.UNVERIFIED -> R.id.btn_verification_none
+                else -> View.NO_ID
+            })
+            b.layoutWitness.isVisible = isWitnessed && partyChosen
+
+            b.tvDeclaration.text = if (partyChosen) {
+                viewModel.declarationText() ?: getString(R.string.dpdp_hint_no_declaration)
+            } else getString(R.string.dpdp_hint_party)
             b.tvReadAloudSteps.isVisible = isReadAloud
             b.btnPlayDeclaration.isVisible = isReadAloud
-            b.layoutRepresentative.isVisible = isRepresentative
-            b.cbAgree.isVisible = !isReadAloud
+            b.cbAgree.isVisible = !isReadAloud && partyChosen
             b.cbAgree.text = getString(
-                if (isRepresentative) R.string.dpdp_representative_agrees else R.string.dpdp_patient_agrees
+                if (isGuardian) R.string.dpdp_representative_agrees else R.string.dpdp_patient_agrees
             )
             if (b.cbAgree.isChecked != s.agreed) b.cbAgree.isChecked = s.agreed
             b.layoutReadAloudAnswer.isVisible = isReadAloud
@@ -390,11 +459,16 @@ class ConsentCaptureFragment : Fragment() {
             b.layoutRecording.isVisible = viewModel.needsRecording(mode)
             b.tvRecordingLabel.text = getString(
                 if (isReadAloud) R.string.dpdp_record_read_aloud else R.string.dpdp_record_self_read,
-                MIN_RECORDING_SEC, MAX_RECORDING_SEC
+                MIN_RECORDING_SEC, viewModel.maxRecordingSec(mode)
             )
             renderRecordingControls()
         }
         bindingViews = false
+    }
+
+    private fun checkToggle(group: com.google.android.material.button.MaterialButtonToggleGroup, id: Int) {
+        if (group.checkedButtonId == id) return
+        if (id == View.NO_ID) group.clearChecked() else group.check(id)
     }
 
     private fun renderRecordingControls() {
@@ -410,7 +484,7 @@ class ConsentCaptureFragment : Fragment() {
         )
         b.btnRetake.isVisible = hasRecording && !isRecording
         b.tvRecordingStatus.text = when {
-            isRecording -> formatSeconds(recorder?.elapsedSec ?: 0) + " / " + formatSeconds(MAX_RECORDING_SEC)
+            isRecording -> formatSeconds(recorder?.elapsedSec ?: 0) + " / " + formatSeconds(viewModel.maxRecordingSec())
             hasRecording -> getString(R.string.dpdp_recording_saved, formatSeconds(s.recordingDurationSec))
             else -> ""
         }
@@ -467,8 +541,9 @@ class ConsentCaptureFragment : Fragment() {
     private fun readDeclaration() {
         val s = speaker ?: return
         val code = viewModel.selection.value.languageCode ?: return
+        val declaration = viewModel.declarationText() ?: return
         if (s.isSpeaking) s.stop()
-        s.speak(viewModel.declarationText(), code) { renderTtsAvailability() }
+        s.speak(declaration, code) { renderTtsAvailability() }
     }
 
     /* ------------------------------------------------------------------------------------------ */
@@ -485,7 +560,7 @@ class ConsentCaptureFragment : Fragment() {
         val r = recorder ?: return
         speaker?.stop()
         r.stopPlayback()
-        if (!r.start(viewModel.newRecordingFile())) {
+        if (!r.start(viewModel.newRecordingFile(), viewModel.maxRecordingSec())) {
             Toast.makeText(requireContext(), R.string.dpdp_recording_failed, Toast.LENGTH_SHORT).show()
             return
         }
