@@ -1,6 +1,5 @@
 package org.piramalswasthya.sakhi.repositories
 
-import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import android.app.Application
 import android.net.Uri
 import android.widget.Toast
@@ -75,7 +74,6 @@ class BenRepoTest : BaseRepositoryTest() {
     @MockK private lateinit var tmcNetworkApiService: AmritApiService
     @MockK private lateinit var formResponseJsonDao: FormResponseJsonDao
     @MockK private lateinit var cufyFormResponseJsonDao: CUFYFormResponseJsonDao
-    @MockK(relaxed = true) private lateinit var consentDao: ConsentDao
 
     private lateinit var repo: BenRepo
 
@@ -85,7 +83,7 @@ class BenRepoTest : BaseRepositoryTest() {
         repo = BenRepo(
             context, benDao, householdDao, benIdGenDao, infantRegRepo,
             preferenceDao, userRepo, generalOpdDao, tmcNetworkApiService,
-            formResponseJsonDao, cufyFormResponseJsonDao, consentDao
+            formResponseJsonDao, cufyFormResponseJsonDao
         )
     }
 
@@ -1760,7 +1758,7 @@ class BenRepoTest : BaseRepositoryTest() {
         assertTrue(repo.processNewBen())
 
         coVerify {
-            benDao.updateToFinalBenId(hhId = 10L, oldId = -5L, newBenRegId = 456L, newId = 123L, imageUri = any())
+            benDao.updateToFinalBenIdWithConsent(hhId = 10L, oldId = -5L, newId = 123L, imageUri = any(), newBenRegId = 456L)
         }
         coVerify { formResponseJsonDao.updateVisitBenId(oldBenId = -5L, newBenId = 123L) }
         coVerify { infantRegRepo.getInfantRegFromChildBenId(-5L) }
@@ -1837,7 +1835,7 @@ class BenRepoTest : BaseRepositoryTest() {
 
         coVerify(exactly = 2) { tmcNetworkApiService.getBenIdFromBeneficiarySending(any<BeneficiaryDataSending>()) }
         coVerify {
-            benDao.updateToFinalBenId(hhId = 13L, oldId = -9L, newBenRegId = 66L, newId = 55L, imageUri = any())
+            benDao.updateToFinalBenIdWithConsent(hhId = 13L, oldId = -9L, newId = 55L, imageUri = any(), newBenRegId = 66L)
         }
     }
 

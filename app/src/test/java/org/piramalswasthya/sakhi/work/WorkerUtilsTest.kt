@@ -309,6 +309,42 @@ class WorkerUtilsTest {
     }
 
     @Test
+    fun triggerConsentSyncWorker_keepsAQueuedRun_byDefault() {
+        WorkerUtils.triggerConsentSyncWorker(context)
+        verify {
+            workManager.enqueueUniqueWork(
+                WorkerUtils.consentSyncUniqueName,
+                ExistingWorkPolicy.KEEP,
+                any<OneTimeWorkRequest>()
+            )
+        }
+    }
+
+    @Test
+    fun triggerConsentSyncWorker_replacesAWaitingRun_whenRunNow() {
+        WorkerUtils.triggerConsentSyncWorker(context, runNow = true)
+        verify {
+            workManager.enqueueUniqueWork(
+                WorkerUtils.consentSyncUniqueName,
+                ExistingWorkPolicy.REPLACE,
+                any<OneTimeWorkRequest>()
+            )
+        }
+    }
+
+    @Test
+    fun triggerConsentSyncWorker_runsTheStandaloneConsentSyncWorker() {
+        val request = slot<OneTimeWorkRequest>()
+        every {
+            workManager.enqueueUniqueWork(any<String>(), any(), capture(request))
+        } returns mockk(relaxed = true)
+        WorkerUtils.triggerConsentSyncWorker(context)
+        assertEquals(ConsentSyncWorker::class.java.name, request.captured.workSpec.workerClassName)
+        assertTrue(request.captured.workSpec.input.getBoolean(ConsentSyncWorker.KEY_STANDALONE, false))
+        assertEquals("CONSENT-SYNC", WorkerUtils.consentSyncUniqueName)
+    }
+
+    @Test
     fun cancelAllWork_delegatesToWorkManager() {
         WorkerUtils.cancelAllWork(context)
         verify { workManager.cancelAllWork() }
