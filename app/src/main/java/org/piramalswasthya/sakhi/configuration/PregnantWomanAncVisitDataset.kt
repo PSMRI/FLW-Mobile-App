@@ -963,9 +963,8 @@ class PregnantWomanAncVisitDataset(
             hrpConfirm.id -> {
                 // FLW-1254 QA: a legacy visit already shows High Risk Conditions (without "Who identified");
                 // take it out first so the Yes branch re-adds it once instead of duplicating it.
-                if (index == 1 && !list.contains(hrpConfirmedBy)) {
-                    list.remove(highRiskCondition)
-                    list.remove(otherHighRiskCondition)
+                if (index == 1 && !formElements.contains(hrpConfirmedBy)) {
+                    removeElements(highRiskCondition, otherHighRiskCondition)
                 }
                 triggerDependants(
                     source = hrpConfirm,
@@ -995,8 +994,8 @@ class PregnantWomanAncVisitDataset(
                         if (highRiskCondition.value == null)
                             highRiskCondition.value = highRiskCondition.entries!!.first()
                         // FLW-1254 QA: legacy "OTHER" condition keeps its text box after re-adding
-                        if (highRiskCondition.value == highRiskCondition.entries!!.last() && !list.contains(otherHighRiskCondition))
-                            list.add(list.indexOf(highRiskCondition) + 1, otherHighRiskCondition)
+                        if (highRiskCondition.value == highRiskCondition.entries!!.last() && !formElements.contains(otherHighRiskCondition))
+                            addElementAfter(highRiskCondition, otherHighRiskCondition)
                     }
                 }
             }
@@ -1134,7 +1133,7 @@ class PregnantWomanAncVisitDataset(
                 // FLW-1254 QA: a legacy high-risk visit (old "Any high risk = Yes", HRP not confirmed) must stay
                 // on the HRP list when re-saved, as long as its High Risk Condition is still shown.
                 cache.anyHighRisk = it == hrpConfirm.entries!!.last() ||
-                        (legacyAnyHighRisk && list.contains(highRiskCondition))
+                        (legacyAnyHighRisk && formElements.contains(highRiskCondition))
             }
             cache.highRisk = getEnglishValueInArray(highRiskCondition.arrayId, highRiskCondition.value)
             cache.highRiskId = highRiskCondition.getPosition()
