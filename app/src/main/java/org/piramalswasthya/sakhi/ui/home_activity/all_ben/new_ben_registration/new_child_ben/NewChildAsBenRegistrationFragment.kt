@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.adapters.FormInputAdapter
 import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
+import org.piramalswasthya.sakhi.databinding.AlertConsentBinding
 import org.piramalswasthya.sakhi.databinding.FragmentNewFormBinding
 import org.piramalswasthya.sakhi.helpers.Konstants
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
@@ -101,6 +102,41 @@ class NewChildAsBenRegistrationFragment : Fragment() {
             dialog.cancel()
         }
         alertDialog.show()
+    }
+
+    private val consentAlert by lazy {
+        val alertBinding = AlertConsentBinding.inflate(layoutInflater, binding.root, false)
+        alertBinding.textView4.text = resources.getString(R.string.consent_alert_title)
+        alertBinding.scrollableText.text = resources.getString(R.string.consent_text)
+        val alertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setView(alertBinding.root)
+            .setCancelable(false)
+            .create()
+        alertBinding.scrollableText.setOnClickListener {
+            alertBinding.checkBox.isChecked = !alertBinding.checkBox.isChecked
+        }
+        alertBinding.btnNegative.setOnClickListener {
+            alertDialog.dismiss()
+            try {
+                findNavController().navigateUp()
+            }catch (e:Exception){
+                alertDialog.dismiss()
+            }
+
+        }
+        alertBinding.btnPositive.setOnClickListener {
+            if (alertBinding.checkBox.isChecked) {
+                viewModel.setConsentAgreed()
+                //requestLocationPermission()
+                alertDialog.dismiss()
+            } else
+                Toast.makeText(
+                    context,
+                    resources.getString(R.string.please_tick_the_checkbox),
+                    Toast.LENGTH_SHORT
+                ).show()
+        }
+        alertDialog
     }
 
     private fun consumeDpdpConsentResult(): Boolean {
@@ -362,6 +398,7 @@ class NewChildAsBenRegistrationFragment : Fragment() {
 
         viewModel.recordExists.observe(viewLifecycleOwner) {
             if (!it && viewModel.oldChildCount == 0 && viewModel.dpdpConsentId == null && !viewModel.dpdpConsentRequested) openDpdpConsent()
+            else if (!it && !viewModel.getIsConsentAgreed() && !viewModel.usesDpdpConsent) consentAlert.show()
         }
 
     }

@@ -431,6 +431,19 @@ class NewChildBenViewModelTest : BaseViewModelTest() {
         assertFalse(vm.needsDpdpConsentForNewChild(12))
     }
 
+    @Test
+    fun `usesDpdpConsent is false only for an edit without the new consent`() {
+        val vm = buildVm()
+        assertTrue(vm.usesDpdpConsent)
+        vm.oldChildCount = 2
+        assertFalse(vm.usesDpdpConsent)
+        vm.dpdpConsentRequested = true
+        assertTrue(vm.usesDpdpConsent)
+        vm.dpdpConsentRequested = false
+        vm.dpdpConsentId = "consent-4"
+        assertTrue(vm.usesDpdpConsent)
+    }
+
     private fun TestScope.enterOneChild(vm: NewChildBenViewModel) {
         vm.updateValueByIdAndReturnListIndex(12, "1")
         vm.updateListOnValueChanged(12, 0)

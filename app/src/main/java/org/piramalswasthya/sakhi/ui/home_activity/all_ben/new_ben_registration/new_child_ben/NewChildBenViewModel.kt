@@ -93,6 +93,9 @@ class NewChildBenViewModel @Inject constructor(
             savedStateHandle[KEY_DPDP_CONSENT_REQUESTED] = value
         }
 
+    val usesDpdpConsent: Boolean
+        get() = oldChildCount == 0 || dpdpConsentRequested || dpdpConsentId != null
+
     fun needsDpdpConsentForNewChild(formId: Int): Boolean =
         formId == dataset.noOfChildren.id &&
             dpdpConsentId == null &&
