@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tpt_list">TPT सूची</string>
     <string name="referred_on">रेफर करने की तारीख</string>
     <string name="cbac_ask_pat">पूछें कि क्या रोगी को इनमें से कोई लक्षण है</string>
     <string name="cbac_early_detection">भाग B1: प्रारंभिक पहचान</string>
@@ -181,6 +182,7 @@
     <string name="screened">जांच हो चुकी है</string>
     <string name="not_screened">जांच नहीं हुई</string>
     <string name="tb_suspected_sputum_test">संदिग्ध टीबी के लिए बलगम जांच</string>
+    <string name="tb_suspected_follow_up">फॉलो-अप</string>
     <string name="tb_tracking_submitted">टीबी ट्रैकिंग जमा हो गई</string>
     <string name="track">ट्रैक करें</string>
     <string name="filled_on">भरा गया दिनांक</string>

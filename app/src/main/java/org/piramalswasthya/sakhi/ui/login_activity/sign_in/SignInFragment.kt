@@ -284,11 +284,6 @@ class SignInFragment : Fragment() {
                 if (it) validateInput()
             }
         }
-
-        val isMitanin = BuildConfig.FLAVOR.contains("mitanin", ignoreCase = true)
-        val isNonProdMitanin = isMitanin &&
-                (!BuildConfig.FLAVOR.equals("mitanin", ignoreCase = true) || BuildConfig.DEBUG)
-        binding.tvDemo?.visibility = if (isNonProdMitanin) View.VISIBLE else View.GONE
     }
 
     private fun updateSelectedLangText(language: Languages) {

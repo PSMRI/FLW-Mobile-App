@@ -192,7 +192,7 @@ class AbhaBenFragment : Fragment() {
                     } catch (e: Exception) {
                         e.printStackTrace()
                         activity?.let {
-                            (it as HomeActivity).askForPermissions()
+                            (it as? HomeActivity)?.askForPermissions()
                         }
                         Toast.makeText(requireContext(), "Please allow permissions first", Toast.LENGTH_SHORT).show()
                     }
@@ -252,7 +252,7 @@ class AbhaBenFragment : Fragment() {
                     } catch (e: Exception) {
                         e.printStackTrace()
                         activity?.let {
-                            (it as HomeActivity).askForPermissions()
+                            (it as? HomeActivity)?.askForPermissions()
                         }
                         Toast.makeText(requireContext(), "Please allow permissions first", Toast.LENGTH_SHORT).show()
                     }

@@ -304,12 +304,12 @@ class InfantRegistrationDataset(
                 if (it) breastFeedingStarted.entries!![0] else breastFeedingStarted.entries!![1]
             }
             isSncu.value = getLocalValueInArray(R.array.do_is_jsy_beneficiary_array, saved.isSNCU)
-//            if (saved.babyCriedAtBirth == false && saved.resuscitation != null) {
-//                list.add(list.indexOf(babyCriedAtBirth) + 1, resuscitation)
-//                if (saved.resuscitation == false && saved.referred != null) {
-//                    list.add(list.indexOf(resuscitation) + 1, referred)
-//                }
-//            }
+            if (saved.babyCriedAtBirth == false && saved.resuscitation != null) {
+                list.add(list.indexOf(babyCriedAtBirth) + 1, resuscitation)
+                if (saved.resuscitation == false && saved.referred != null) {
+                    list.add(list.indexOf(resuscitation) + 1, referred)
+                }
+            }
             if (saved.hadBirthDefect == "Yes" && saved.birthDefect != null) {
                 list.add(list.indexOf(hadBirthDefect) + 1, birthDefect)
                 if (saved.birthDefect == "Other" && saved.otherDefect != null) {
@@ -348,7 +348,8 @@ class InfantRegistrationDataset(
                     source = babyCriedAtBirth,
                     passedIndex = index,
                     triggerIndex = 1,
-                    target = resuscitation
+                    target = resuscitation,
+                    targetSideEffect = listOf(referred)
                 )
             }
 

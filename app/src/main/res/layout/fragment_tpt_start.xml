@@ -32,7 +32,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:text="Follow-up history"
+                android:text="@string/follow_up_history"
                 android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 android:visibility="gone" />
 

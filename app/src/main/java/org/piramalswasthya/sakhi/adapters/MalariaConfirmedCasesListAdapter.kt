@@ -8,8 +8,10 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.databinding.RvItemMalariaCasesConfirmedListBinding
+import org.piramalswasthya.sakhi.helpers.Languages
 import org.piramalswasthya.sakhi.helpers.getLocalizedAge
 import org.piramalswasthya.sakhi.model.BenWithMalariaConfirmedDomain
+import org.piramalswasthya.sakhi.utils.HelperUtil.getLocalizedResources
 
 class MalariaConfirmedCasesListAdapter(
     private val clickListener: ClickListener? = null
@@ -111,12 +113,19 @@ class MalariaConfirmedCasesListAdapter(
                 binding.btnFormTb.visibility = View.INVISIBLE
             }
 
-            binding.btnFormTb.text = if (item.malariaConfirmed == null) binding.root.resources.getString(R.string.follow_up) else item.malariaConfirmed.day
+            binding.btnFormTb.text = if (item.malariaConfirmed == null) binding.root.resources.getString(R.string.follow_up) else localizedDay(item.malariaConfirmed.day)
             binding.btnFormTb.setBackgroundColor(binding.root.resources.getColor(if (item.malariaConfirmed == null) android.R.color.holo_red_dark else android.R.color.holo_green_dark))
             binding.clickListener = clickListener
             binding.age.text = getLocalizedAge(binding.root.context, item.ben.dob)
             binding.executePendingBindings()
 
+        }
+
+        private fun localizedDay(day: String?): String? {
+            val englishDays = getLocalizedResources(binding.root.context, Languages.ENGLISH)
+                .getStringArray(R.array.daysPvMitanin)
+            val index = englishDays.indexOfFirst { it.equals(day, ignoreCase = true) }
+            return if (index >= 0) binding.root.resources.getStringArray(R.array.daysPvMitanin)[index] else day
         }
 
     }

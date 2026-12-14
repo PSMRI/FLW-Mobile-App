@@ -58,7 +58,7 @@ class TPTListAdapter : ListAdapter<TPTListItem, TPTListAdapter.BenViewHolder>(Di
                 visit.followUpDate?.takeIf { it.isNotBlank() }?.let { "Follow-up ${visit.followUpNo}: $it" }
             }
             binding.tvTptFollowUpHistory.visibility = if (history.isEmpty()) View.GONE else View.VISIBLE
-            binding.tvTptFollowUpHistory.text = history.joinToString(separator = "\n", prefix = "Follow-up history\n")
+            binding.tvTptFollowUpHistory.text = history.joinToString(separator = "\n", prefix = binding.root.resources.getString(R.string.follow_up_history).trim() + "\n")
 
             val isDeceased = item.ben.isDeath || tptFollowUpMarkedDeath(item.followUpHistory)
             binding.btnFormTb.visibility = if (!isDeceased) View.VISIBLE else View.GONE

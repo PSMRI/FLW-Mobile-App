@@ -101,7 +101,7 @@ class PwAncAbortionFormViewModel @Inject constructor(
             }
             maternalHealthRepo.getSavedRecordANC(benId)?.let {
                 ancCache = it
-                _recordExists.value =  it.terminationDoneBy != null
+                _recordExists.value = !it.serialNo.isNullOrBlank() || it.terminationDoneBy != null
             } ?: run {
                 _recordExists.value = false
             }
