@@ -23,6 +23,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.databinding.FragmentConsentPreferencesBinding
+import org.piramalswasthya.sakhi.work.WorkerUtils
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -64,6 +65,10 @@ class ConsentPreferencesFragment : Fragment() {
                     result == null -> Toast.makeText(requireContext(), R.string.dpdp_local_change_failed, Toast.LENGTH_LONG).show()
                     result == 0 -> Toast.makeText(requireContext(), R.string.dpdp_no_eligible_purposes, Toast.LENGTH_LONG).show()
                     else -> {
+                        // The preference change is already appended to Room as a new event.
+                        // Queue the normal consent sync so it is sent without waiting for the
+                        // next app launch or manual sync; offline failures remain retryable.
+                        WorkerUtils.triggerConsentSyncWorker(requireContext(), runNow = true)
                         pendingAction = null
                         render()
                         Toast.makeText(requireContext(), R.string.dpdp_preference_saved_locally, Toast.LENGTH_LONG).show()
@@ -231,9 +236,10 @@ class ConsentPreferencesFragment : Fragment() {
         MaterialButton(requireContext()).apply {
             text = getString(textRes)
             isAllCaps = false
-            setTextColor(if (filled) 0xFFFFFFFF.toInt() else if (destructive) 0xFFE5384F.toInt() else 0xFF20262B.toInt())
-            if (filled) backgroundTintList = android.content.res.ColorStateList.valueOf(
-                ContextCompat.getColor(requireContext(), R.color.md_theme_light_primary)
+            setTextColor(if (filled || destructive) 0xFFFFFFFF.toInt() else 0xFF20262B.toInt())
+            if (filled || destructive) backgroundTintList = android.content.res.ColorStateList.valueOf(
+                if (destructive) 0xFFE5384F.toInt()
+                else ContextCompat.getColor(requireContext(), R.color.md_theme_light_primary)
             )
             setOnClickListener { action() }
             layoutParams = LinearLayout.LayoutParams(-2, dp(44)).apply { marginStart = dp(6) }
