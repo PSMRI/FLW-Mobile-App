@@ -22,6 +22,7 @@ import org.junit.Test
 import org.piramalswasthya.sakhi.base.BaseViewModelTest
 import org.piramalswasthya.sakhi.model.ConsentConfigCache
 import org.piramalswasthya.sakhi.model.ConsentConfigDto
+import org.piramalswasthya.sakhi.model.ConsentGuardianType
 import org.piramalswasthya.sakhi.model.ConsentMode
 import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.model.ConsentNoticeCache
@@ -82,23 +83,30 @@ class ConsentCaptureViewModelGuardianTest : BaseViewModelTest() {
             benRepo
         )
 
-    private fun ben(first: String?, last: String?, gender: Gender?) =
+    private fun ben(first: String?, last: String?, gender: Gender?, phone: Long = 0L) =
         mockk<BenRegCache>(relaxed = true).also {
             every { it.firstName } returns first
             every { it.lastName } returns last
             every { it.gender } returns gender
+            every { it.contactNumber } returns phone
         }
 
     @Test
     fun `guardian ben prefills the mother when guardian is selected`() = runTest {
-        coEvery { benRepo.getBenFromId(7L) } returns ben("Sita", "Devi", Gender.FEMALE)
+        coEvery { benRepo.getBenFromId(7L) } returns ben("Sita", "Devi", Gender.FEMALE, 9876543210L)
         val vm = buildVm(true, mapOf(ConsentCaptureViewModel.ARG_GUARDIAN_BEN_ID to 7L))
         advanceUntilIdle()
 
         vm.selectLanguage("en")
 
+        assertTrue(vm.isGuardian())
         assertEquals("Sita Devi", vm.selection.value.representativeName)
         assertEquals("Mother", vm.selection.value.representativeRelationship)
+        assertEquals(ConsentGuardianType.PARENT, vm.selection.value.guardianType)
+        assertEquals("9876543210", vm.selection.value.guardianPhone)
+
+        vm.setGuardian(false)
+        assertTrue(vm.isGuardian())
     }
 
     @Test
@@ -120,8 +128,17 @@ class ConsentCaptureViewModelGuardianTest : BaseViewModelTest() {
         assertEquals("", vm.selection.value.representativeName)
 
         vm.selectMode(ConsentMode.WITNESSED)
+        assertEquals("", vm.selection.value.representativeName)
+
+        vm.setGuardian(true)
         assertEquals("Ram", vm.selection.value.representativeName)
         assertEquals("Father", vm.selection.value.representativeRelationship)
+        assertEquals(ConsentGuardianType.PARENT, vm.selection.value.guardianType)
+        assertEquals("", vm.selection.value.guardianPhone)
+
+        vm.setGuardian(false)
+        assertEquals("", vm.selection.value.representativeName)
+        vm.setGuardian(true)
 
         vm.setRepresentativeName("Shyam")
         vm.selectMode(ConsentMode.SELF_READ)
@@ -178,7 +195,7 @@ class ConsentCaptureViewModelGuardianTest : BaseViewModelTest() {
 
         vm.selectLanguage("en")
         assertEquals(ConsentMode.WITNESSED, vm.selection.value.mode)
-        assertTrue(vm.isRepresentativeMode())
+        assertTrue(vm.isGuardian())
         assertFalse(vm.needsRecording())
     }
 

@@ -2,6 +2,7 @@ package org.piramalswasthya.sakhi.repositories
 
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -270,7 +271,11 @@ class UserRepo @Inject constructor(
         return util.encrypt(password)
     }
 
-    suspend fun refreshTokenTmc(userName: String, password: String): Boolean {
+    suspend fun refreshTokenTmc(userName: String, password: String): Boolean =
+        refreshTokenTmc(userName, password, timeoutRetriesLeft = 1)
+
+    /** A timeout is retried [timeoutRetriesLeft] times, then reported as a failed refresh. */
+    private suspend fun refreshTokenTmc(userName: String, password: String, timeoutRetriesLeft: Int): Boolean {
         return withContext(Dispatchers.IO) {
             try {
                 val refreshToken = preferenceDao.getRefreshToken()
@@ -304,8 +309,14 @@ class UserRepo @Inject constructor(
                 }
                 return@withContext true
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (se: SocketTimeoutException) {
-                return@withContext refreshTokenTmc(userName, password)
+                if (timeoutRetriesLeft > 0) {
+                    return@withContext refreshTokenTmc(userName, password, timeoutRetriesLeft - 1)
+                }
+                Timber.e("refreshTokenTmc: timed out again, giving up")
+                return@withContext false
             } catch (e: HttpException) {
                 Timber.e("Auth Failed!")
                 return@withContext false

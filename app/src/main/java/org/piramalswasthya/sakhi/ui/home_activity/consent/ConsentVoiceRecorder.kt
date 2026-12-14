@@ -10,13 +10,14 @@ import java.io.File
 
 /**
  * Records the consent voice clip (AAC in an .m4a file) and plays it back.
- * Recording stops by itself at [maxDurationSec].
+ * Recording stops by itself at the limit given to [start].
  */
 class ConsentVoiceRecorder(
     private val context: Context,
-    private val maxDurationSec: Int,
     private val onMaxDurationReached: () -> Unit,
 ) {
+
+    private var maxDurationSec = 0
 
     private var recorder: MediaRecorder? = null
     private var player: MediaPlayer? = null
@@ -32,9 +33,13 @@ class ConsentVoiceRecorder(
     val elapsedSec: Int
         get() = if (recorder == null) 0 else ((SystemClock.elapsedRealtime() - startedAt) / 1000).toInt()
 
-    /** Starts recording into [file]. Returns false if the microphone could not be started. */
-    fun start(file: File): Boolean {
+    /**
+     * Starts recording into [file], stopping by itself after [maxDurationSec].
+     * Returns false if the microphone could not be started.
+     */
+    fun start(file: File, maxDurationSec: Int): Boolean {
         release()
+        this.maxDurationSec = maxDurationSec
         @Suppress("DEPRECATION")
         val r = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
         return try {

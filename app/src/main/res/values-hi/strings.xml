@@ -1360,6 +1360,7 @@
         <item>फाइलेरिया एमडीए अभियान</item>
         <item>सामान्य जाँच</item>
         <item>सहमति</item>
+        <item>सहमति (स्वीकार नहीं हुई)</item>
     </string-array>
 
     <string name="btn_cancel">रद्द करें</string>
@@ -1595,5 +1596,5 @@
     <string name="add_follow_up">फॉलो-अप जोड़ें</string>
     <string name="view_details">विवरण देखें</string>
     <string name="speech_to_text_unavailable">इस डिवाइस पर वॉइस इनपुट उपलब्ध नहीं है</string>
-    <string name="dpdp_guardian_hint">यदि लाभार्थी की आयु 18 वर्ष से कम है या वह दिव्यांग है, तो Guardian / Representative चुनें।</string>
+    <string name="dpdp_guardian_hint">यदि लाभार्थी की आयु 18 वर्ष से कम है या वह दिव्यांग है, तो Witnessed और फिर Guardian चुनें।</string>
 </resources>

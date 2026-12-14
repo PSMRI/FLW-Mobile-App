@@ -70,9 +70,12 @@ import org.piramalswasthya.sakhi.model.BadgeSyncLogCache
 import org.piramalswasthya.sakhi.model.FormSaveLogCache
 import org.piramalswasthya.sakhi.model.MonthlyRecapCache
 import org.piramalswasthya.sakhi.model.ConsentConfigCache
+import org.piramalswasthya.sakhi.model.ConsentEventCache
 import org.piramalswasthya.sakhi.model.ConsentEvidenceCache
 import org.piramalswasthya.sakhi.model.ConsentNoticeCache
+import org.piramalswasthya.sakhi.model.ConsentPendingActionCache
 import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
+import org.piramalswasthya.sakhi.model.ConsentPurposeStatusCache
 import org.piramalswasthya.sakhi.model.ConsentRecordCache
 import org.piramalswasthya.sakhi.model.NotifHistoryCache
 import org.piramalswasthya.sakhi.model.NotifTemplateCache
@@ -250,10 +253,13 @@ import org.piramalswasthya.sakhi.model.dynamicEntity.mosquitonetEntity.MosquitoN
         ConsentNoticeCache::class,
         ConsentRecordCache::class,
         ConsentPurposeDecisionCache::class,
-        ConsentEvidenceCache::class
+        ConsentEvidenceCache::class,
+        ConsentPurposeStatusCache::class,
+        ConsentEventCache::class,
+        ConsentPendingActionCache::class
     ],
     views = [BenBasicCache::class],
-    version = 80, exportSchema = true
+    version = 81, exportSchema = true
 )
 
 @TypeConverters(

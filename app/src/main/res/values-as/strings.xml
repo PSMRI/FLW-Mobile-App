@@ -254,6 +254,7 @@
         <item>ফাইলেৰিয়া MDA অভিযান</item>
         <item>সাধাৰণ স্বাস্থ্য পৰীক্ষা</item>
         <item>সন্মতি</item>
+        <item>সন্মতি (গ্ৰহণ কৰা হোৱা নাই)</item>
     </string-array>
 
     <string-array name="temp_array">
@@ -1636,5 +1637,5 @@
     <string name="visit_completed_starting_next_visit_screening">ভিজিট সম্পূৰ্ণ হৈছে! পৰৱৰ্তী ভিজিটৰ স্ক্ৰীনিং আৰম্ভ কৰা হৈছে।</string>
     <string name="failed_to_save_follow_up">ফ’ল’-আপ সংৰক্ষণ কৰাত বিফল হৈছে</string>
     <string name="speech_to_text_unavailable">এই ডিভাইচত ভইচ ইনপুট উপলব্ধ নহয়</string>
-    <string name="dpdp_guardian_hint">যদি হিতাধিকাৰীৰ বয়স ১৮ বছৰতকৈ কম হয় বা তেওঁ দিব্যাংগ হয়, তেন্তে Guardian / Representative বাছনি কৰক।</string>
+    <string name="dpdp_guardian_hint">যদি হিতাধিকাৰীৰ বয়স ১৮ বছৰতকৈ কম হয় বা তেওঁ দিব্যাংগ হয়, তেন্তে Witnessed আৰু তাৰ পিছত Guardian বাছনি কৰক।</string>
 </resources>
