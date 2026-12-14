@@ -2,6 +2,7 @@ package org.piramalswasthya.sakhi.ui.home_activity.consent
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -43,6 +44,7 @@ import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel.Companion.MIN_RECORDING_SEC
 import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel.Content
 import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel.SaveState
+import java.util.Locale
 
 /**
  * DPDP consent screen shown before a household member is registered (FLW-1263).
@@ -262,6 +264,7 @@ class ConsentCaptureFragment : Fragment() {
             renderBottomBar(R.string.dpdp_hint_choose_language)
             return
         }
+        b.tvGuardianHint.text = stringIn(notice.languageCode, R.string.dpdp_guardian_hint)
 
         val noticeKey = viewModel.currentNoticeKey()
         if (renderedNoticeKey != noticeKey) {
@@ -360,7 +363,16 @@ class ConsentCaptureFragment : Fragment() {
         bindingViews = false
     }
 
+    private fun stringIn(languageCode: String, resId: Int): String {
+        val config = Configuration(resources.configuration).apply {
+            setLocale(Locale.forLanguageTag(languageCode))
+        }
+        return requireContext().createConfigurationContext(config).getString(resId)
+    }
+
     private fun buildModes(modes: List<String>) {
+        binding.cardGuardianHint.visibility =
+            if (modes.size > 1 && ConsentMode.WITNESSED in modes) View.VISIBLE else View.GONE
         val group = binding.rgModes
         group.setOnCheckedChangeListener(null)
         group.removeAllViews()
@@ -417,8 +429,16 @@ class ConsentCaptureFragment : Fragment() {
                 b.etGuardianPhone.setText(s.guardianPhone)
                 b.etWitnessName.setText(s.witnessName)
                 b.etWitnessRelationship.setText(s.witnessRelationship)
+            } else {
+                if (b.etRepresentativeName.text.isNullOrEmpty() && s.representativeName.isNotEmpty())
+                    b.etRepresentativeName.setText(s.representativeName)
+                if (b.etRepresentativeRelationship.text.isNullOrEmpty() && s.representativeRelationship.isNotEmpty())
+                    b.etRepresentativeRelationship.setText(s.representativeRelationship)
+                if (b.etGuardianPhone.text.isNullOrEmpty() && s.guardianPhone.isNotEmpty())
+                    b.etGuardianPhone.setText(s.guardianPhone)
             }
             b.layoutParty.isVisible = isWitnessed
+            b.btnPartySelf.isVisible = !viewModel.guardianOnly
             checkToggle(b.tgParty, when (s.guardian) {
                 false -> R.id.btn_party_self
                 true -> R.id.btn_party_guardian

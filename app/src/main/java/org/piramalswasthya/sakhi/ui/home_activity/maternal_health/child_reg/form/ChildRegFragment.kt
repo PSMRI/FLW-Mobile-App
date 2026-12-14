@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -30,6 +31,8 @@ import org.piramalswasthya.sakhi.databinding.LayoutViewMediaBinding
 import org.piramalswasthya.sakhi.helpers.Konstants
 import org.piramalswasthya.sakhi.ui.checkFileSize
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel
 import org.piramalswasthya.sakhi.work.WorkerUtils
 import timber.log.Timber
 import java.io.File
@@ -150,6 +153,7 @@ class ChildRegFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        if (!gateOnDpdpConsent()) return
         binding.cvPatientInformation.visibility = View.GONE
         viewModel.recordExists.observe(viewLifecycleOwner) { notIt ->
             notIt?.let { recordExists ->
@@ -236,6 +240,31 @@ class ChildRegFragment : Fragment() {
                 else -> {}
             }
         }
+    }
+
+    private fun gateOnDpdpConsent(): Boolean {
+        if (!viewModel.isAwaitingDpdpConsent) return true
+        val navController = findNavController()
+        val result = navController.currentBackStackEntry?.savedStateHandle
+            ?.remove<String>(ConsentCaptureFragment.RESULT_CONSENT_ID)
+        when {
+            result != null -> viewModel.dpdpConsentId = result
+            viewModel.dpdpConsentRequested -> {
+                navController.navigateUp()
+                return false
+            }
+            else -> {
+                viewModel.dpdpConsentRequested = true
+                navController.navigate(
+                    R.id.action_childRegFragment_to_consentCaptureFragment,
+                    bundleOf(
+                        ConsentCaptureViewModel.ARG_GUARDIAN_ONLY to true,
+                        ConsentCaptureViewModel.ARG_GUARDIAN_BEN_ID to viewModel.motherBenId
+                    )
+                )
+            }
+        }
+        return true
     }
 
     private fun submitInfantRegForm() {

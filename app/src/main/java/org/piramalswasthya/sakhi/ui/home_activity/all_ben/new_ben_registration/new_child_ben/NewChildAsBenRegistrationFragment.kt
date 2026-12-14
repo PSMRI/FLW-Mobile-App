@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -27,6 +28,8 @@ import org.piramalswasthya.sakhi.databinding.AlertConsentBinding
 import org.piramalswasthya.sakhi.databinding.FragmentNewFormBinding
 import org.piramalswasthya.sakhi.helpers.Konstants
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel
 import org.piramalswasthya.sakhi.work.WorkerUtils
 import timber.log.Timber
 
@@ -136,6 +139,35 @@ class NewChildAsBenRegistrationFragment : Fragment() {
         alertDialog
     }
 
+    private fun consumeDpdpConsentResult(): Boolean {
+        if (viewModel.dpdpConsentId != null) return true
+        val navController = findNavController()
+        val result = navController.currentBackStackEntry?.savedStateHandle
+            ?.remove<String>(ConsentCaptureFragment.RESULT_CONSENT_ID)
+        if (result != null) {
+            viewModel.dpdpConsentId = result
+            return true
+        }
+        if (viewModel.dpdpConsentRequested) {
+            navController.navigateUp()
+            return false
+        }
+        return true
+    }
+
+    private fun openDpdpConsent() {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.newChildAsBenRegistrationFragment) return
+        viewModel.dpdpConsentRequested = true
+        navController.navigate(
+            R.id.action_newChildAsBenRegistrationFragment_to_consentCaptureFragment,
+            bundleOf(
+                ConsentCaptureViewModel.ARG_GUARDIAN_ONLY to true,
+                ConsentCaptureViewModel.ARG_GUARDIAN_BEN_ID to viewModel.selectedBenId
+            )
+        )
+    }
+
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -146,6 +178,7 @@ class NewChildAsBenRegistrationFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        if (!consumeDpdpConsentResult()) return
         binding.cvPatientInformation.visibility = View.GONE
         binding.btnSubmit.setOnClickListener {
             // submitBenForm()
@@ -171,6 +204,7 @@ class NewChildAsBenRegistrationFragment : Fragment() {
                                 else -> {
                                     viewModel.updateListOnValueChanged(formId, index)
                                     hardCodedListUpdate(formId)
+                                    if (viewModel.needsDpdpConsentForNewChild(formId)) openDpdpConsent()
                                 }
                             }
 
@@ -363,7 +397,8 @@ class NewChildAsBenRegistrationFragment : Fragment() {
         }
 
         viewModel.recordExists.observe(viewLifecycleOwner) {
-            if (!it && !viewModel.getIsConsentAgreed()) consentAlert.show()
+            if (!it && viewModel.oldChildCount == 0 && viewModel.dpdpConsentId == null && !viewModel.dpdpConsentRequested) openDpdpConsent()
+            else if (!it && !viewModel.getIsConsentAgreed() && !viewModel.usesDpdpConsent) consentAlert.show()
         }
 
     }

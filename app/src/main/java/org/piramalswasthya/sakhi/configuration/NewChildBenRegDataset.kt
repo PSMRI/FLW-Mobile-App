@@ -1365,7 +1365,10 @@ class NewChildBenRegDataset(context: Context, language: Languages) : Dataset(con
                     setSiblingAgeDiff(prevLong, currDobLong, child.gap)
 
                     children.getOrNull(idx + 1)?.let { nextChild ->
-                        nextChild.dob.min = getLongFromDate(getMinimumSecondChildDob(currentDobStr))
+                        nextChild.dob.min = maxOf(
+                            getLongFromDate(getMinimumSecondChildDob(currentDobStr)),
+                            getMinDobMillis()
+                        )
                     }
 
                     updateTimeLessThan18()
@@ -1397,13 +1400,15 @@ class NewChildBenRegDataset(context: Context, language: Languages) : Dataset(con
                 for (i in filledCount until effectiveCount) {
                     if (i == 0) {
                         if (timeAtMarriage != 0L) {
-                            children[i].dob.min = timeAtMarriage
+                            children[i].dob.min = maxOf(timeAtMarriage, getMinDobMillis())
                         }
                     } else {
                         val prevDob = children[i - 1].dob.value
                         if (!prevDob.isNullOrEmpty()) {
-                            children[i].dob.min =
-                                getLongFromDate(getMinimumSecondChildDob(prevDob))
+                            children[i].dob.min = maxOf(
+                                getLongFromDate(getMinimumSecondChildDob(prevDob)),
+                                getMinDobMillis()
+                            )
                         }
                     }
                 }

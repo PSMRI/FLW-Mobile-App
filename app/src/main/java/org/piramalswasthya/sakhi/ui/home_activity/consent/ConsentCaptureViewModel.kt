@@ -21,10 +21,13 @@ import kotlinx.coroutines.launch
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.model.ConsentConfigCache
 import org.piramalswasthya.sakhi.model.ConsentConfigDto
+import org.piramalswasthya.sakhi.model.ConsentGuardianType
 import org.piramalswasthya.sakhi.model.ConsentMode
 import org.piramalswasthya.sakhi.model.ConsentNoticeCache
 import org.piramalswasthya.sakhi.model.ConsentAccessResult
 import org.piramalswasthya.sakhi.model.ConsentPurpose
+import org.piramalswasthya.sakhi.model.Gender
+import org.piramalswasthya.sakhi.repositories.BenRepo
 import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.work.WorkerUtils
 import timber.log.Timber
@@ -36,6 +39,7 @@ class ConsentCaptureViewModel @Inject constructor(
     application: Application,
     private val consentRepo: ConsentRepo,
     savedStateHandle: SavedStateHandle,
+    private val benRepo: BenRepo,
 ) : AndroidViewModel(application) {
 
     private val beneficiaryId = savedStateHandle.get<Long>("beneficiaryId")?.takeIf { it > 0L }
@@ -46,7 +50,47 @@ class ConsentCaptureViewModel @Inject constructor(
         const val MAX_RECORDING_SEC_SELF_READ = 60
         const val MAX_RECORDING_SEC_READ_ALOUD = 120
         private val PHONE_REGEX = Regex("^\\d{10}$")
+        const val ARG_GUARDIAN_ONLY = "guardianOnly"
+        const val ARG_GUARDIAN_BEN_ID = "guardianBenId"
+        const val ARG_GUARDIAN_HH_ID = "guardianHhId"
+        const val ARG_REL_TO_HEAD_ID = "relToHeadId"
+        const val REL_CHILD_OF_GUARDIAN = -1
+
+        fun guardianRelationship(relToHeadId: Int, guardianGender: Gender?): String {
+            fun pick(male: String, female: String) = when (guardianGender) {
+                Gender.MALE -> male
+                Gender.FEMALE -> female
+                else -> ""
+            }
+            return when (relToHeadId) {
+                REL_CHILD_OF_GUARDIAN, 8, 9 -> pick("Father", "Mother")
+                0, 1 -> pick("Son", "Daughter")
+                2, 3 -> pick("Brother", "Sister")
+                4, 5 -> pick("Husband", "Wife")
+                6, 7 -> pick("Uncle", "Aunt")
+                10, 11 -> pick("Grand Son", "Grand Daughter")
+                12, 13 -> pick("Son in Law", "Daughter in Law")
+                14, 15 -> pick("Grand Father", "Grand Mother")
+                16, 17 -> pick("Father in Law", "Mother in Law")
+                19, 21 -> pick("Brother in Law", "Sister in Law")
+                else -> ""
+            }
+        }
+
+        fun guardianTypeFor(relToHeadId: Int): String? = when (relToHeadId) {
+            REL_CHILD_OF_GUARDIAN, 8, 9 -> ConsentGuardianType.PARENT
+            else -> null
+        }
     }
+
+    val guardianOnly: Boolean = savedStateHandle[ARG_GUARDIAN_ONLY] ?: false
+    private val guardianBenId: Long = savedStateHandle[ARG_GUARDIAN_BEN_ID] ?: 0L
+    private val guardianHhId: Long = savedStateHandle[ARG_GUARDIAN_HH_ID] ?: 0L
+    private val relToHeadId: Int = savedStateHandle[ARG_REL_TO_HEAD_ID] ?: REL_CHILD_OF_GUARDIAN
+
+    data class GuardianPrefill(val name: String, val relationship: String, val phone: String = "")
+
+    private var guardianPrefill: GuardianPrefill? = null
 
     /** Downloaded content for the consent screen; null while the cache is being read. */
     sealed class Content {
@@ -103,7 +147,7 @@ class ConsentCaptureViewModel @Inject constructor(
         if (config == null || notices.isEmpty()) return@combine Content.Unavailable
         val dto = runCatching { consentRepo.parseConfig(config) }.getOrNull()
             ?: return@combine Content.Unavailable
-        val modes = consentRepo.modesFor(dto)
+        val modes = if (guardianOnly) listOf(ConsentMode.WITNESSED) else consentRepo.modesFor(dto)
         if (dto.enabled == false || modes.isEmpty()) Content.Unavailable
         else Content.Ready(config, dto, notices, modes)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Content.Loading)
@@ -131,6 +175,7 @@ class ConsentCaptureViewModel @Inject constructor(
 
     init {
         viewModelScope.launch(Dispatchers.IO) { consentRepo.clearStaleRecordings() }
+        viewModelScope.launch { loadGuardianPrefill() }
         // A sync can replace the cached notice or config while this screen is open. What was read,
         // granted and recorded belongs to the old version, so the capture starts again.
         viewModelScope.launch {
@@ -144,6 +189,37 @@ class ConsentCaptureViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private suspend fun loadGuardianPrefill() {
+        val guardian = runCatching {
+            when {
+                guardianBenId != 0L -> benRepo.getBenFromId(guardianBenId)
+                guardianHhId != 0L && relToHeadId != 18 ->
+                    benRepo.getHousehold(guardianHhId)?.benId
+                        ?.takeIf { it != 0L }
+                        ?.let { benRepo.getBenFromId(it) }
+                else -> null
+            }
+        }.onFailure { Timber.e(it, "Loading guardian details failed") }.getOrNull() ?: return
+        val name = listOfNotNull(guardian.firstName, guardian.lastName)
+            .joinToString(" ").trim()
+        val phone = guardian.contactNumber.toString().takeIf { isValidPhone(it) }.orEmpty()
+        guardianPrefill = GuardianPrefill(name, guardianRelationship(relToHeadId, guardian.gender), phone)
+        _selection.update { withGuardianPrefill(it) }
+    }
+
+    private fun withGuardianPrefill(s: Selection): Selection {
+        val forced =
+            if (guardianOnly && isWitnessed(s.mode) && s.guardian == null) s.copy(guardian = true) else s
+        if (!isGuardian(forced)) return forced
+        val withType = forced.copy(guardianType = forced.guardianType ?: guardianTypeFor(relToHeadId))
+        val prefill = guardianPrefill ?: return withType
+        return withType.copy(
+            representativeName = withType.representativeName.ifBlank { prefill.name },
+            representativeRelationship = withType.representativeRelationship.ifBlank { prefill.relationship },
+            guardianPhone = withType.guardianPhone.ifBlank { prefill.phone }
+        )
     }
 
     fun onNoticeUpdatedShown() {
@@ -212,10 +288,12 @@ class ConsentCaptureViewModel @Inject constructor(
         discardRecording()
         _selection.update {
             // A different language means a different notice: it has to be read again.
-            Selection(
-                languageCode = code,
-                noticeKey = code?.let { keyFor(it) },
-                mode = if (code == null) null else defaultMode()
+            withGuardianPrefill(
+                Selection(
+                    languageCode = code,
+                    noticeKey = code?.let { keyFor(it) },
+                    mode = if (code == null) null else defaultMode()
+                )
             )
         }
     }
@@ -233,9 +311,11 @@ class ConsentCaptureViewModel @Inject constructor(
         if (mode == _selection.value.mode) return
         discardRecording()
         _selection.update {
-            Selection(
-                languageCode = it.languageCode, noticeKey = it.noticeKey, noticeRead = it.noticeRead,
-                granted = it.granted, mode = mode, notifyBySms = it.notifyBySms
+            withGuardianPrefill(
+                Selection(
+                    languageCode = it.languageCode, noticeKey = it.noticeKey, noticeRead = it.noticeRead,
+                    granted = it.granted, mode = mode, notifyBySms = it.notifyBySms
+                )
             )
         }
     }
@@ -243,11 +323,14 @@ class ConsentCaptureViewModel @Inject constructor(
     /** WITNESSED: who gives consent. Changing it clears what was entered for the other. */
     fun setGuardian(guardian: Boolean) {
         if (_selection.value.guardian == guardian) return
+        if (guardianOnly && !guardian) return
         _selection.update {
-            it.copy(
-                guardian = guardian, agreed = false,
-                representativeName = "", representativeRelationship = "",
-                guardianType = null, guardianPhone = "", guardianVerification = null
+            withGuardianPrefill(
+                it.copy(
+                    guardian = guardian, agreed = false,
+                    representativeName = "", representativeRelationship = "",
+                    guardianType = null, guardianPhone = "", guardianVerification = null
+                )
             )
         }
     }
