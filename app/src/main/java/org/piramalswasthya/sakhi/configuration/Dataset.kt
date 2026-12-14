@@ -166,6 +166,16 @@ abstract class Dataset(context: Context, val currentLanguage: Languages) {
     protected fun getIndexOfElement(element: FormElement) = list.indexOf(element)
 
     protected val formElements: List<FormElement> get() = list
+
+    /** Removes elements from the current page without clearing their values. */
+    protected fun removeElements(vararg elements: FormElement) {
+        elements.forEach { list.remove(it) }
+    }
+
+    /** Inserts [element] right after [anchor] on the current page. */
+    protected fun addElementAfter(anchor: FormElement, element: FormElement) {
+        list.add(list.indexOf(anchor) + 1, element)
+    }
     suspend fun updateList(formId: Int, index: Int) {
         listMutex.withLock {
             list.find { it.id == formId }?.let {

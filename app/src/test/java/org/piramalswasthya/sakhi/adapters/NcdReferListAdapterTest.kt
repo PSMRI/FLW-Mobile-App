@@ -54,14 +54,29 @@ class NcdReferListAdapterTest {
         return field.get(null) as DiffUtil.ItemCallback<BenWithCbacReferDomain>
     }
 
+    // FLW-1281: a beneficiary can have several referral cards, so rows are matched by referral id
     @Test
-    fun areItemsTheSame_comparesByBenId() {
+    fun areItemsTheSame_comparesByReferralId() {
         val callback = diffCallback()
-        val old = benWithCbacRefer(benId = 1L)
-        val same = benWithCbacRefer(benId = 1L)
-        val different = benWithCbacRefer(benId = 2L)
+        val old = benWithCbacRefer(benId = 1L).let { it.copy(referalCac = it.referalCac.copy(id = 10)) }
+        val same = benWithCbacRefer(benId = 1L).let { it.copy(referalCac = it.referalCac.copy(id = 10)) }
+        val otherReferralOfSameBen = benWithCbacRefer(benId = 1L).let { it.copy(referalCac = it.referalCac.copy(id = 11)) }
         assertTrue(callback.areItemsTheSame(old, same))
-        assertFalse(callback.areItemsTheSame(old, different))
+        assertFalse(callback.areItemsTheSame(old, otherReferralOfSameBen))
+    }
+
+    @Test
+    fun clickListener_openNcdVisitsReceivesTheRow() {
+        var opened: BenWithCbacReferDomain? = null
+        val listener = NcdReferListAdapter.NcdReferallickListener(
+            openNcdVisits = { opened = it },
+            goToFollowUp = { _, _, _, _, _, _ -> }
+        )
+        val row = benWithCbacRefer(benId = 3L)
+
+        listener.openNcdVisits(row)
+
+        assertEquals(row, opened)
     }
 
     @Test

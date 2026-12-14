@@ -8,7 +8,9 @@ data class FormNCDFollowUpSubmitRequest(
     val hhId: Long,
     val visitNo: Int,
     val followUpNo: Int,
-    val treatmentStartDate: String,
+//    val treatmentStartDate: String,
+    // FLW-1281: null for a Normal visit (no treatment date); the server parses any non-null value as a date
+    val treatmentStartDate: String?,
     val followUpDate: String?,
     val diagnosisCodes: String?,
     val formId: String,

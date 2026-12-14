@@ -188,6 +188,42 @@ class PwAncFormViewModelTest : BaseViewModelTest() {
         assertEquals("Kavita ", vm.benName.value)
     }
 
+    // FLW-1254: ANC header shows LMP, EDD and the latest TD date from the registration record
+    @Test
+    fun `init populates LMP EDD and last TD in the header`() = runTest {
+        val lmp = 1_700_000_000_000L
+        every { register.lmpDate } returns lmp
+        every { register.tt1 } returns lmp + java.util.concurrent.TimeUnit.DAYS.toMillis(40)
+        every { register.tt2 } returns lmp + java.util.concurrent.TimeUnit.DAYS.toMillis(70)
+        every { register.ttBooster } returns null
+
+        val vm = buildVm()
+        advanceUntilIdle()
+
+        assertEquals(org.piramalswasthya.sakhi.helpers.getDateString(lmp), vm.benLmp.value)
+        assertEquals(
+            org.piramalswasthya.sakhi.helpers.getDateString(lmp + java.util.concurrent.TimeUnit.DAYS.toMillis(280)),
+            vm.benEdd.value
+        )
+        assertEquals(
+            org.piramalswasthya.sakhi.helpers.getDateString(lmp + java.util.concurrent.TimeUnit.DAYS.toMillis(70)),
+            vm.lastTdDate.value
+        )
+    }
+
+    @Test
+    fun `init leaves last TD empty when no TD dose is recorded`() = runTest {
+        every { register.lmpDate } returns 1_700_000_000_000L
+        every { register.tt1 } returns null
+        every { register.tt2 } returns 0L
+        every { register.ttBooster } returns null
+
+        val vm = buildVm()
+        advanceUntilIdle()
+
+        assertEquals(null, vm.lastTdDate.value)
+    }
+
     @Test
     fun `init reports an existing visit`() = runTest {
         coEvery { maternalHealthRepo.getSavedAncRecord(any(), any()) } returns

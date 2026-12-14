@@ -16,6 +16,10 @@ import org.piramalswasthya.sakhi.configuration.dynamicDataSet.FieldValidation
 import org.piramalswasthya.sakhi.configuration.dynamicDataSet.FormField
 import org.piramalswasthya.sakhi.model.dynamicEntity.FormSchemaDto
 import org.piramalswasthya.sakhi.model.dynamicEntity.FormFieldDto
+import org.piramalswasthya.sakhi.model.dynamicEntity.FieldValidationDto
+import org.piramalswasthya.sakhi.model.dynamicEntity.OptionItem
+import org.piramalswasthya.sakhi.model.ReferalCache
+import org.piramalswasthya.sakhi.ui.home_activity.non_communicable_diseases.ncd_referred.NcdFollowUpRules
 import org.piramalswasthya.sakhi.model.TBSuspectedCache
 import org.piramalswasthya.sakhi.model.dynamicEntity.OptionItemParser
 import org.piramalswasthya.sakhi.model.dynamicEntity.NCDReferalFormResponseJsonEntity
@@ -189,8 +193,10 @@ class NCDReferalFormViewModel @Inject constructor(
                 _tbVisitHistory.value = tbReferralFollowUpRepository.getVisits(benId)
             } else {
                 loadVisitHistoryInternal(benId)
-                resolveNextVisitNumbers()
-                resolveTreatmentSavedFlag()
+//                resolveNextVisitNumbers()
+//                resolveTreatmentSavedFlag()
+                // FLW-1281: visits are counted per referral; the wire numbers are worked out on save
+                prepareNcd(benId)
             }
 
             val schemaDto = repository.getSavedSchema(activeFormId)?.let { FormSchemaDto.fromJson(it.schemaJson) }
@@ -247,64 +253,425 @@ class NCDReferalFormViewModel @Inject constructor(
                     }
                 }
 
-            } else {
-                schemaDto.sections.forEach { section ->
-                    section.fields.forEach { field ->
-                        when (field.fieldId) {
-                            "visit_label" -> {
-                                field.value = "Visit-$visitNo"
-                                field.isEditable = false
-                                field.visible = true
-                            }
-                            "follow_up_no" -> field.value = followUpNo.toString()
-                            "follow_up_date" -> {
-                                field.visible = isFollowUpMode && isTreatmentSavedInDb
-                                field.isEditable = field.visible && !isViewMode
-                                if (isFollowUpMode && isTreatmentSavedInDb) {
-                                    val lastFollowUp = getLastFollowUp()
-                                    val lastFollowUpStr = lastFollowUp?.followUpDate ?: getLastMainVisit()?.treatmentStartDate ?: "null"
-                                    val nextFollowUp = getNextFollowUpMinDate()
-//                                field.value = nextFollowUp
-                                    field.value = null
-                                }
-                            }
-                            else -> {
-                                field.visible = true
-                                field.isEditable = !isViewMode
-                            }
-                        }
-                    }
-                }
-
-                if (isFollowUpMode) {
-                    getLastMainVisit()?.let { visit ->
-                        val storedFields = JSONObject(visit.formDataJson).optJSONObject("fields") ?: JSONObject()
-                        schemaDto.sections.forEach { section ->
-                            section.fields.forEach { field ->
-                                when (field.fieldId) {
-                                    "diagnosis" -> {
-                                        val diagValue = storedFields.opt("diagnosis")
-                                        field.value = when (diagValue) {
-                                            is org.json.JSONArray -> (0 until diagValue.length()).map { diagValue.getString(it) }
-                                            is String -> diagValue.split(",").map { it.trim() }
-                                            else -> emptyList<String>()
-                                        }
-                                        field.isEditable = false
-                                    }
-                                    "treatment_start_date" -> {
-                                        field.value = storedFields.optString(field.fieldId)
-                                        field.isEditable = false
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
+            // FLW-1281: NCD form set up by buildNcdSchema (flat Visit-n per referral, Normal / Cancer rules)
+//            else {
+//                schemaDto.sections.forEach { section ->
+//                    section.fields.forEach { field ->
+//                        when (field.fieldId) {
+//                            "visit_label" -> {
+//                                field.value = "Visit-$visitNo"
+//                                field.isEditable = false
+//                                field.visible = true
+//                            }
+//                            "follow_up_no" -> field.value = followUpNo.toString()
+//                            "follow_up_date" -> {
+//                                field.visible = isFollowUpMode && isTreatmentSavedInDb
+//                                field.isEditable = field.visible && !isViewMode
+//                                if (isFollowUpMode && isTreatmentSavedInDb) {
+//                                    val lastFollowUp = getLastFollowUp()
+//                                    val lastFollowUpStr = lastFollowUp?.followUpDate ?: getLastMainVisit()?.treatmentStartDate ?: "null"
+//                                    val nextFollowUp = getNextFollowUpMinDate()
+////                                field.value = nextFollowUp
+//                                    field.value = null
+//                                }
+//                            }
+//                            else -> {
+//                                field.visible = true
+//                                field.isEditable = !isViewMode
+//                            }
+//                        }
+//                    }
+//                }
+
+//                if (isFollowUpMode) {
+//                    getLastMainVisit()?.let { visit ->
+//                        val storedFields = JSONObject(visit.formDataJson).optJSONObject("fields") ?: JSONObject()
+//                        schemaDto.sections.forEach { section ->
+//                            section.fields.forEach { field ->
+//                                when (field.fieldId) {
+//                                    "diagnosis" -> {
+//                                        val diagValue = storedFields.opt("diagnosis")
+//                                        field.value = when (diagValue) {
+//                                            is org.json.JSONArray -> (0 until diagValue.length()).map { diagValue.getString(it) }
+//                                            is String -> diagValue.split(",").map { it.trim() }
+//                                            else -> emptyList<String>()
+//                                        }
+//                                        field.isEditable = false
+//                                    }
+//                                    "treatment_start_date" -> {
+//                                        field.value = storedFields.optString(field.fieldId)
+//                                        field.isEditable = false
+//                                    }
+//                                }
+//                            }
+//                        }
+//                    }
+//                }
+//            }
 
             if (isGcForm) applyGcConditionalVisibility(schemaDto.sections.flatMap { it.fields })
 
-            _schema.value = schemaDto
+//            _schema.value = schemaDto
+            _schema.value = if (isNcdForm) buildNcdSchema(schemaDto) else schemaDto
+        }
+    }
+
+    /* ---------------- FLW-1281: NCD referral follow-up ---------------- */
+
+    /** NCD follow-up record shown read-only (VIEW in the visits sheet); -1 for a new visit. */
+    val followUpRecordId: Int = NCDReferalFormFragmentArgs.fromSavedStateHandle(savedStateHandle).followUpRecordId
+
+    /** CBAC NCD referral follow-up (CDTF_001); TB and General Check-up use the referral follow-up form. */
+    val isNcdForm: Boolean get() = !isReferralFollowUpForm
+
+    /** Localized labels for the NCD form, set by the fragment (the cached server schema may be in another language). */
+    data class NcdText(
+        val statusLabel: String,
+        val statusOptionLabels: Map<String, String>,
+        val cancerTypeLabel: String,
+        val cancerTypeOptionLabels: Map<String, String>,
+        val ncdCardLabel: String
+    )
+
+    var ncdText: NcdText? = null
+
+    data class NcdError(val fieldId: String, val resId: Int, val formatArgs: List<Any> = emptyList())
+
+    private var ncdReferralKey: Pair<String, Int> = referReason to monthKey(referredDate)
+    private var ncdVisits: List<NCDReferalFormResponseJsonEntity> = emptyList()
+    private var ncdViewRecord: NCDReferalFormResponseJsonEntity? = null
+
+    /** Treatment start date (dd-MM-yyyy) carried forward from an earlier visit of this referral. */
+    private var ncdCarriedTreatmentDate: String? = null
+
+    /** Follow-up date (dd-MM-yyyy) of the previous visit of this referral: a new visit can't be earlier. */
+    private var ncdPreviousFollowUpDate: String? = null
+
+    /** A saved visit is opened: everything read-only, no submit. */
+    val isNcdReadOnly: Boolean get() = isViewMode || ncdViewRecord != null
+
+    private suspend fun prepareNcd(benId: Long) {
+        val allRecords = _visitHistory.value
+        val ncdReferrals = repository.getReferralsOfBen(benId)
+            .filter { NcdFollowUpRules.isNcdReferral(it, context) }
+        val referral = ncdReferrals.firstOrNull { NcdFollowUpRules.referralKeyOf(it) == ncdReferralKey }
+            ?: ReferalCache(
+                benId = benId,
+                referralReason = referReason,
+                revisitDate = referredDate,
+                syncState = SyncState.SYNCED
+            )
+        ncdReferralKey = NcdFollowUpRules.referralKeyOf(referral)
+        ncdVisits = NcdFollowUpRules.visitsOf(
+            referral,
+            allRecords,
+            ncdReferrals.ifEmpty { listOf(referral) }
+        )
+        ncdViewRecord = followUpRecordId.takeIf { it > 0 }?.let { id ->
+            allRecords.firstOrNull { it.id == id } ?: repository.getFormResponseById(id)
+        }
+        val viewIndex = ncdViewRecord?.let { record -> ncdVisits.indexOfFirst { it.id == record.id } } ?: -1
+        visitNo = when {
+            ncdViewRecord == null -> ncdVisits.size + 1
+            viewIndex >= 0 -> viewIndex + 1
+            else -> 1
+        }
+        val earlierVisits = if (ncdViewRecord != null) ncdVisits.take(viewIndex.coerceAtLeast(0)) else ncdVisits
+        ncdCarriedTreatmentDate = earlierVisits.firstNotNullOfOrNull { dbDateToUi(it.treatmentStartDate) }
+        ncdPreviousFollowUpDate = earlierVisits.mapNotNull { parseDbDateStrict(it.followUpDate) }
+            .maxOrNull()?.let { uiDateFormat().format(it) }
+    }
+
+    private fun uiDateFormat() = SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH)
+
+    private fun dbDateToUi(value: String?): String? = parseDbDateStrict(value)?.let { uiDateFormat().format(it) }
+
+    /** A saved date in either format as dd-MM-yyyy. */
+    private fun anyDateToUi(value: String?): String? =
+        parseUiDateStrict(value)?.let { uiDateFormat().format(it) } ?: dbDateToUi(value)
+
+    /** Status values of a field value: a JSON array, a collection or a comma-separated string. */
+    private fun statusList(value: Any?): List<String> = when (value) {
+        is org.json.JSONArray -> (0 until value.length()).mapNotNull { value.optString(it).takeIf { s -> s.isNotBlank() } }
+        is Collection<*> -> value.mapNotNull { it?.toString()?.takeIf { s -> s.isNotBlank() } }
+        is String -> value.split(",").map { it.trim() }.filter { it.isNotBlank() }
+        else -> emptyList()
+    }.distinct()
+
+    /** Statuses carried to the next visit; older values ("Hypertension" etc.) are mapped to the current options. */
+    private fun prefillStatus(record: NCDReferalFormResponseJsonEntity): List<String> {
+        val saved = statusList(NcdFollowUpRules.fieldValue(record, NcdFollowUpRules.FIELD_STATUS))
+            .ifEmpty { NcdFollowUpRules.statusValues(record) }
+        return saved.mapNotNull { value ->
+            NcdFollowUpRules.STATUS_VALUES.firstOrNull { it.equals(value, ignoreCase = true) }
+                ?: when {
+                    value.contains("hypertension", ignoreCase = true) || value.equals("HTN", ignoreCase = true) -> NcdFollowUpRules.STATUS_HTN
+                    value.contains("diabetes", ignoreCase = true) || value.equals("DM", ignoreCase = true) -> NcdFollowUpRules.STATUS_DM
+                    value.contains("cancer", ignoreCase = true) -> NcdFollowUpRules.STATUS_CANCER
+                    else -> null
+                }
+        }.filter { it != NcdFollowUpRules.STATUS_NORMAL }.distinct()
+    }
+
+    /** Earliest follow-up date: the treatment start date, or the previous visit's follow-up date if later. */
+    private fun followUpMinDate(treatmentDate: String?): String? =
+        listOfNotNull(parseUiDateStrict(treatmentDate), parseUiDateStrict(ncdPreviousFollowUpDate))
+            .maxOrNull()?.let { uiDateFormat().format(it) }
+
+    private fun buildNcdSchema(dto: FormSchemaDto): FormSchemaDto {
+        val viewRecord = ncdViewRecord
+        val readOnly = isNcdReadOnly
+        val saved: JSONObject? = viewRecord?.let {
+            runCatching { JSONObject(it.formDataJson).optJSONObject("fields") }.getOrNull()
+        }
+        fun savedValue(fieldId: String): Any? = saved?.opt(fieldId)?.takeUnless { it == JSONObject.NULL }
+        val lastVisit = if (viewRecord == null) ncdVisits.lastOrNull() else null
+
+        val sections = dto.sections.map { section ->
+            val fields = mutableListOf<FormFieldDto>()
+            section.fields.forEach { field ->
+                when {
+                    field.fieldId == NcdFollowUpRules.FIELD_VISIT_LABEL ->
+                        fields += field.copy(value = "Visit-$visitNo", isEditable = false, visible = true)
+
+                    // internal: the wire follow-up number, worked out on save
+                    field.fieldId == NcdFollowUpRules.FIELD_FOLLOW_UP_NO ->
+                        fields += field.copy(visible = false, isEditable = false)
+
+                    field.fieldId == NcdFollowUpRules.FIELD_STATUS -> {
+                        val status = when {
+                            viewRecord != null -> statusList(savedValue(field.fieldId))
+                                .ifEmpty { NcdFollowUpRules.statusValues(viewRecord) }
+                            lastVisit != null -> prefillStatus(lastVisit)
+                            else -> emptyList()
+                        }
+                        // values saved before FLW-1281 that are not options any more are still shown when viewing
+                        val extraOptions = status.filter { it !in NcdFollowUpRules.STATUS_VALUES }
+                        fields += field.copy(
+                            label = "Follow up status",
+                            required = true,
+                            options = (NcdFollowUpRules.STATUS_VALUES + extraOptions).map { OptionItem(label = it, value = it) },
+                            value = status,
+                            isEditable = !readOnly,
+                            visible = true
+                        )
+                        val cancerType = if (viewRecord != null) savedValue(NcdFollowUpRules.FIELD_CANCER_TYPE)?.toString()
+                        else lastVisit?.let { NcdFollowUpRules.fieldValue(it, NcdFollowUpRules.FIELD_CANCER_TYPE)?.toString() }
+                        fields += FormFieldDto(
+                            fieldId = NcdFollowUpRules.FIELD_CANCER_TYPE,
+                            label = "Type of cancer",
+                            type = "dropdown",
+                            options = NcdFollowUpRules.CANCER_TYPE_VALUES.map { OptionItem(label = it, value = it) },
+                            required = true,
+                            value = cancerType?.takeIf { it.isNotBlank() },
+                            isEditable = !readOnly
+                        )
+                    }
+
+                    field.fieldId == NcdFollowUpRules.FIELD_TREATMENT_DATE -> {
+                        val carried = ncdCarriedTreatmentDate
+                        val value = if (viewRecord != null) {
+                            anyDateToUi(savedValue(field.fieldId)?.toString()) ?: dbDateToUi(viewRecord.treatmentStartDate)
+                        } else carried
+                        fields += field.copy(
+                            required = true,
+                            value = value,
+                            isEditable = !readOnly && carried == null,
+                            // a carried date is read-only and may be older than this referral: not re-validated
+                            validation = (field.validation ?: FieldValidationDto()).copy(
+                                minDate = if (carried == null) getReferredDateForUi() else null,
+                                maxDate = "today"
+                            )
+                        )
+                    }
+
+                    field.fieldId == NcdFollowUpRules.FIELD_FOLLOW_UP_DATE -> {
+                        val value = if (viewRecord != null) {
+                            anyDateToUi(savedValue(field.fieldId)?.toString()) ?: dbDateToUi(viewRecord.followUpDate)
+                        } else null
+                        fields += field.copy(
+                            required = true,
+                            value = value,
+                            visible = true,
+                            isEditable = !readOnly,
+                            validation = (field.validation ?: FieldValidationDto()).copy(maxDate = "today")
+                        )
+                    }
+
+                    // NCD Card upload: same field id and storage key, label set in getVisibleFields
+                    field.type == "image" -> fields += field.copy(
+                        label = "NCD Card",
+                        value = if (viewRecord != null) savedValue(field.fieldId) else field.value,
+                        isEditable = !readOnly
+                    )
+
+                    else -> fields += field.copy(
+                        value = if (viewRecord != null) savedValue(field.fieldId) else field.value,
+                        isEditable = !readOnly
+                    )
+                }
+            }
+            section.copy(fields = fields)
+        }
+        return applyNcdRules(dto.copy(sections = sections))
+    }
+
+    /**
+     * Normal clears and hides everything else; Cancer shows Type of cancer; the follow-up date
+     * can't be before the treatment start date (or the previous visit's follow-up date).
+     */
+    private fun applyNcdRules(dto: FormSchemaDto): FormSchemaDto {
+        val allFields = dto.sections.flatMap { it.fields }
+        val status = statusList(allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_STATUS }?.value)
+        val isNormal = NcdFollowUpRules.STATUS_NORMAL in status
+        val showCancerType = !isNormal && NcdFollowUpRules.STATUS_CANCER in status
+        val treatmentField = allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_TREATMENT_DATE }
+        val treatmentValue = when {
+            isNormal -> null
+            else -> treatmentField?.value?.toString()?.takeIf { it.isNotBlank() } ?: ncdCarriedTreatmentDate
+        }
+        return dto.copy(sections = dto.sections.map { section ->
+            section.copy(fields = section.fields.map { field ->
+                when (field.fieldId) {
+                    NcdFollowUpRules.FIELD_STATUS ->
+                        field.copy(value = if (isNormal) listOf(NcdFollowUpRules.STATUS_NORMAL) else status)
+                    NcdFollowUpRules.FIELD_CANCER_TYPE ->
+                        field.copy(visible = showCancerType, value = if (showCancerType) field.value else null)
+                    NcdFollowUpRules.FIELD_TREATMENT_DATE ->
+                        field.copy(visible = !isNormal, value = treatmentValue)
+                    NcdFollowUpRules.FIELD_FOLLOW_UP_DATE -> field.copy(
+                        visible = !isNormal,
+                        value = if (isNormal) null else field.value,
+                        validation = (field.validation ?: FieldValidationDto()).copy(
+                            minDate = followUpMinDate(treatmentValue),
+                            maxDate = "today"
+                        )
+                    )
+                    else -> field
+                }
+            })
+        })
+    }
+
+    /** NCD checks on submit, shown under each field (on top of the required-field checks). */
+    fun getNcdErrors(): List<NcdError> {
+        if (!isNcdForm || isNcdReadOnly) return emptyList()
+        val allFields = _schema.value?.sections?.flatMap { it.fields } ?: return emptyList()
+        val errors = mutableListOf<NcdError>()
+        val now = Date()
+
+        allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_STATUS }?.let { field ->
+            if (statusList(field.value).isEmpty()) {
+                errors += NcdError(field.fieldId, R.string.ncd_select_follow_up_status)
+            }
+        }
+        allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_CANCER_TYPE && it.visible }?.let { field ->
+            if (field.value?.toString().isNullOrBlank()) {
+                errors += NcdError(field.fieldId, R.string.ncd_select_cancer_type)
+            }
+        }
+        val treatmentField = allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_TREATMENT_DATE && it.visible }
+        if (treatmentField != null && treatmentField.isEditable) {
+            val minDate = parseUiDateStrict(getReferredDateForUi())
+            val date = parseUiDateStrict(treatmentField.value?.toString())
+            if (date == null || (minDate != null && date.before(minDate)) || date.after(now)) {
+                errors += NcdError(
+                    treatmentField.fieldId,
+                    R.string.ncd_select_date_between,
+                    listOf(getReferredDateForUi().orEmpty())
+                )
+            }
+        }
+        allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_FOLLOW_UP_DATE && it.visible }?.let { field ->
+            val minText = followUpMinDate(treatmentField?.value?.toString())
+            val minDate = parseUiDateStrict(minText)
+            val date = parseUiDateStrict(field.value?.toString())
+            if (date == null || (minDate != null && date.before(minDate)) || date.after(now)) {
+                errors += NcdError(
+                    field.fieldId,
+                    R.string.ncd_select_date_between,
+                    listOf(minText ?: getReferredDateForUi().orEmpty())
+                )
+            }
+        }
+        return errors
+    }
+
+    /**
+     * Saves one visit of this referral. The record keeps the server's numbering (k-th record of the
+     * beneficiary as visitNo = k / 7 + 1, followUpNo = k % 7) because the incentives depend on it.
+     */
+    private suspend fun saveNcdFollowUp(schema: FormSchemaDto, benId: Long, hhId: Long) {
+        val allFields = schema.sections.flatMap { it.fields }
+        val status = statusList(allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_STATUS }?.value)
+            .sortedBy { value -> NcdFollowUpRules.STATUS_VALUES.indexOf(value).let { if (it < 0) Int.MAX_VALUE else it } }
+        val isNormal = NcdFollowUpRules.STATUS_NORMAL in status
+
+        val records = repository.getAllVisitsByBeneficiary(benId, activeFormId)
+        val (wireVisitNo, wireFollowUpNo) = NcdFollowUpRules.wireNumbers(NcdFollowUpRules.nextIndex(records))
+
+        val fieldsMap = allFields.filter { it.visible }.associate { field ->
+            field.fieldId to when (field.fieldId) {
+                NcdFollowUpRules.FIELD_VISIT_LABEL -> "Visit-$visitNo"
+                NcdFollowUpRules.FIELD_STATUS -> status
+                else -> field.value
+            }
+        }.toMutableMap()
+        fieldsMap[NcdFollowUpRules.FIELD_FOLLOW_UP_NO] = wireFollowUpNo.toString()
+        fieldsMap[NcdFollowUpRules.KEY_REFERRAL_REASON] = ncdReferralKey.first
+        fieldsMap[NcdFollowUpRules.KEY_REFERRAL_MONTH] = ncdReferralKey.second
+        fieldsMap[NcdFollowUpRules.KEY_SAVED_AT] = System.currentTimeMillis()
+
+        val treatmentDate = if (isNormal) null
+        else allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_TREATMENT_DATE }?.value?.toString()
+        val followUpDate = if (isNormal) null
+        else allFields.firstOrNull { it.fieldId == NcdFollowUpRules.FIELD_FOLLOW_UP_DATE }?.value?.toString()
+
+        val wrappedJson = JSONObject().apply {
+            put("visitNo", wireVisitNo)
+            put("followUpNo", wireFollowUpNo)
+            put("fields", JSONObject(fieldsMap as Map<*, *>))
+        }
+
+        repository.saveVisitOrFollowUp(
+            benId = benId,
+            hhId = hhId,
+            visitNo = wireVisitNo,
+            followUpNo = wireFollowUpNo,
+            treatmentStartDate = formatDateForSave(treatmentDate),
+            followUpDate = formatDateForSave(followUpDate).ifBlank { null },
+            diagnosisList = status,
+            formId = activeFormId,
+            formJson = wrappedJson.toString(),
+            version = schema.version
+        )
+
+        loadVisitHistoryInternal(benId)
+        NCDFollowUpSyncWorker.enqueue(context)
+    }
+
+    private fun ncdLabel(field: FormFieldDto): String {
+        val text = ncdText
+        if (!isNcdForm || text == null) return field.label
+        return when {
+            field.fieldId == NcdFollowUpRules.FIELD_STATUS -> text.statusLabel
+            field.fieldId == NcdFollowUpRules.FIELD_CANCER_TYPE -> text.cancerTypeLabel
+            field.type == "image" -> text.ncdCardLabel
+            else -> field.label
+        }
+    }
+
+    private fun ncdOptions(field: FormFieldDto): List<OptionItem>? {
+        val text = ncdText
+        if (!isNcdForm || text == null) return null
+        val labels = when (field.fieldId) {
+            NcdFollowUpRules.FIELD_STATUS -> text.statusOptionLabels
+            NcdFollowUpRules.FIELD_CANCER_TYPE -> text.cancerTypeOptionLabels
+            else -> return null
+        }
+        return OptionItemParser.parse(field.options)?.map { option ->
+            option.copy(label = labels[option.value] ?: option.label)
         }
     }
 
@@ -333,7 +700,9 @@ class NCDReferalFormViewModel @Inject constructor(
 
         if (isGcForm) applyGcConditionalVisibility(updatedSections.flatMap { it.fields })
 
-        _schema.value = current.copy(sections = updatedSections)
+//        _schema.value = current.copy(sections = updatedSections)
+        // FLW-1281: Normal / Cancer visibility and the follow-up date bounds follow every change
+        _schema.value = current.copy(sections = updatedSections).let { if (isNcdForm) applyNcdRules(it) else it }
     }
 
 
@@ -368,6 +737,12 @@ class NCDReferalFormViewModel @Inject constructor(
             updateTbBeneficiaryStatus(benId, fieldsMap["follow_up_status"]?.toString())
             _tbVisitHistory.value = tbReferralFollowUpRepository.getVisits(benId)
             WorkerUtils.triggerAmritPushWorker(context)
+            return
+        }
+
+        // FLW-1281: NCD follow-up saved per referral; the old Visit/Follow-up save below is kept for reference
+        if (isNcdForm) {
+            saveNcdFollowUp(schema, benId, hhId)
             return
         }
 
@@ -528,9 +903,11 @@ class NCDReferalFormViewModel @Inject constructor(
 
                 FormField(
                     fieldId = field.fieldId,
-                    label = field.label,
+//                    label = field.label,
+                    label = ncdLabel(field),
                     type = field.type,
-                    options = OptionItemParser.parse(field.options),
+//                    options = OptionItemParser.parse(field.options),
+                    options = ncdOptions(field) ?: OptionItemParser.parse(field.options),
                     isRequired = field.required,
                     placeholder = field.placeholder,
                     validation = validation,

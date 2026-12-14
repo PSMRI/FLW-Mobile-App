@@ -400,7 +400,12 @@ class AshaProfileFragment : Fragment() {
 
     private fun setupAddBenButtons(binding: AlertNewBenBinding, alert: AlertDialog) {
         binding.btnOk.setOnClickListener {
-            val relIndex = resources.getStringArray(R.array.nbr_relationship_to_head_src)
+            // FLW-1289: same combined list as the other Add member dialogs, so Brother in Law and
+            // the step relations (only in the canonical array) resolve instead of giving -1.
+            val sourceRelations = resources.getStringArray(R.array.nbr_relationship_to_head_src)
+            val relIndex = (sourceRelations.toList() +
+                resources.getStringArray(R.array.nbr_relationship_to_head)
+                    .filter { it !in sourceRelations })
                 .indexOf(binding.actvRth.text.toString())
 
             val genderInt = genderIntFromRadio(binding)

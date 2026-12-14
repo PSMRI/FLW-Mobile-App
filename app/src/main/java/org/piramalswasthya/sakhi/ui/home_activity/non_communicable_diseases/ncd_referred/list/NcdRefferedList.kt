@@ -29,6 +29,8 @@ import org.piramalswasthya.sakhi.helpers.Languages
 import org.piramalswasthya.sakhi.utils.HelperUtil.getLocalizedResources
 import org.piramalswasthya.sakhi.ui.home_activity.child_care.infant_list.InfantListFragmentDirections
 import org.piramalswasthya.sakhi.ui.home_activity.non_communicable_diseases.ncd_referred.filter.NCDReferTypeFilter
+import org.piramalswasthya.sakhi.model.BenWithCbacReferDomain
+import org.piramalswasthya.sakhi.model.dynamicEntity.NCDReferalFormResponseJsonEntity
 import javax.inject.Inject
 import kotlin.getValue
 
@@ -66,7 +68,7 @@ class NcdRefferedList : Fragment() {
         binding.filterText.visibility = View.VISIBLE
 
         val benAdapter =
-            NcdReferListAdapter(viewModel.userName, NcdReferListAdapter.NcdReferallickListener { benId ,hhId,referReason,referredDate,referralType,isViewMode->
+            NcdReferListAdapter(viewModel.userName, NcdReferListAdapter.NcdReferallickListener(goToFollowUp = { benId ,hhId,referReason,referredDate,referralType,isViewMode->
                 if (findNavController().currentDestination?.id == R.id.ncdRefferedList) {
                     if (isPresumptiveTbReferral(referReason)) {
                         findNavController().navigate(
@@ -87,11 +89,19 @@ class NcdRefferedList : Fragment() {
                             )
                     }
                 }
-            }, true, isPresumptiveTbReferral = { item ->
+            }, openNcdVisits = { item -> showNcdVisits(item.referalCac.id) }),
+            true, isPresumptiveTbReferral = { item ->
                 isPresumptiveTbReferral(item.referalCac.referralReason)
-            })
+            },
+            // FLW-1281: the supervisor only views NCD follow-ups
+            canAddNcdFollowUp = viewModel.canAddNcdFollowUp)
         benAdapter.stateRestorationPolicy = androidx.recyclerview.widget.RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         binding.rvAny.adapter = benAdapter
+
+        // FLW-1281: back from viewing a follow-up visit - show that card's visits sheet again
+        viewModel.openNcdVisitsReferralId?.let { referralId ->
+            if (childFragmentManager.findFragmentByTag(NCD_VISITS_SHEET_TAG) == null) showNcdVisits(referralId)
+        }
 
 
 
@@ -170,6 +180,34 @@ class NcdRefferedList : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    /** FLW-1281: Follow up (n) on an NCD card. */
+    private fun showNcdVisits(referralId: Int) {
+        viewModel.openNcdVisitsReferralId = referralId
+        if (childFragmentManager.findFragmentByTag(NCD_VISITS_SHEET_TAG) == null) {
+            NcdFollowUpVisitsBottomSheet().show(childFragmentManager, NCD_VISITS_SHEET_TAG)
+        }
+    }
+
+    /** FLW-1281: VIEW in the visits sheet - the visit read-only. */
+    fun openNcdVisit(item: BenWithCbacReferDomain, record: NCDReferalFormResponseJsonEntity) {
+        if (findNavController().currentDestination?.id != R.id.ncdRefferedList) return
+        findNavController().navigate(
+            NcdRefferedListDirections.actionNcdRefferedListToNCDReferalFormFragment(
+                benId = item.ben.benId,
+                hhId = item.ben.hhId,
+                referReason = item.referalCac.referralReason.orEmpty(),
+                referredDate = item.referalCac.revisitDate,
+                referralType = item.referalCac.type,
+                isViewMode = true,
+                followUpRecordId = record.id
+            )
+        )
+    }
+
+    companion object {
+        private const val NCD_VISITS_SHEET_TAG = "ncdFollowUpVisits"
     }
 
     private fun isPresumptiveTbReferral(reason: String?): Boolean {

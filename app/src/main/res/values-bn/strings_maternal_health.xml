@@ -176,10 +176,15 @@
         <item>অন্যান্য</item>
     </string-array>
     <string-array name="anc_referral_facility_array">
-        <item>প্রাথমিক স্বাস্থ্য কেন্দ্র</item>
-        <item>কমিউনিটি স্বাস্থ্য কেন্দ্র</item>
+        <!-- <item>প্রাথমিক স্বাস্থ্য কেন্দ্র</item> -->
+        <!-- <item>কমিউনিটি স্বাস্থ্য কেন্দ্র</item> -->
+        <!-- <item>জেলা হাসপাতাল</item> -->
+        <!-- <item>অন্য বেসরকারি হাসপাতাল</item> -->
+        <!-- FLW-1254: revised BRD referral list -->
+        <item>পিএইচসি</item>
+        <item>সিএইচসি</item>
         <item>জেলা হাসপাতাল</item>
-        <item>অন্য বেসরকারি হাসপাতাল</item>
+        <item>সরকারি মেডিকেল কলেজ</item>
     </string-array>
     <string-array name="anc_confirmed_by_array">
         <item>এএনএম</item>
@@ -253,6 +258,7 @@
     <string name="pmsma_tetanus_toxoid">টিটেনাস টক্সয়েড</string>
     <string name="pmsma_lmp">সর্বশেষ মাসিকের তারিখ</string>
     <string name="pmsma_edd">প্রত্যাশিত প্রসব</string>
+    <string name="last_td_date">শেষ টিডি তারিখ</string>
     <string name="string_edd">ইডিডি</string>
     <string name="pmsma_last_mestrual_period">সর্বশেষ মাসিকের সময়কাল</string>
     <string name="pmsma_expected_delivery_date">প্রত্যাশিত প্রসবের তারিখ</string>

@@ -15,6 +15,7 @@ import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.helpers.filterBenList
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.repositories.RecordsRepo
+import org.piramalswasthya.sakhi.ui.home_activity.non_communicable_diseases.ncd_referred.NcdFollowUpRules
 import org.piramalswasthya.sakhi.utils.HelperUtil.getLocalizedResources
 import javax.inject.Inject
 
@@ -59,13 +60,22 @@ class NcdRefferedListViewModel @Inject constructor(
     ) { cacheList, searchText, selectedType ->
 
         val englishType = toEnglishCategory(selectedType)
-        val typeFiltered = if (englishType == "ALL") {
-            cacheList
-        } else {
-            cacheList.filter { it.referral.type == englishType }
+//        val typeFiltered = if (englishType == "ALL") {
+//            cacheList
+//        } else {
+//            cacheList.filter { it.referral.type == englishType }
+//        }
+//
+//        val domainList = typeFiltered.map { it.asDomainModel() }
+        // FLW-1281: each NCD card gets its own visits; a card closed by a Normal visit leaves the list.
+        // Downloaded referrals have no type, so NCD rows are recognised by reason as well.
+        val withNcdState = NcdFollowUpRules.toDomainWithNcdState(cacheList, context)
+            .filterNot { it.isNcdClosed }
+        val domainList = when (englishType) {
+            "ALL" -> withNcdState
+            "NCD" -> withNcdState.filter { it.isNcdReferral }
+            else -> withNcdState.filter { it.referalCac.type == englishType }
         }
-
-        val domainList = typeFiltered.map { it.asDomainModel() }
         val benList = domainList.map { it.ben }
         val searchedBenList = filterBenList(benList, searchText)
         domainList.filter { domain ->
@@ -73,6 +83,15 @@ class NcdRefferedListViewModel @Inject constructor(
         }
     }
     var selectedPosition = 0
+
+    /** FLW-1281: referral (NCD_REFER id) whose Follow up (n) sheet is open; reopened after VIEW and Back. */
+    var openNcdVisitsReferralId: Int? = null
+
+    /** FLW-1281: the ASHA supervisor only views follow-ups. */
+    val canAddNcdFollowUp: Boolean
+        get() = !preferenceDao.getLoggedInUser()?.role.equals(
+            org.piramalswasthya.sakhi.utils.RoleConstants.ROLE_ASHA_SUPERVISOR, true
+        )
 
     private val clickedBenId = MutableStateFlow(0L)
 

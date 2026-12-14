@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FLW-1281: one row of the NCD Follow up (n) sheet: Follow-up Visit n, VIEW, sync icon -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="@dimen/padding_normal">
+
+    <TextView
+        android:id="@+id/tv_visit_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:padding="@dimen/padding_normal"
+        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+        tools:text="Follow-up Visit 1" />
+
+    <androidx.legacy.widget.Space
+        android:layout_width="30dp"
+        android:layout_height="match_parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_view"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:backgroundTint="?attr/colorPrimary"
+        android:text="@string/view"
+        android:textColor="?attr/colorOnPrimary" />
+
+    <androidx.legacy.widget.Space
+        android:layout_width="30dp"
+        android:layout_height="match_parent" />
+
+    <ImageView
+        android:id="@+id/iv_sync_state"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginHorizontal="@dimen/padding_small"
+        android:contentDescription="@string/iv_sync_state_tv"
+        app:iconTint="@android:color/holo_green_dark"
+        tools:src="@drawable/cloud_upload" />
+
+</LinearLayout>

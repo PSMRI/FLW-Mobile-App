@@ -1,5 +1,7 @@
 package org.piramalswasthya.sakhi.repositories
 
+import org.piramalswasthya.sakhi.ui.home_activity.non_communicable_diseases.ncd_referred.NcdFollowUpRules
+
 import androidx.paging.PagingSource
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -135,11 +137,30 @@ class RecordsRepo @Inject constructor(
 
 
     val getNcdEligibleListCount = benDao.getBenWithCbacCount(selectedVillage)
-    val getNcdrefferedListCount = benDao.getReferredBenCount(selectedVillage)
+//    val getNcdrefferedListCount = benDao.getReferredBenCount(selectedVillage)
+    // FLW-1281: an NCD referral closed by a Normal follow-up leaves the list, so the badge counts open rows only
+    val getNcdrefferedListCount = getNcdrefferedList.map { list ->
+        NcdFollowUpRules.toDomainWithNcdState(list, context).count { !it.isNcdClosed }
+    }
     val getHwcReferedListCount = benDao.getReferredHWCBenCount(selectedVillage)
 
-    val getNcdPriorityList = getNcdEligibleList.map {
-        it.filter { it.savedCbacRecords.isNotEmpty() && it.savedCbacRecords.maxBy { it.createdDate }.total_score > 4 }
+//    val getNcdPriorityList = getNcdEligibleList.map {
+//        it.filter { it.savedCbacRecords.isNotEmpty() && it.savedCbacRecords.maxBy { it.createdDate }.total_score > 4 }
+//    }
+    // FLW-1281: off the Priority List once every NCD referral since the latest CBAC is closed as Normal
+    // (the person is on the NCD Eligible List anyway)
+    val getNcdPriorityList = getNcdEligibleList.combine(getNcdrefferedList) { eligible, referred ->
+        val ncdReferralsByBen = NcdFollowUpRules.toDomainWithNcdState(referred, context)
+            .filter { it.isNcdReferral }
+            .groupBy { it.ben.benId }
+        eligible.filter {
+            if (it.savedCbacRecords.isEmpty()) return@filter false
+            val latestCbac = it.savedCbacRecords.maxBy { cbac -> cbac.createdDate }
+            latestCbac.total_score > 4 && !NcdFollowUpRules.isClosedSinceCbac(
+                ncdReferralsByBen[it.ben.benId].orEmpty(),
+                latestCbac.createdDate
+            )
+        }
     }
 
     val getNcdPriorityListCount = getNcdPriorityList.map { it.count() }
