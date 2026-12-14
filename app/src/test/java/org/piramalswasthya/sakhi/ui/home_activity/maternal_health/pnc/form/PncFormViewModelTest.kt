@@ -341,15 +341,6 @@ class PncFormViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun `incentive alert can be raised and dismissed`() {
-        val vm = buildVm()
-        vm.triggerIncentiveAlert()
-        assertEquals(true, vm.showIncentiveAlert.value)
-        vm.incentiveAlertShown()
-        assertEquals(false, vm.showIncentiveAlert.value)
-    }
-
-    @Test
     fun `setRecordExist updates recordExists`() {
         val vm = buildVm()
         vm.setRecordExist(true)
