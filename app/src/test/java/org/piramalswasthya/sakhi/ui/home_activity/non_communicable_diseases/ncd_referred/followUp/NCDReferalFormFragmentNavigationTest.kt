@@ -124,6 +124,8 @@ class NCDReferalFormFragmentNavigationTest {
         every { bundle.getBoolean("isViewMode") } returns false
         // Optional, nullable (General Check-up referrals pass GENERAL_CHECKUP); the relaxed mock would return "".
         every { bundle.getString("referralType") } returns null
+        // FLW-1281: optional, -1 = new visit; the relaxed mock would return 0.
+        every { bundle.getInt("followUpRecordId") } returns -1
         assertEquals(args(), NCDReferalFormFragmentArgs.fromBundle(bundle))
     }
 

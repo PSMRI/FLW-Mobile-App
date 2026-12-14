@@ -806,6 +806,8 @@ class PregnantWomanAncVisitDatasetTest : BaseViewModelTest() {
     private fun savedLegacyHighRisk(): PregnantWomanAncCache {
         val s = savedHighRiskNotOther()
         every { s.hrpConfirmed } returns false
+        // no Hb recorded; the relaxed mock's 0.0 would trigger the Hb < 7 auto-fill (Severe Anaemia)
+        every { s.hb } returns null
         return s
     }
 
