@@ -31,6 +31,8 @@ import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.databinding.FragmentDisplaySearchRvButtonBinding
 import org.piramalswasthya.sakhi.helpers.EcFilterType
 import org.piramalswasthya.sakhi.model.BenWithAncListDomain
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
+import org.piramalswasthya.sakhi.ui.home_activity.consent.navigateWithTreatmentConsent
 import org.piramalswasthya.sakhi.ui.asha_supervisor.SupervisorActivity
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.ui.home_activity.eligible_couple.EcFilterBottomSheetFragment
@@ -44,6 +46,8 @@ import java.util.Collections.list
 
 @AndroidEntryPoint
 class PwAncVisitsListFragment : Fragment() {
+
+    @Inject lateinit var consentRepo: ConsentRepo
 
     @Inject
     lateinit var prefDao: PreferenceDao
@@ -123,19 +127,23 @@ class PwAncVisitsListFragment : Fragment() {
                 },
                 addVisit = { benId, hhId, visitNumber ->
                     if (findNavController().currentDestination?.id == R.id.pwAncVisitsFragment) {
-                        findNavController().navigate(
+                        navigateWithTreatmentConsent(
+                            consentRepo,
+                            benId,
                             PwAncVisitsListFragmentDirections.actionPwAncVisitsFragmentToPwAncFormFragment(
                                 benId, hhId.toString(), visitNumber, false
-                            )
+                            ),
                         )
                     }
                 },
                 pmsma = { benId, hhId, visitNumber ->
                     if (findNavController().currentDestination?.id == R.id.pwAncVisitsFragment) {
-                        findNavController().navigate(
+                        navigateWithTreatmentConsent(
+                            consentRepo,
+                            benId,
                             PwAncVisitsListFragmentDirections.actionPwAncVisitsFragmentToPmsmaFragment(
                                 benId, hhId, visitNumber
-                            )
+                            ),
                         )
                     }
                 }, showPmsmaVisits = { benId, hhId ->
@@ -166,10 +174,12 @@ class PwAncVisitsListFragment : Fragment() {
                     }
               }, addHomeVisit = {benId ->
                     if (findNavController().currentDestination?.id == R.id.pwAncVisitsFragment) {
-                        findNavController().navigate(
+                        navigateWithTreatmentConsent(
+                            consentRepo,
+                            benId,
                             PwAncVisitsListFragmentDirections.actionPwAncVisitsFragmentToPwAncCounsellingFormFragment(
                                 benId, 0
-                            )
+                            ),
                         )
                     }
 

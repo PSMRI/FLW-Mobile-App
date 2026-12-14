@@ -24,6 +24,7 @@ import org.piramalswasthya.sakhi.model.ConsentConfigDto
 import org.piramalswasthya.sakhi.model.ConsentGuardianType
 import org.piramalswasthya.sakhi.model.ConsentMode
 import org.piramalswasthya.sakhi.model.ConsentNoticeCache
+import org.piramalswasthya.sakhi.model.ConsentAccessResult
 import org.piramalswasthya.sakhi.model.ConsentPurpose
 import org.piramalswasthya.sakhi.model.Gender
 import org.piramalswasthya.sakhi.repositories.BenRepo
@@ -40,6 +41,8 @@ class ConsentCaptureViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val benRepo: BenRepo,
 ) : AndroidViewModel(application) {
+
+    private val beneficiaryId = savedStateHandle.get<Long>("beneficiaryId")?.takeIf { it > 0L }
 
     companion object {
         const val MIN_RECORDING_SEC = 30
@@ -412,6 +415,7 @@ class ConsentCaptureViewModel @Inject constructor(
             try {
                 val id = consentRepo.saveConsent(
                     ConsentRepo.Capture(
+                        beneficiaryId = beneficiaryId,
                         notice = notice,
                         config = ready.config,
                         mode = mode,
@@ -444,6 +448,13 @@ class ConsentCaptureViewModel @Inject constructor(
 
     fun onSaveFailedShown() {
         if (_saveState.value == SaveState.Failed) _saveState.value = SaveState.Idle
+    }
+
+    suspend fun checkTreatmentConsent(beneficiaryId: Long): ConsentAccessResult =
+        consentRepo.checkTreatmentConsent(beneficiaryId)
+
+    fun onSavedConsentDoesNotAllowTreatment() {
+        if (_saveState.value is SaveState.Saved) _saveState.value = SaveState.Idle
     }
 
     override fun onCleared() {

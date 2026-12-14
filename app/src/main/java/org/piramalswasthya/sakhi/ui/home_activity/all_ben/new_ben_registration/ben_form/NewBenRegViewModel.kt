@@ -59,7 +59,7 @@ class NewBenRegViewModel @Inject constructor(
     private val consentRepo: ConsentRepo
 ) : ViewModel() {
     enum class State {
-        IDLE, SAVING, SAVE_SUCCESS, SAVE_FAILED
+        IDLE, SAVING, SAVE_SUCCESS, SAVE_FAILED, CONSENT_REQUIRED
     }
 
     private var selectedBeneficiaryIdForEcr = 0L
@@ -110,10 +110,9 @@ class NewBenRegViewModel @Inject constructor(
 
     /**
      * DPDP consent (FLW-1263): a new member of a household is registered only after consent is
-     * captured on the consent screen. Editing a member, the non-household flow (hhId = 0) and
-     * other flows are not gated yet.
+     * captured on the consent screen. Editing an existing member is not gated here.
      */
-    val requiresDpdpConsent: Boolean = benIdFromArgs == 0L && hhId != 0L
+    val requiresDpdpConsent: Boolean = benIdFromArgs == 0L
 
     /** Local id of the consent captured for this registration. */
     var dpdpConsentId: String?
@@ -351,6 +350,10 @@ class NewBenRegViewModel @Inject constructor(
 
     fun saveForm() {
         viewModelScope.launch {
+            if (requiresDpdpConsent && dpdpConsentId == null) {
+                _state.value = State.CONSENT_REQUIRED
+                return@launch
+            }
             withContext(Dispatchers.IO) {
                 try {
                     if (!isSetupComplete) {
