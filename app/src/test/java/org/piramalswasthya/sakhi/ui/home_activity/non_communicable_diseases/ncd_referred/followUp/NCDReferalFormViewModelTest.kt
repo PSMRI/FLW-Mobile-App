@@ -3,7 +3,13 @@ package org.piramalswasthya.sakhi.ui.home_activity.non_communicable_diseases.ncd
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import io.mockk.coEvery
+import io.mockk.Runs
 import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.verify
 import io.mockk.impl.annotations.MockK
 import io.mockk.slot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,6 +24,8 @@ import org.junit.Before
 import org.junit.Test
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.base.BaseViewModelTest
+import org.piramalswasthya.sakhi.model.BenRegCache
+import org.piramalswasthya.sakhi.model.TBSuspectedCache
 import org.piramalswasthya.sakhi.model.dynamicEntity.ConditionalLogic
 import org.piramalswasthya.sakhi.model.dynamicEntity.FieldValidationDto
 import org.piramalswasthya.sakhi.model.dynamicEntity.FormFieldDto
@@ -26,12 +34,14 @@ import org.piramalswasthya.sakhi.model.dynamicEntity.FormSchemaEntity
 import org.piramalswasthya.sakhi.model.dynamicEntity.FormSectionDto
 import org.piramalswasthya.sakhi.model.dynamicEntity.GCReferralFollowUpEntity
 import org.piramalswasthya.sakhi.model.dynamicEntity.NCDReferalFormResponseJsonEntity
+import org.piramalswasthya.sakhi.model.dynamicEntity.TBReferralFollowUpEntity
 import org.piramalswasthya.sakhi.repositories.BenRepo
 import org.piramalswasthya.sakhi.repositories.TBRepo
 import org.piramalswasthya.sakhi.repositories.dynamicRepo.NCDFollowUpFormRepository
 import org.piramalswasthya.sakhi.repositories.dynamicRepo.TBReferralFollowUpRepository
 import org.piramalswasthya.sakhi.repositories.dynamicRepo.GCReferralFollowUpRepository
 import org.piramalswasthya.sakhi.utils.dynamicFormConstants.FormConstants
+import org.piramalswasthya.sakhi.work.WorkerUtils
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -947,5 +957,264 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
         coVerify {
             repository.saveVisitOrFollowUp(1L, 2L, 1, 0, "", null, listOf("Normal"), "CDTF_001", any(), any())
         }
+    }
+
+    @Test
+    fun `FLW-1281 next visit maps legacy statuses and carries the cancer type`() = runTest {
+        stubNcd(
+            ncdSchemaWithStatus(),
+            history = listOf(
+                ncdRecord(5, 1, 0, fields = """"diagnosis":["Cancer of mouth","Unknown","Normal"],"cancer_type":"Oral"""")
+            )
+        )
+
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Cancer"), ncdFieldOf("diagnosis").value)
+        assertTrue(ncdFieldOf("cancer_type").visible)
+        assertEquals("Oral", ncdFieldOf("cancer_type").value)
+    }
+
+    @Test
+    fun `FLW-1281 viewing a record outside the referral loads it by id with its own values`() = runTest {
+        viewModel = buildViewModel("Suspected NCD case", isViewMode = true, followUpRecordId = 9)
+        stubNcd(
+            ncdSchema(
+                ncdField("visit_label"),
+                ncdField("diagnosis"),
+                ncdField("treatment_start_date"),
+                ncdField("follow_up_date"),
+                FormFieldDto(fieldId = "ncd_card", label = "card", type = "image"),
+                ncdField("remarks")
+            )
+        )
+        coEvery { repository.getFormResponseById(9) } returns ncdRecord(
+            9, 1, 0,
+            fields = """"diagnosis":["Hypertension (BP)"],"ncd_card":"card.jpg","remarks":"ok"""",
+            followUpDate = "2024-02-05"
+        )
+
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.visitNo)
+        assertEquals(listOf("Hypertension (BP)"), ncdFieldOf("diagnosis").value)
+        assertEquals("10-01-2024", ncdFieldOf("treatment_start_date").value)
+        assertEquals("05-02-2024", ncdFieldOf("follow_up_date").value)
+        assertEquals("NCD Card", ncdFieldOf("ncd_card").label)
+        assertEquals("card.jpg", ncdFieldOf("ncd_card").value)
+        assertFalse(ncdFieldOf("ncd_card").isEditable)
+        assertEquals("ok", ncdFieldOf("remarks").value)
+        assertFalse(ncdFieldOf("remarks").isEditable)
+    }
+
+    @Test
+    fun `FLW-1281 localized labels and options are applied to the NCD fields`() = runTest {
+        stubNcd(
+            ncdSchema(
+                ncdField("visit_label"),
+                ncdField("diagnosis"),
+                FormFieldDto(fieldId = "ncd_card", label = "card", type = "image"),
+                ncdField("remarks")
+            )
+        )
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+        viewModel.ncdText = NCDReferalFormViewModel.NcdText(
+            statusLabel = "Status",
+            statusOptionLabels = mapOf("Normal" to "सामान्य"),
+            cancerTypeLabel = "Cancer type",
+            cancerTypeOptionLabels = mapOf("Oral" to "मुख"),
+            ncdCardLabel = "NCD card"
+        )
+        viewModel.updateFieldValue("diagnosis", listOf("Cancer"))
+
+        val fields = viewModel.getVisibleFields()
+
+        val status = fields.first { it.fieldId == "diagnosis" }
+        assertEquals("Status", status.label)
+        assertEquals("सामान्य", status.options!!.first { it.value == "Normal" }.label)
+        assertEquals("Diabetes (DM)", status.options!!.first { it.value == "Diabetes (DM)" }.label)
+        val cancer = fields.first { it.fieldId == "cancer_type" }
+        assertEquals("Cancer type", cancer.label)
+        assertEquals("मुख", cancer.options!!.first { it.value == "Oral" }.label)
+        assertEquals("NCD card", fields.first { it.fieldId == "ncd_card" }.label)
+        assertEquals("remarks", fields.first { it.fieldId == "remarks" }.label)
+        assertNull(fields.first { it.fieldId == "visit_label" }.options)
+    }
+
+    @Test
+    fun `enableFormEditing on the NCD form keeps the visit label locked`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        viewModel.enableFormEditing()
+        assertFalse(ncdFieldOf("visit_label").isEditable)
+        assertTrue(ncdFieldOf("follow_up_date").isEditable)
+        assertTrue(ncdFieldOf("diagnosis").isEditable)
+
+        viewModel.isFollowUpMode = true
+        viewModel.enableFormEditing()
+        assertFalse(ncdFieldOf("diagnosis").isEditable)
+        assertFalse(ncdFieldOf("treatment_start_date").isEditable)
+    }
+
+    // =====================================================
+    // getFollowUpDateErrorFromUI() on the NCD form
+    // =====================================================
+
+    @Test
+    fun `getFollowUpDateErrorFromUI reports a missing follow up date`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertEquals(R.string.follow_up_date_required_or_invalid, viewModel.getFollowUpDateErrorFromUI()!!.resId)
+    }
+
+    @Test
+    fun `getFollowUpDateErrorFromUI reports a missing main visit`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+        viewModel.updateFieldValue("follow_up_date", "05-03-2024")
+
+        assertEquals(R.string.main_visit_not_found, viewModel.getFollowUpDateErrorFromUI()!!.resId)
+    }
+
+    @Test
+    fun `getFollowUpDateErrorFromUI reports an invalid treatment date in db`() = runTest {
+        stubNcd(ncdSchemaWithStatus(), history = listOf(ncdVisit(1, 0, treatmentStartDate = "10/01/2024")))
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+        viewModel.updateFieldValue("follow_up_date", "05-03-2024")
+
+        assertEquals(R.string.invalid_treatment_date_in_db, viewModel.getFollowUpDateErrorFromUI()!!.resId)
+    }
+
+    @Test
+    fun `getFollowUpDateErrorFromUI reports a date before the treatment start`() = runTest {
+        stubNcd(ncdSchemaWithStatus(), history = listOf(ncdVisit(1, 0)))
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+        viewModel.updateFieldValue("follow_up_date", "05-01-2024")
+
+        assertEquals(R.string.follow_up_must_be_after_treatment, viewModel.getFollowUpDateErrorFromUI()!!.resId)
+    }
+
+    @Test
+    fun `getFollowUpDateErrorFromUI accepts a past date after the treatment start`() = runTest {
+        stubNcd(ncdSchemaWithStatus(), history = listOf(ncdVisit(1, 0)))
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+        viewModel.updateFieldValue("follow_up_date", "05-02-2024")
+
+        assertNull(viewModel.getFollowUpDateErrorFromUI())
+    }
+
+    // =====================================================
+    // TB referral follow-up save
+    // =====================================================
+
+    private fun tbSchema() = ncdSchema(ncdField("follow_up_date"), ncdField("follow_up_status"))
+
+    private suspend fun loadTbForm(followUpDate: String?, status: String) {
+        mockkObject(WorkerUtils)
+        every { WorkerUtils.triggerAmritPushWorker(any(), any()) } just Runs
+        viewModel = buildViewModel("TB Screening Form")
+        stubNcd(tbSchema())
+        viewModel.loadFormSchema(1L)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.updateFieldValue("follow_up_date", followUpDate)
+        viewModel.updateFieldValue("follow_up_status", status)
+    }
+
+    @Test
+    fun `TB follow-up save stores the dated entry and marks the beneficiary confirmed`() = runTest {
+        val ben = mockk<BenRegCache>(relaxed = true)
+        every { ben.beneficiaryId } returns 1L
+        every { ben.processed } returns "S"
+        coEvery { benRepo.getBenFromId(1L) } returns ben
+        coEvery { tbRepo.getTBSuspected(1L) } returns null
+        loadTbForm("05-03-2024", "Confirmed - on DOTS")
+
+        viewModel.saveFormResponses(1L, 2L)
+
+        val entity = slot<TBReferralFollowUpEntity>()
+        coVerify { tbReferralFollowUpRepository.save(capture(entity)) }
+        assertEquals("2024-03-05 00:00:00", entity.captured.followUpDate)
+        assertEquals("", entity.captured.referredOnDate)
+        assertEquals("Confirmed - on DOTS", entity.captured.followUpStatus)
+        val suspected = slot<TBSuspectedCache>()
+        coVerify { tbRepo.saveTBSuspected(capture(suspected)) }
+        assertTrue(suspected.captured.isConfirmed)
+        assertEquals(true, suspected.captured.isTBConfirmed)
+        verify { ben.suspectedTb = "Yes" }
+        verify { ben.confirmedTb = "Yes" }
+        verify { ben.processed = "U" }
+        coVerify { benRepo.updateRecord(ben) }
+        verify { WorkerUtils.triggerAmritPushWorker(context, any()) }
+    }
+
+    @Test
+    fun `TB follow-up save with a TPT status keeps the beneficiary not confirmed`() = runTest {
+        val ben = mockk<BenRegCache>(relaxed = true)
+        every { ben.processed } returns "N"
+        coEvery { benRepo.getBenFromId(1L) } returns ben
+        coEvery { tbRepo.getTBSuspected(1L) } returns null
+        loadTbForm("2024-03-05", "TPT recommended")
+
+        viewModel.saveFormResponses(1L, 2L)
+
+        coVerify(exactly = 0) { tbRepo.saveTBSuspected(any()) }
+        verify { ben.confirmedTb = "No" }
+        verify(exactly = 0) { ben.processed = any() }
+        coVerify { benRepo.updateRecord(ben) }
+    }
+
+    @Test
+    fun `TB follow-up save with another status does not touch the beneficiary`() = runTest {
+        loadTbForm("05-03-2024", "Under evaluation")
+
+        viewModel.saveFormResponses(1L, 2L)
+
+        coVerify { tbReferralFollowUpRepository.save(any()) }
+        coVerify(exactly = 0) { benRepo.getBenFromId(any()) }
+    }
+
+    @Test
+    fun `TB follow-up save without a follow up date saves nothing`() = runTest {
+        loadTbForm(null, "Confirmed - on DOTS")
+
+        viewModel.saveFormResponses(1L, 2L)
+
+        coVerify(exactly = 0) { tbReferralFollowUpRepository.save(any()) }
+    }
+
+    // =====================================================
+    // General Check-up conditional fields
+    // =====================================================
+
+    @Test
+    fun `general check-up referred to is shown only for its expected status`() = runTest {
+        viewModel = buildGcViewModel("General Check-up: Fever")
+        stubNcd(
+            ncdSchema(
+                ncdField("followup_status"),
+                ncdField("referred_to", conditional = ConditionalLogic("followup_status", "Referred")),
+                ncdField("no_rule", conditional = ConditionalLogic(null, "x"))
+            )
+        )
+        coEvery { gcReferralFollowUpRepository.getForReferral(any(), any(), any()) } returns null
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertFalse(ncdFieldOf("referred_to").visible)
+        assertTrue(ncdFieldOf("no_rule").visible)
+
+        viewModel.updateFieldValue("followup_status", "referred")
+        assertTrue(ncdFieldOf("referred_to").visible)
     }
 }
