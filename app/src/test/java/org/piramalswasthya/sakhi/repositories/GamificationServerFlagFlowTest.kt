@@ -46,6 +46,7 @@ import org.piramalswasthya.sakhi.notifications.NotificationScheduler
 import org.piramalswasthya.sakhi.work.WorkerUtils
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.net.InetAddress
 import java.util.Calendar
 
 /**
@@ -78,7 +79,7 @@ class GamificationServerFlagFlowTest {
 
     @Before
     fun setUp() {
-        server = MockWebServer().apply { start() }
+        server = MockWebServer().apply { start(InetAddress.getByName("127.0.0.1"), 0) }
 
         every { pref.getLoggedInUser() } answers {
             if (loggedIn) mockk<User> { every { userId } returns ashaId } else null

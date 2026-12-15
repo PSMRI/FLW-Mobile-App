@@ -49,7 +49,7 @@ class BenRepo @Inject constructor(
     private val generalOpdDao: GeneralOpdDao,
     private val tmcNetworkApiService: AmritApiService,
     private val formResponseJsonDao: FormResponseJsonDao,
-    private val provideCUFYFormResponseJsonDao: CUFYFormResponseJsonDao
+    private val provideCUFYFormResponseJsonDao: CUFYFormResponseJsonDao,
 ) {
 
     private suspend fun persistDownsyncHouseholds(households: List<HouseholdCache>) {
@@ -469,15 +469,15 @@ class BenRepo @Inject constructor(
                     }
                     infantReg?.let { infantRegRepo.update(it) }
                     val photoUri = ImageUtils.renameImage(context, ben.beneficiaryId, newBenId)
-                    if (newBenRegId != null) {
-                        benDao.updateToFinalBenId(
-                            hhId = ben.householdId,
-                            oldId = ben.beneficiaryId,
-                            newBenRegId = newBenRegId,
-                            newId = newBenId,
-                            imageUri = photoUri
-                        )
-                    }
+                    // The DPDP consent captured at registration is re-keyed in the same
+                    // transaction, so it cannot be left on the temporary id.
+                    benDao.updateToFinalBenIdWithConsent(
+                        hhId = ben.householdId,
+                        oldId = ben.beneficiaryId,
+                        newId = newBenId,
+                        imageUri = photoUri,
+                        newBenRegId = newBenRegId
+                    )
                     formResponseJsonDao.updateVisitBenId(
                         oldBenId = ben.beneficiaryId,
                         newBenId = newBenId

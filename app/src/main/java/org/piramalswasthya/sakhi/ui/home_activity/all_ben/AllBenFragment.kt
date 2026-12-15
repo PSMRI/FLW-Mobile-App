@@ -27,16 +27,21 @@ import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.databinding.AlertFilterBinding
 import org.piramalswasthya.sakhi.databinding.FragmentDisplaySearchAndToggleRvButtonBinding
+import org.piramalswasthya.sakhi.model.AgeUnit
 import org.piramalswasthya.sakhi.ui.abha_id_activity.AbhaIdActivity
 import org.piramalswasthya.sakhi.ui.asha_supervisor.SupervisorActivity
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.eye_surgery_registration.EyeSurgeryFormViewModel
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.eye_surgery_registration.eyeBottomsheet.EyeSurgeryBottomSheetFragment
 import org.piramalswasthya.sakhi.ui.home_activity.all_household.AllHouseholdFragmentDirections
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel
 import org.piramalswasthya.sakhi.utils.HelperUtil
 import org.piramalswasthya.sakhi.utils.RoleConstants
 import timber.log.Timber
 import javax.inject.Inject
+
+internal fun isMinorForConsent(ageUnit: AgeUnit, ageInt: Int): Boolean =
+    ageUnit != AgeUnit.YEARS || ageInt < 18
 
 @AndroidEntryPoint
 class AllBenFragment : Fragment() {
@@ -259,6 +264,32 @@ class AllBenFragment : Fragment() {
                     }
                 },{
 
+                },
+                { item ->
+                    if (findNavController().currentDestination?.id != R.id.allBenFragment) return@BenClickListener
+                    if (item.hasDpdpConsent) {
+                        findNavController().navigate(
+                            R.id.consentPreferencesFragment,
+                            Bundle().apply {
+                                putLong("beneficiaryId", item.benId)
+                                putString("beneficiaryName", item.benFullName)
+                            }
+                        )
+                    } else {
+                        findNavController().navigate(
+                            R.id.consentCaptureFragment,
+                            Bundle().apply {
+                                putLong("beneficiaryId", item.benId)
+                                if (isMinorForConsent(item.ageUnit, item.ageInt)) {
+                                    putBoolean(ConsentCaptureViewModel.ARG_GUARDIAN_ONLY, true)
+                                    if (item.hhId > 0L && item.relToHeadId > 0) {
+                                        putLong(ConsentCaptureViewModel.ARG_GUARDIAN_HH_ID, item.hhId)
+                                        putInt(ConsentCaptureViewModel.ARG_REL_TO_HEAD_ID, item.relToHeadId - 1)
+                                    }
+                                }
+                            }
+                        )
+                    }
                 }
 
                 ),

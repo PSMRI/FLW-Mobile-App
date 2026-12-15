@@ -52,7 +52,12 @@ class SyncDashboardViewModel @Inject constructor(
     }
 
     val workerStates: LiveData<List<WorkInfo>> = WorkManager.getInstance(application)
-        .getWorkInfosLiveData(WorkQuery.fromUniqueWorkNames(WorkerUtils.pushWorkerUniqueName, WorkerUtils.pullWorkerUniqueName))
+        .getWorkInfosLiveData(WorkQuery.fromUniqueWorkNames(
+            WorkerUtils.pushWorkerUniqueName,
+            WorkerUtils.pullWorkerUniqueName,
+            WorkerUtils.consentNoticePullUniqueName,
+            WorkerUtils.consentSyncUniqueName
+        ))
 
     val failedWorkerDetails: LiveData<List<FailedWorkerInfo>> = workerStates.map { workInfoList ->
         workInfoList

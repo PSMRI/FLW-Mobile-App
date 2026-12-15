@@ -447,6 +447,17 @@ class PreferenceDao @Inject constructor(@ApplicationContext private val context:
         return pref.getString("PREF_SUPERVISOR_FACILITY_TYPE", "")
     }
 
+    /**
+     * DPDP consent getAll (FLW-1263): toDate of the last successful call, per user, so the next
+     * call asks only for later changes. Null until the first success. Cleared by [deleteForLogout].
+     */
+    fun getConsentPullToDate(userId: Int): Long? =
+        pref.getLong("consent_pull_to_date_$userId", -1L).takeIf { it > 0 }
+
+    fun setConsentPullToDate(userId: Int, toDate: Long) {
+        pref.edit().putLong("consent_pull_to_date_$userId", toDate).apply()
+    }
+
     fun saveFacilityId(facilityId: Int) {
         pref.edit().putInt("facilityId", facilityId).apply()
     }

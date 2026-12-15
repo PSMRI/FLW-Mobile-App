@@ -81,6 +81,28 @@ class TbSuspectedListAdapterTest {
     }
 
     @Test
+    fun followUpButtonStyle_firstVisitStartsFollowUpInRed() {
+        assertEquals(
+            TbSuspectedFollowUpButtonStyle(
+                org.piramalswasthya.sakhi.R.string.start_follow_up,
+                android.R.color.holo_red_dark
+            ),
+            tbSuspectedFollowUpButtonStyle(hasExistingRecord = false)
+        )
+    }
+
+    @Test
+    fun followUpButtonStyle_existingRecordAddsFollowUpInGreen() {
+        assertEquals(
+            TbSuspectedFollowUpButtonStyle(
+                org.piramalswasthya.sakhi.R.string.add_follow_up,
+                android.R.color.holo_green_dark
+            ),
+            tbSuspectedFollowUpButtonStyle(hasExistingRecord = true)
+        )
+    }
+
+    @Test
     fun itemCount_isZeroBeforeAnyListSubmitted() {
         mockkStatic(Looper::class)
         every { Looper.getMainLooper() } returns mockk(relaxed = true)

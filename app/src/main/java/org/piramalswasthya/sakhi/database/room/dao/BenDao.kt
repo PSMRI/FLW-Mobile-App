@@ -588,6 +588,23 @@ interface BenDao {
     @Query("UPDATE BENEFICIARY SET serverUpdatedStatus = 1 , beneficiaryId = :newId , benRegId =:newBenRegId ,processed = 'U', userImage = :imageUri  WHERE householdId = :hhId AND beneficiaryId =:oldId")
     suspend fun updateToFinalBenId(hhId: Long, oldId: Long, newId: Long, imageUri: String? = null,newBenRegId:Long)
 
+    /** Moves the DPDP consent captured at registration from the temporary id to the server id. */
+    @Query("UPDATE CONSENT_RECORD SET beneficiaryId = :newId, benRegId = :newBenRegId WHERE beneficiaryId = :oldId")
+    suspend fun updateConsentBeneficiaryId(oldId: Long, newId: Long, newBenRegId: Long)
+
+    /**
+     * Re-keys the beneficiary and its consent in one transaction. Done separately, a failure in
+     * between would leave the consent on the temporary id; the beneficiary is not sent again, so
+     * the consent would never get its benRegId and never be uploaded.
+     */
+    @Transaction
+    suspend fun updateToFinalBenIdWithConsent(
+        hhId: Long, oldId: Long, newId: Long, imageUri: String?, newBenRegId: Long
+    ) {
+        updateToFinalBenId(hhId = hhId, oldId = oldId, newId = newId, imageUri = imageUri, newBenRegId = newBenRegId)
+        updateConsentBeneficiaryId(oldId = oldId, newId = newId, newBenRegId = newBenRegId)
+    }
+
     @Query("SELECT * FROM BENEFICIARY WHERE isDraft = 0 AND processed = 'N' AND syncState =:unsynced ")
     suspend fun getAllUnprocessedBen(unsynced: SyncState = SyncState.UNSYNCED): List<BenRegCache>
 

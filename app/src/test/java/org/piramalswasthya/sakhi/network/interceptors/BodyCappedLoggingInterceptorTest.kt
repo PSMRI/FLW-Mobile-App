@@ -15,6 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import timber.log.Timber
 import java.io.IOException
+import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
 /**
@@ -36,7 +37,7 @@ class BodyCappedLoggingInterceptorTest {
             }
         })
         server = MockWebServer()
-        server.start()
+        server.start(InetAddress.getByName("127.0.0.1"), 0)
     }
 
     @After

@@ -1758,7 +1758,7 @@ class BenRepoTest : BaseRepositoryTest() {
         assertTrue(repo.processNewBen())
 
         coVerify {
-            benDao.updateToFinalBenId(hhId = 10L, oldId = -5L, newBenRegId = 456L, newId = 123L, imageUri = any())
+            benDao.updateToFinalBenIdWithConsent(hhId = 10L, oldId = -5L, newId = 123L, imageUri = any(), newBenRegId = 456L)
         }
         coVerify { formResponseJsonDao.updateVisitBenId(oldBenId = -5L, newBenId = 123L) }
         coVerify { infantRegRepo.getInfantRegFromChildBenId(-5L) }
@@ -1835,7 +1835,7 @@ class BenRepoTest : BaseRepositoryTest() {
 
         coVerify(exactly = 2) { tmcNetworkApiService.getBenIdFromBeneficiarySending(any<BeneficiaryDataSending>()) }
         coVerify {
-            benDao.updateToFinalBenId(hhId = 13L, oldId = -9L, newBenRegId = 66L, newId = 55L, imageUri = any())
+            benDao.updateToFinalBenIdWithConsent(hhId = 13L, oldId = -9L, newId = 55L, imageUri = any(), newBenRegId = 66L)
         }
     }
 

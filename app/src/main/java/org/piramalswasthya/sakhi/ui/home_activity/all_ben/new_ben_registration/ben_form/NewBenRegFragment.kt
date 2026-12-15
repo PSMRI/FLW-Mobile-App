@@ -27,6 +27,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -59,6 +60,8 @@ import org.piramalswasthya.sakhi.model.Gender
 import org.piramalswasthya.sakhi.ui.abha_id_activity.AbhaIdActivity
 import org.piramalswasthya.sakhi.ui.checkFileSize
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_form.NewBenRegViewModel.Companion.isOtpVerified
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_form.NewBenRegViewModel.State
 import org.piramalswasthya.sakhi.work.WorkerUtils
@@ -623,7 +626,7 @@ class NewBenRegFragment : Fragment() {
         binding.btnSubmit.setOnClickListener {
            // submitBenForm()
             if (validateCurrentPage()) {
-                showPreview()
+                if (gateOnDpdpConsent()) showPreview()
             }
         }
         binding.btnLinkHousehold.setOnClickListener { showLinkHouseholdDialog() }
@@ -839,6 +842,13 @@ class NewBenRegFragment : Fragment() {
                     binding.llContent.visibility = View.VISIBLE
                     binding.pbForm.visibility = View.GONE
                 }
+
+                State.CONSENT_REQUIRED -> {
+                    binding.llContent.visibility = View.VISIBLE
+                    binding.pbForm.visibility = View.GONE
+                    Toast.makeText(requireContext(), R.string.dpdp_registration_consent_required, Toast.LENGTH_LONG).show()
+                    gateOnDpdpConsent()
+                }
             }
         }
 
@@ -846,6 +856,23 @@ class NewBenRegFragment : Fragment() {
             viewModel.setRecordExist(false)
             isFavClick = true
         }
+    }
+
+    /**
+     * Opens consent capture before the final save for a new beneficiary.
+     */
+    private fun gateOnDpdpConsent(): Boolean {
+        if (!viewModel.requiresDpdpConsent || viewModel.dpdpConsentId != null) return true
+        if (viewModel.dpdpConsentRequested) return false
+        viewModel.dpdpConsentRequested = true
+        findNavController().navigate(
+            R.id.action_newBenRegFragment_to_consentCaptureFragment,
+            bundleOf(
+                ConsentCaptureViewModel.ARG_GUARDIAN_HH_ID to viewModel.hhId,
+                ConsentCaptureViewModel.ARG_REL_TO_HEAD_ID to viewModel.relToHeadId
+            )
+        )
+        return false
     }
 
     private fun viewDocuments(it: Int) {
@@ -1058,9 +1085,27 @@ class NewBenRegFragment : Fragment() {
         }
 
         viewModel.recordExists.observe(viewLifecycleOwner) {
-            if (!it && !viewModel.getIsConsentAgreed()) consentAlert.show()
+            // New beneficiaries give DPDP consent instead of the old dialog.
+            if (!it && !viewModel.getIsConsentAgreed() && !viewModel.requiresDpdpConsent) consentAlert.show()
         }
 
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (viewModel.requiresDpdpConsent && viewModel.dpdpConsentId == null && !viewModel.dpdpConsentRequested) {
+            gateOnDpdpConsent()
+        } else if (viewModel.dpdpConsentRequested) {
+            val result = findNavController().currentBackStackEntry?.savedStateHandle
+                ?.remove<String>(ConsentCaptureFragment.RESULT_CONSENT_ID)
+            if (result != null) {
+                viewModel.dpdpConsentId = result
+                viewModel.dpdpConsentRequested = false
+            } else {
+                viewModel.dpdpConsentRequested = false
+                findNavController().navigateUp()
+            }
+        }
     }
 
     private fun requestLocationPermission() {

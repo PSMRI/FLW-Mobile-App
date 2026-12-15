@@ -262,7 +262,9 @@ data class User(
     val state: LocationEntity,
     val district: LocationEntity,
     val block: LocationEntity,
-    val villages: List<LocationEntity>
+    val villages: List<LocationEntity>,
+    /** Saved from login since FLW-1263 (consent config request); 0 for users saved before that. */
+    val serviceProviderId: Int = 0
 )
 
 
@@ -349,6 +351,7 @@ data class UserDetailsInResponse(
             district = LocationEntity(id = 1, name = workingDistrictName.toString()),
             block = LocationEntity(id = blockId, name = blockName),
             villages = getLocationEntityListForVillage(villageId, villageName),
+            serviceProviderId = serviceProviderId,
         )
     }
 

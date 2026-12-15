@@ -1,5 +1,6 @@
 package org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_form
 
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import android.content.Context
 import android.content.res.Resources
 import android.net.Uri
@@ -90,6 +91,9 @@ class NewBenRegViewModelTest : BaseViewModelTest() {
     @MockK
     private lateinit var userRepo: UserRepo
 
+    @MockK
+    private lateinit var consentRepo: ConsentRepo
+
     private lateinit var user: User
     private lateinit var household: HouseholdCache
     private lateinit var ben: BenRegCache
@@ -103,6 +107,9 @@ class NewBenRegViewModelTest : BaseViewModelTest() {
     @Before
     override fun setUp() {
         super.setUp()
+        coEvery { consentRepo.saveBeneficiaryWithConsent(any(), any(), any()) } coAnswers {
+            thirdArg<suspend () -> Unit>().invoke()
+        }
         mockkStatic(Log::class)
         every { Log.d(any(), any()) } returns 0
         every { Log.i(any(), any()) } returns 0
@@ -176,7 +183,8 @@ class NewBenRegViewModelTest : BaseViewModelTest() {
         benId: Long = 0L,
         selectedBenId: Long = 0L,
         gender: Int = 2,
-        isAddSpouse: Int = 0
+        isAddSpouse: Int = 0,
+        consentId: String? = "test-consent"
     ): NewBenRegViewModel = NewBenRegViewModel(
         SavedStateHandle(
             mapOf(
@@ -185,7 +193,8 @@ class NewBenRegViewModelTest : BaseViewModelTest() {
                 "benId" to benId,
                 "selectedBenId" to selectedBenId,
                 "gender" to gender,
-                "isAddSpouse" to isAddSpouse
+                "isAddSpouse" to isAddSpouse,
+                "dpdp_consent_id" to consentId
             )
         ),
         preferenceDao,
@@ -194,7 +203,8 @@ class NewBenRegViewModelTest : BaseViewModelTest() {
         householdRepo,
         ecrRepo,
         hofAbhaPrefillCache,
-        userRepo
+        userRepo,
+        consentRepo
     )
 
     private fun familyMemberBen(id: Long, gender: Gender, relationPosition: Int): BenRegCache {

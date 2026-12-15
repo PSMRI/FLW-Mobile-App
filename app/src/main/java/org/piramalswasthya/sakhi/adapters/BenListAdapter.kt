@@ -104,6 +104,17 @@ class BenListAdapter(
             val isMatched = benIdList.contains(item.benId)
             binding.isMatched = isMatched
 
+            binding.btnConsent.visibility =
+                if (showActionButtons && clickListener?.canOpenConsent() == true && !item.isDeath && !item.isDeactivate) View.VISIBLE else View.GONE
+            binding.btnConsent.text = context.getString(
+                if (item.hasDpdpConsent) R.string.dpdp_consent_given else R.string.dpdp_consent_pending
+            )
+            binding.btnConsent.backgroundTintList = ContextCompat.getColorStateList(
+                binding.root.context,
+                if (item.hasDpdpConsent) android.R.color.holo_green_dark else android.R.color.holo_red_dark
+            )
+            binding.btnConsent.setOnClickListener { clickListener?.onClickConsent(item) }
+
             binding.btnAbove30.backgroundTintList = ContextCompat.getColorStateList(
                 binding.root.context,
                 if (isMatched) android.R.color.holo_orange_dark
@@ -407,7 +418,8 @@ class BenListAdapter(
         private val clickedABHA: (item: BenBasicDomain, benId: Long, hhId: Long) -> Unit,
         private val clickedAddAllBenBtn: (item: BenBasicDomain, benId: Long, hhId: Long, isViewMode: Boolean, isIFA: Boolean) -> Unit,
         private val callBen: (ben: BenBasicDomain) -> Unit,
-        private val softDeleteBen: (ben: BenBasicDomain) -> Unit
+        private val softDeleteBen: (ben: BenBasicDomain) -> Unit,
+        private val clickedConsent: ((ben: BenBasicDomain) -> Unit)? = null
     ) {
         fun onClickedBen(item: BenBasicDomain) = clickedBen(
             item,
@@ -446,5 +458,7 @@ class BenListAdapter(
 
         fun onClickedForCall(item: BenBasicDomain) = callBen(item)
         fun onClickSoftDeleteBen(item: BenBasicDomain) = softDeleteBen(item)
+        fun onClickConsent(item: BenBasicDomain) { clickedConsent?.invoke(item) }
+        fun canOpenConsent() = clickedConsent != null
     }
 }
