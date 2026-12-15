@@ -111,7 +111,7 @@ class ConsentPreferencesViewModel @Inject constructor(
                     mode = event.record.mode,
                     languageCode = event.record.languageCode,
                     capturedBy = event.record.capturedBy,
-                    pendingSync = ConsentStatusMerge.isPendingSync(event.record),
+                    pendingSync = event.record.syncState == org.piramalswasthya.sakhi.database.room.SyncState.UNSYNCED,
                 )
             }
         } + downloaded.flatMap { (event, purposes) ->

@@ -150,62 +150,6 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun content_rejectedLocalChangeIsNotPendingAndNewerServerStatusWins() = runTest(testDispatcher) {
-        val repo = mockk<ConsentRepo>()
-        val rejected = event("new-1", 2_000L, "WITHDRAWN", "SMS", SyncState.UNSYNCED).let {
-            it.copy(record = it.record.copy(syncErrorCode = "STALE_VERSION"))
-        }
-        every { repo.observeConsentHistory(42L) } returns flowOf(listOf(rejected))
-        every { repo.observeNotices() } returns flowOf(listOf(notice()))
-        val viewModel = viewModel(
-            repo,
-            serverStatus = listOf(serverStatus("SMS", null, "GRANTED", mandatory = false)),
-            serverEvents = listOf(
-                serverEvent("c-9", "2026-12-07T09:58:12Z", """[{"purposeCode":"SMS","status":"GRANTED","versionNo":2}]"""),
-            ),
-        )
-
-        viewModel.content.test {
-            awaitItem()
-            val content = awaitItem()
-            val sms = content.current.single()
-            assertEquals("GRANTED", sms.decision)
-            assertFalse(sms.pendingSync)
-            // The rejected change stays in history, without the not-synced icon.
-            val rejectedRow = content.history.single { it.decision == "WITHDRAWN" }
-            assertFalse(rejectedRow.pendingSync)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun content_rejectedChangeNewerThanServerEventsStillDoesNotCount() = runTest(testDispatcher) {
-        // Rejected for a reason other than a newer server decision: its time is later than every
-        // downloaded event, but the server never applied it.
-        val repo = mockk<ConsentRepo>()
-        val rejected = event("new-1", 1_900_000_000_000L, "WITHDRAWN", "SMS", SyncState.UNSYNCED).let {
-            it.copy(record = it.record.copy(syncErrorCode = "VALIDATION_FAILED"))
-        }
-        every { repo.observeConsentHistory(42L) } returns flowOf(listOf(rejected))
-        every { repo.observeNotices() } returns flowOf(listOf(notice()))
-        val viewModel = viewModel(
-            repo,
-            serverStatus = listOf(serverStatus("SMS", null, "GRANTED", mandatory = false)),
-            serverEvents = listOf(
-                serverEvent("c-9", "2026-12-07T09:58:12Z", """[{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
-            ),
-        )
-
-        viewModel.content.test {
-            awaitItem()
-            val content = awaitItem()
-            assertEquals("GRANTED", content.current.single().decision)
-            assertEquals(1, content.history.count { it.decision == "WITHDRAWN" })
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
     fun content_downloadedStatusUsesTheServerExpiry() = runTest(testDispatcher) {
         val repo = mockk<ConsentRepo>()
         every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())

@@ -111,10 +111,8 @@ class ConsentRepoPreferenceTest {
     }
 
     @Test
-    fun change_basedOnASyncedLocalConsent_doesNotCarryItsServerId() = runBlocking {
-        // Not carrying a sync error over is covered by turnOff_canBeRetriedAfterTheServerRejectedTheLastOne:
-        // a consent with an error no longer counts as the current decision.
-        val base = local().copy(serverConsentId = "26120700001", syncState = SyncState.SYNCED)
+    fun change_basedOnASyncedLocalConsent_doesNotCarryItsServerIdOrError() = runBlocking {
+        val base = local().copy(serverConsentId = "26120700001", syncErrorCode = "OLD", syncState = SyncState.SYNCED)
         val repo = repository(
             history = listOf(ConsentRecordWithDecisions(base, listOf(ConsentPurposeDecisionCache("local-1", "P-REM", "GRANT", false)))),
         )
@@ -124,25 +122,6 @@ class ConsentRepoPreferenceTest {
         assertNull(record.captured.serverConsentId)
         assertNull(record.captured.syncErrorCode)
         assertEquals(SyncState.UNSYNCED, record.captured.syncState)
-    }
-
-    @Test
-    fun turnOff_canBeRetriedAfterTheServerRejectedTheLastOne() = runBlocking {
-        val granted = ConsentRecordWithDecisions(
-            local().copy(syncState = SyncState.SYNCED),
-            listOf(ConsentPurposeDecisionCache("local-1", "P-REM", "GRANT", false)),
-        )
-        val rejectedTurnOff = ConsentRecordWithDecisions(
-            local().copy(consentLocalId = "local-2", eventType = "PREFERENCE_CHANGE", capturedAt = 2_000L,
-                syncErrorCode = "VALIDATION_FAILED"),
-            listOf(ConsentPurposeDecisionCache("local-2", "P-REM", "DENY", false)),
-        )
-        val repo = repository(history = listOf(granted, rejectedTurnOff))
-
-        assertEquals(1, repo.turnOffPurposeLocally(42L, "P-REM"))
-
-        assertNull(record.captured.syncErrorCode)
-        assertEquals(listOf("P-REM" to "DENY"), decisions.captured.map { it.purposeCode to it.decision })
     }
 
     private fun status(code: String, status: String, mandatory: Boolean = false) =

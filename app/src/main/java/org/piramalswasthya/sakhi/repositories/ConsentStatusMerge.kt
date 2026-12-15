@@ -5,7 +5,6 @@ import com.google.gson.reflect.TypeToken
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.model.ConsentEventCache
 import org.piramalswasthya.sakhi.model.ConsentPurposeStatusCache
-import org.piramalswasthya.sakhi.model.ConsentRecordCache
 import org.piramalswasthya.sakhi.model.ConsentRecordWithDecisions
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -43,7 +42,6 @@ object ConsentStatusMerge {
     /**
      * Latest decision per purpose. A change not yet sent, or newer than the downloaded events for
      * that purpose, wins; otherwise the server's status does (it includes changes made by others).
-     * A change saveAll rejected never took effect, so it is left out (it stays in history).
      */
     fun latest(
         local: List<ConsentRecordWithDecisions>,
@@ -51,7 +49,7 @@ object ConsentStatusMerge {
         serverEvents: List<ConsentEventCache>,
     ): Map<String, MergedPurposeDecision> {
         val localLatest = linkedMapOf<String, MergedPurposeDecision>()
-        local.filter { it.record.syncErrorCode == null }.sortedByDescending { it.record.capturedAt }.forEach { event ->
+        local.sortedByDescending { it.record.capturedAt }.forEach { event ->
             event.decisions.forEach { decision ->
                 localLatest.putIfAbsent(
                     decision.purposeCode,
@@ -62,7 +60,7 @@ object ConsentStatusMerge {
                         isWithdrawable = false,
                         serverName = null,
                         capturedAt = event.record.capturedAt,
-                        pendingSync = isPendingSync(event.record),
+                        pendingSync = event.record.syncState == SyncState.UNSYNCED,
                     )
                 )
             }
@@ -129,13 +127,6 @@ object ConsentStatusMerge {
             seconds + fraction.take(3).padEnd(3, '0').toLong()
         }.getOrDefault(0L)
     }
-
-    /**
-     * Still waiting to be sent. A row saveAll rejected keeps UNSYNCED but is never sent again, so
-     * it is not pending: newer server events win over it and it shows no not-synced icon.
-     */
-    fun isPendingSync(record: ConsentRecordCache) =
-        record.syncState == SyncState.UNSYNCED && record.syncErrorCode == null
 
     fun isGranted(decision: String) =
         decision.equals("GRANT", ignoreCase = true) || decision.equals("GRANTED", ignoreCase = true)
