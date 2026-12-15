@@ -35,7 +35,6 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
             event("new-3", 3_000L, "GRANTED", "TREATMENT", SyncState.UNSYNCED),
         ))
         every { repo.observeNotices() } returns flowOf(listOf(notice()))
-        nothingDownloaded(repo)
         val viewModel = viewModel(repo)
 
         viewModel.content.test {
@@ -67,7 +66,6 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
             event("new-1", 1_000L, "DENY", "UNKNOWN", SyncState.SYNCED),
         ))
         every { repo.observeNotices() } returns flowOf(listOf(notice(purposesJson = "not-json")))
-        nothingDownloaded(repo)
         val viewModel = viewModel(repo)
 
         viewModel.content.test {
@@ -89,17 +87,19 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
         val repo = mockk<ConsentRepo>()
         every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
         every { repo.observeNotices() } returns flowOf(listOf(notice()))
-        every { repo.observeServerStatus(42L) } returns flowOf(listOf(
-            serverStatus("TREATMENT", "GRANTED", mandatory = true),
-            serverStatus("SMS", "WITHDRAWN", mandatory = false, versionNo = 2),
-        ))
-        every { repo.observeServerEvents(42L) } returns flowOf(listOf(
-            serverEvent("c-1", "2026-12-07T09:58:12Z",
-                """[{"purposeCode":"TREATMENT","status":"GRANTED","versionNo":1},{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
-            serverEvent("c-2", "2026-12-08T06:10:00.123Z",
-                """[{"purposeCode":"SMS","status":"WITHDRAWN","versionNo":2}]""", eventType = "WITHDRAWAL"),
-        ))
-        val viewModel = viewModel(repo)
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(
+                serverStatus("TREATMENT", null, "GRANTED", mandatory = true),
+                serverStatus("SMS", null, "WITHDRAWN", mandatory = false),
+            ),
+            serverEvents = listOf(
+                serverEvent("c-1", "2026-12-07T09:58:12Z",
+                    """[{"purposeCode":"TREATMENT","status":"GRANTED","versionNo":1},{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
+                serverEvent("c-2", "2026-12-08T06:10:00.123Z",
+                    """[{"purposeCode":"SMS","status":"WITHDRAWN","versionNo":2}]""", eventType = "WITHDRAWAL"),
+            ),
+        )
 
         viewModel.content.test {
             awaitItem()
@@ -129,11 +129,13 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
             event("new-2", 2_000L, "WITHDRAWN", "SMS", SyncState.UNSYNCED),
         ))
         every { repo.observeNotices() } returns flowOf(listOf(notice()))
-        every { repo.observeServerStatus(42L) } returns flowOf(listOf(serverStatus("SMS", "GRANTED", mandatory = false)))
-        every { repo.observeServerEvents(42L) } returns flowOf(listOf(
-            serverEvent("c-1", "2026-12-07T09:58:12Z", """[{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
-        ))
-        val viewModel = viewModel(repo)
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(serverStatus("SMS", null, "GRANTED", mandatory = false)),
+            serverEvents = listOf(
+                serverEvent("c-1", "2026-12-07T09:58:12Z", """[{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
+            ),
+        )
 
         viewModel.content.test {
             awaitItem()
@@ -152,7 +154,6 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
         val repo = mockk<ConsentRepo>()
         every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
         every { repo.observeNotices() } returns flowOf(emptyList())
-        nothingDownloaded(repo)
         io.mockk.coEvery { repo.turnOffPurposeLocally(42L, "SMS") } returns 1
         io.mockk.coEvery { repo.withdrawPurposeLocally(42L, "SMS") } returns 1
         io.mockk.coEvery { repo.withdrawAllLocally(42L) } returns 2
@@ -169,18 +170,83 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
         assertNull(viewModel.formatValidity(0L, 0))
     }
 
-    private fun viewModel(repo: ConsentRepo) = ConsentPreferencesViewModel(
-        SavedStateHandle(mapOf("beneficiaryId" to 42L)), repo
-    )
+    @Test
+    fun content_noLocalHistory_showsServerStatusWithOptionalPurposesChangeable() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(
+                serverStatus("SMS", null, "DENIED", mandatory = false),
+                serverStatus("TREATMENT", "Treatment", "GRANTED", mandatory = true),
+            )
+        )
 
-    /** Nothing downloaded by getAll. */
-    private fun nothingDownloaded(repo: ConsentRepo) {
-        every { repo.observeServerStatus(42L) } returns flowOf(emptyList())
-        every { repo.observeServerEvents(42L) } returns flowOf(emptyList())
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            assertTrue(content.hasConsent)
+            assertTrue(content.history.isEmpty())
+            assertEquals(listOf("TREATMENT", "SMS"), content.current.map { it.code })
+            val treatment = content.current.first()
+            assertEquals("GRANTED", treatment.decision)
+            assertTrue(treatment.mandatory)
+            assertFalse(treatment.withdrawable)
+            assertFalse(treatment.pendingSync)
+            val sms = content.current.last()
+            assertEquals("SMS reminders", sms.name)
+            assertEquals("DENIED", sms.decision)
+            // Optional and withdrawable on the server: Turn off/Withdraw work without a local record.
+            assertTrue(sms.withdrawable)
+            assertNull(sms.validityDays)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
-    private fun serverStatus(code: String, status: String, mandatory: Boolean, versionNo: Int = 1) =
-        ConsentPurposeStatusCache(1001L, code, null, mandatory, !mandatory, status, null, versionNo)
+    @Test
+    fun content_localHistoryWinsOverServerStatus() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(listOf(
+            event("new-1", 1_000L, "GRANT", "TREATMENT", SyncState.SYNCED),
+        ))
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(serverStatus("TREATMENT", "Treatment", "WITHDRAWN", mandatory = true))
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            assertEquals("GRANT", content.current.single().decision)
+            assertEquals(1, content.history.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun serverStatus(code: String, name: String?, status: String, mandatory: Boolean) =
+        ConsentPurposeStatusCache(
+            benRegId = 10703142L,
+            purposeCode = code,
+            name = name,
+            isMandatory = mandatory,
+            isWithdrawable = !mandatory,
+            status = status,
+            validUntil = null,
+            versionNo = 1,
+        )
+
+    /** Stubs what getAll downloaded for the beneficiary; nothing unless a test passes it. */
+    private fun viewModel(
+        repo: ConsentRepo,
+        serverStatus: List<ConsentPurposeStatusCache> = emptyList(),
+        serverEvents: List<ConsentEventCache> = emptyList(),
+    ): ConsentPreferencesViewModel {
+        every { repo.observeServerPurposeStatus(42L) } returns flowOf(serverStatus)
+        every { repo.observeServerEvents(42L) } returns flowOf(serverEvents)
+        return ConsentPreferencesViewModel(SavedStateHandle(mapOf("beneficiaryId" to 42L)), repo)
+    }
 
     private fun serverEvent(consentId: String, capturedAt: String, purposesJson: String, eventType: String = "NEW") =
         ConsentEventCache(

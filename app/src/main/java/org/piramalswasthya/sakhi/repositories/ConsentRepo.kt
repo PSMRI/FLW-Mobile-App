@@ -69,10 +69,6 @@ class ConsentRepo @Inject constructor(
 
     fun observeBeneficiaryIdsWithConsent(): Flow<List<Long>> = consentDao.observeBeneficiaryIdsWithConsent()
 
-    /** Status per purpose downloaded by getAll (what the server knows, by anyone). */
-    fun observeServerStatus(beneficiaryId: Long): Flow<List<ConsentPurposeStatusCache>> =
-        consentDao.observeServerStatus(beneficiaryId)
-
     /** Consent events downloaded by getAll. */
     fun observeServerEvents(beneficiaryId: Long): Flow<List<ConsentEventCache>> =
         consentDao.observeServerEvents(beneficiaryId)
@@ -80,12 +76,16 @@ class ConsentRepo @Inject constructor(
     fun observeConsentHistory(beneficiaryId: Long): Flow<List<ConsentRecordWithDecisions>> =
         consentDao.observeConsentHistory(beneficiaryId)
 
+    /** Status per purpose downloaded by getAll (what the server knows, by anyone). */
+    fun observeServerPurposeStatus(beneficiaryId: Long): Flow<List<ConsentPurposeStatusCache>> =
+        consentDao.observePurposeStatusForBeneficiary(beneficiaryId)
+
     /** Checks the locally saved Treatment decision used by beneficiary-care modules. */
     suspend fun checkTreatmentConsent(beneficiaryId: Long): ConsentAccessResult = withContext(Dispatchers.IO) {
         val history = consentDao.getConsentHistory(beneficiaryId)
             .filter { it.record.context == ConsentContext.REGISTRATION }
             .sortedByDescending { it.record.capturedAt }
-        if (history.isEmpty()) return@withContext ConsentAccessResult(false, ConsentAccessReason.NOT_FOUND)
+        if (history.isEmpty()) return@withContext serverTreatmentConsent(beneficiaryId)
 
         // Registration is the primary capture point. If the active notice no longer exposes a
         // resolvable Treatment purpose code, reuse this beneficiary's accepted local capture
@@ -110,18 +110,12 @@ class ConsentRepo @Inject constructor(
             ?: history.asSequence().flatMap { it.decisions.asSequence() }
                 .firstOrNull { it.purposeCode.equals("TREATMENT", ignoreCase = true) }
                 ?.purposeCode
-            ?: return@withContext ConsentAccessResult(
-                allowed = hasAcceptedRegistrationConsent,
-                reason = if (hasAcceptedRegistrationConsent) null else ConsentAccessReason.NOT_FOUND,
-            )
+            ?: return@withContext noLocalTreatmentDecision(beneficiaryId, hasAcceptedRegistrationConsent)
 
         val latest = history.firstNotNullOfOrNull { event ->
             event.decisions.firstOrNull { it.purposeCode.equals(purposeCode, ignoreCase = true) }
                 ?.let { it to event.record }
-        } ?: return@withContext ConsentAccessResult(
-            allowed = hasAcceptedRegistrationConsent,
-            reason = if (hasAcceptedRegistrationConsent) null else ConsentAccessReason.NOT_FOUND,
-        )
+        } ?: return@withContext noLocalTreatmentDecision(beneficiaryId, hasAcceptedRegistrationConsent)
         val (decision, record) = latest
 
         if (decision.decision.equals("WITHDRAWN", ignoreCase = true)) {
@@ -154,6 +148,40 @@ class ConsentRepo @Inject constructor(
             }
         }
         ConsentAccessResult(allowed = true)
+    }
+
+    /**
+     * The phone has consents for the beneficiary but none decides Treatment, e.g. only a
+     * preference change made after a reinstall. An accepted registration consent here still
+     * counts; otherwise the downloaded server status decides.
+     */
+    private suspend fun noLocalTreatmentDecision(beneficiaryId: Long, hasAcceptedRegistrationConsent: Boolean) =
+        if (hasAcceptedRegistrationConsent) ConsentAccessResult(allowed = true)
+        else serverTreatmentConsent(beneficiaryId)
+
+    private suspend fun serverTreatmentConsent(beneficiaryId: Long): ConsentAccessResult {
+        val notFound = ConsentAccessResult(false, ConsentAccessReason.NOT_FOUND)
+        val benRegId = consentDao.getBenRegId(beneficiaryId)?.takeIf { it > 0 } ?: return notFound
+        val treatmentCodes = consentDao.getNotices(ConsentContext.REGISTRATION)
+            .flatMap(::noticePurposes)
+            .filter { purpose ->
+                purpose.name?.trim()?.contains("treatment", ignoreCase = true) == true ||
+                    purpose.purposeCode?.contains("TREAT", ignoreCase = true) == true
+            }
+            .mapNotNull { it.purposeCode }
+            .toSet()
+        val status = consentDao.getPurposeStatus(benRegId).firstOrNull { status ->
+            status.purposeCode in treatmentCodes ||
+                status.name?.trim()?.contains("treatment", ignoreCase = true) == true
+        } ?: return notFound
+        return when (status.status.uppercase()) {
+            "GRANTED" -> ConsentAccessResult(allowed = true)
+            "WITHDRAWN" -> ConsentAccessResult(false, ConsentAccessReason.WITHDRAWN)
+            "DENIED" -> ConsentAccessResult(false, ConsentAccessReason.DENIED)
+            "EXPIRED" -> ConsentAccessResult(false, ConsentAccessReason.EXPIRED)
+            "RECONSENT_REQUIRED" -> ConsentAccessResult(false, ConsentAccessReason.RECONSENT_REQUIRED)
+            else -> notFound
+        }
     }
 
     /** Appends a local preference event. Only the selected purpose gets a new decision. */

@@ -94,6 +94,14 @@ interface ConsentDao {
     )
     fun observeBeneficiaryIdsWithConsent(): Flow<List<Long>>
 
+    /** getAll's current status per purpose for a beneficiary, found through its benRegId. */
+    @Query(
+        "SELECT CONSENT_PURPOSE_STATUS.* FROM CONSENT_PURPOSE_STATUS " +
+                "INNER JOIN BENEFICIARY ON BENEFICIARY.benRegId = CONSENT_PURPOSE_STATUS.benRegId " +
+                "WHERE BENEFICIARY.beneficiaryId = :beneficiaryId AND BENEFICIARY.benRegId > 0"
+    )
+    fun observePurposeStatusForBeneficiary(beneficiaryId: Long): Flow<List<ConsentPurposeStatusCache>>
+
     @Transaction
     @Query("SELECT * FROM CONSENT_RECORD WHERE beneficiaryId = :beneficiaryId ORDER BY capturedAt DESC")
     fun observeConsentHistory(beneficiaryId: Long): Flow<List<ConsentRecordWithDecisions>>
@@ -203,13 +211,6 @@ interface ConsentDao {
     /** Current status per purpose downloaded by getAll, for the versions sent with a change. */
     @Query("SELECT * FROM CONSENT_PURPOSE_STATUS WHERE benRegId = :benRegId")
     suspend fun getPurposeStatus(benRegId: Long): List<ConsentPurposeStatusCache>
-
-    /** getAll's current status per purpose for a beneficiary, found through its benRegId. */
-    @Query(
-        "SELECT s.* FROM CONSENT_PURPOSE_STATUS s INNER JOIN BENEFICIARY b ON b.benRegId = s.benRegId " +
-                "WHERE b.beneficiaryId = :beneficiaryId AND b.benRegId > 0"
-    )
-    fun observeServerStatus(beneficiaryId: Long): Flow<List<ConsentPurposeStatusCache>>
 
     /** Consent events getAll downloaded for a beneficiary, found through its benRegId. */
     @Query(

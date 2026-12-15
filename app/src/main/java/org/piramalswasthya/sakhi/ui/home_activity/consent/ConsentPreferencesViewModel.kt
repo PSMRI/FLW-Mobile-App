@@ -55,7 +55,7 @@ class ConsentPreferencesViewModel @Inject constructor(
     val content = combine(
         consentRepo.observeConsentHistory(beneficiaryId),
         consentRepo.observeNotices(),
-        consentRepo.observeServerStatus(beneficiaryId),
+        consentRepo.observeServerPurposeStatus(beneficiaryId),
         consentRepo.observeServerEvents(beneficiaryId),
     ) { events, notices, serverStatus, serverEvents ->
         val purposeDetails = notices.flatMap { notice ->
