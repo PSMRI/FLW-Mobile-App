@@ -33,6 +33,7 @@ import org.piramalswasthya.sakhi.model.ConsentNoticePurposeDto
 import org.piramalswasthya.sakhi.model.ConsentParty
 import org.piramalswasthya.sakhi.model.ConsentPurpose
 import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
+import org.piramalswasthya.sakhi.model.ConsentPurposeStatusCache
 import org.piramalswasthya.sakhi.model.ConsentRecordCache
 import org.piramalswasthya.sakhi.model.ConsentRecordWithDecisions
 import org.piramalswasthya.sakhi.network.AmritApiService
@@ -70,12 +71,15 @@ class ConsentRepo @Inject constructor(
     fun observeConsentHistory(beneficiaryId: Long): Flow<List<ConsentRecordWithDecisions>> =
         consentDao.observeConsentHistory(beneficiaryId)
 
+    fun observeServerPurposeStatus(beneficiaryId: Long): Flow<List<ConsentPurposeStatusCache>> =
+        consentDao.observePurposeStatusForBeneficiary(beneficiaryId)
+
     /** Checks the locally saved Treatment decision used by beneficiary-care modules. */
     suspend fun checkTreatmentConsent(beneficiaryId: Long): ConsentAccessResult = withContext(Dispatchers.IO) {
         val history = consentDao.getConsentHistory(beneficiaryId)
             .filter { it.record.context == ConsentContext.REGISTRATION }
             .sortedByDescending { it.record.capturedAt }
-        if (history.isEmpty()) return@withContext ConsentAccessResult(false, ConsentAccessReason.NOT_FOUND)
+        if (history.isEmpty()) return@withContext serverTreatmentConsent(beneficiaryId)
 
         // Registration is the primary capture point. If the active notice no longer exposes a
         // resolvable Treatment purpose code, reuse this beneficiary's accepted local capture
@@ -144,6 +148,31 @@ class ConsentRepo @Inject constructor(
             }
         }
         ConsentAccessResult(allowed = true)
+    }
+
+    private suspend fun serverTreatmentConsent(beneficiaryId: Long): ConsentAccessResult {
+        val notFound = ConsentAccessResult(false, ConsentAccessReason.NOT_FOUND)
+        val benRegId = consentDao.getBenRegId(beneficiaryId)?.takeIf { it > 0 } ?: return notFound
+        val treatmentCodes = consentDao.getNotices(ConsentContext.REGISTRATION)
+            .flatMap(::noticePurposes)
+            .filter { purpose ->
+                purpose.name?.trim()?.contains("treatment", ignoreCase = true) == true ||
+                    purpose.purposeCode?.contains("TREAT", ignoreCase = true) == true
+            }
+            .mapNotNull { it.purposeCode }
+            .toSet()
+        val status = consentDao.getPurposeStatus(benRegId).firstOrNull { status ->
+            status.purposeCode in treatmentCodes ||
+                status.name?.trim()?.contains("treatment", ignoreCase = true) == true
+        } ?: return notFound
+        return when (status.status.uppercase()) {
+            "GRANTED" -> ConsentAccessResult(allowed = true)
+            "WITHDRAWN" -> ConsentAccessResult(false, ConsentAccessReason.WITHDRAWN)
+            "DENIED" -> ConsentAccessResult(false, ConsentAccessReason.DENIED)
+            "EXPIRED" -> ConsentAccessResult(false, ConsentAccessReason.EXPIRED)
+            "RECONSENT_REQUIRED" -> ConsentAccessResult(false, ConsentAccessReason.RECONSENT_REQUIRED)
+            else -> notFound
+        }
     }
 
     /** Appends a local preference event. Only the selected purpose gets a new decision. */

@@ -82,8 +82,26 @@ interface ConsentDao {
     @Query("SELECT * FROM CONSENT_RECORD WHERE consentLocalId = :consentLocalId LIMIT 1")
     suspend fun getRecord(consentLocalId: String): ConsentRecordCache?
 
-    @Query("SELECT DISTINCT beneficiaryId FROM CONSENT_RECORD WHERE beneficiaryId IS NOT NULL")
+    @Query(
+        "SELECT DISTINCT beneficiaryId FROM CONSENT_RECORD WHERE beneficiaryId IS NOT NULL " +
+                "UNION SELECT BENEFICIARY.beneficiaryId FROM BENEFICIARY " +
+                "INNER JOIN CONSENT_PURPOSE_STATUS ON CONSENT_PURPOSE_STATUS.benRegId = BENEFICIARY.benRegId " +
+                "WHERE BENEFICIARY.benRegId > 0"
+    )
     fun observeBeneficiaryIdsWithConsent(): Flow<List<Long>>
+
+    @Query("SELECT benRegId FROM BENEFICIARY WHERE beneficiaryId = :beneficiaryId LIMIT 1")
+    suspend fun getBenRegId(beneficiaryId: Long): Long?
+
+    @Query("SELECT * FROM CONSENT_PURPOSE_STATUS WHERE benRegId = :benRegId")
+    suspend fun getPurposeStatus(benRegId: Long): List<ConsentPurposeStatusCache>
+
+    @Query(
+        "SELECT CONSENT_PURPOSE_STATUS.* FROM CONSENT_PURPOSE_STATUS " +
+                "INNER JOIN BENEFICIARY ON BENEFICIARY.benRegId = CONSENT_PURPOSE_STATUS.benRegId " +
+                "WHERE BENEFICIARY.beneficiaryId = :beneficiaryId AND BENEFICIARY.benRegId > 0"
+    )
+    fun observePurposeStatusForBeneficiary(beneficiaryId: Long): Flow<List<ConsentPurposeStatusCache>>
 
     @Transaction
     @Query("SELECT * FROM CONSENT_RECORD WHERE beneficiaryId = :beneficiaryId ORDER BY capturedAt DESC")
