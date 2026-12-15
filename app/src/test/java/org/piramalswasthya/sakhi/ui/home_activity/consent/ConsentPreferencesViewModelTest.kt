@@ -206,6 +206,54 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun content_downloadedStatusUsesTheServerExpiry() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(
+                // The notice gives Treatment 365 days, but the server's own expiry wins.
+                serverStatus("TREATMENT", null, "GRANTED", mandatory = true).copy(validUntil = "2027-12-07T09:58:12Z"),
+                // No server expiry: none is shown, rather than one counted from an event time.
+                serverStatus("SMS", null, "GRANTED", mandatory = false),
+            ),
+            serverEvents = listOf(
+                serverEvent("c-1", "2026-12-07T09:58:12Z", """[{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
+            ),
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            assertEquals(1828173492000L, content.current.single { it.code == "TREATMENT" }.validUntil)
+            assertNull(content.current.single { it.code == "SMS" }.validUntil)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun content_localDecisionExpiryIsCountedFromWhenItWasCaptured() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(listOf(
+            event("new-1", 5_000L, "GRANT", "TREATMENT", SyncState.UNSYNCED),
+        ))
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(serverStatus("TREATMENT", null, "GRANTED", mandatory = true).copy(validUntil = "2027-12-07T09:58:12Z")),
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            // Unsent local consent wins, so its own expiry (notice: 365 days) applies.
+            assertEquals(5_000L + 365L * 24 * 60 * 60 * 1000, content.current.single().validUntil)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun content_unsentLocalChangeWithoutErrorStaysPending() = runTest(testDispatcher) {
         val repo = mockk<ConsentRepo>()
         every { repo.observeConsentHistory(42L) } returns flowOf(listOf(

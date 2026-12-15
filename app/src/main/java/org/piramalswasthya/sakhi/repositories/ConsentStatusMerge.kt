@@ -23,6 +23,10 @@ data class MergedPurposeDecision(
     val serverName: String?,
     val capturedAt: Long,
     val pendingSync: Boolean,
+    /** True when [decision] is the server's downloaded status, not a change on this phone. */
+    val fromServer: Boolean = false,
+    /** The server's expiry for [decision] (ISO-8601 UTC); only set when [fromServer]. */
+    val serverValidUntil: String? = null,
 )
 
 /** One entry of a downloaded event's `purposes`. */
@@ -86,6 +90,8 @@ object ConsentStatusMerge {
                     serverName = server.name,
                     capturedAt = serverTimes[code] ?: mine?.capturedAt ?: 0L,
                     pendingSync = false,
+                    fromServer = true,
+                    serverValidUntil = server.validUntil,
                 )
             }
         }

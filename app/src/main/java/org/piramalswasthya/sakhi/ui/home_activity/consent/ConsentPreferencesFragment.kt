@@ -133,7 +133,7 @@ class ConsentPreferencesFragment : Fragment() {
                     13f, true, chip = true
                 ))
                 if (!state.mandatory && isGranted(state.decision)) {
-                    viewModel.formatValidity(state.updatedAt, state.validityDays)?.let {
+                    state.validUntil?.let(viewModel::formatDate)?.let {
                         badges.addView(label(getString(R.string.dpdp_valid_until, it), 13f, false, secondary = true))
                     }
                 }

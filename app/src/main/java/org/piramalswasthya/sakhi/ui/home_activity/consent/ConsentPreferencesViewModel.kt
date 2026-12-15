@@ -33,6 +33,8 @@ class ConsentPreferencesViewModel @Inject constructor(
         val validityDays: Int?,
         val updatedAt: Long,
         val pendingSync: Boolean,
+        /** When the decision expires: the server's validUntil for downloaded status, else worked out locally. */
+        val validUntil: Long? = null,
     )
 
     data class HistoryState(
@@ -88,6 +90,14 @@ class ConsentPreferencesViewModel @Inject constructor(
                 validityDays = detail?.validityDays,
                 updatedAt = value.capturedAt,
                 pendingSync = value.pendingSync,
+                // The server's expiry is authoritative (null means none); a local decision's is
+                // counted from when it was captured.
+                validUntil = if (value.fromServer) {
+                    ConsentStatusMerge.parseIsoUtc(value.serverValidUntil).takeIf { it > 0L }
+                } else {
+                    detail?.validityDays?.takeIf { it > 0 }
+                        ?.let { value.capturedAt + TimeUnit.DAYS.toMillis(it.toLong()) }
+                },
             )
         }.sortedWith(compareByDescending<PurposeState> { it.mandatory }.thenBy { it.name })
 
@@ -126,9 +136,11 @@ class ConsentPreferencesViewModel @Inject constructor(
 
     fun formatValidity(capturedAt: Long, validityDays: Int?): String? {
         if (validityDays == null || validityDays <= 0) return null
-        val date = capturedAt + TimeUnit.DAYS.toMillis(validityDays.toLong())
-        return java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date(date))
+        return formatDate(capturedAt + TimeUnit.DAYS.toMillis(validityDays.toLong()))
     }
+
+    fun formatDate(millis: Long): String =
+        java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date(millis))
 
     suspend fun applyLocalChange(action: String, purposeCode: String?): Int? = when (action) {
         "TURN_OFF" -> purposeCode?.let { consentRepo.turnOffPurposeLocally(beneficiaryId, it) } ?: 0
