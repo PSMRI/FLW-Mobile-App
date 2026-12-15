@@ -127,13 +127,6 @@ class PncFormFragment : Fragment() {
             }
         }
 
-        viewModel.showIncentiveAlert.observe(viewLifecycleOwner) { shouldShow ->
-            if (shouldShow) {
-                showIncentiveAlert()
-                viewModel.incentiveAlertShown()
-            }
-        }
-
         viewModel.benName.observe(viewLifecycleOwner) { binding.tvBenName.text = it }
         viewModel.benAgeGender.observe(viewLifecycleOwner) { binding.tvAgeGender.text = it }
 
@@ -287,12 +280,6 @@ class PncFormFragment : Fragment() {
 
     private fun isDeliveryDischargeUploaded(): Boolean =
         deliveryDischargeUris.values.any { it != null }
-
-    private fun showIncentiveAlert() = showReminderDialog(
-        title = getString(R.string.reminder),
-        message = getString(R.string.do_you_want_to_upload_delivery_discharge_summary),
-        positiveText = getString(R.string.ok)
-    )
 
     private fun showUploadReminderDialog() = showReminderDialog(
         title = getString(R.string.reminder),

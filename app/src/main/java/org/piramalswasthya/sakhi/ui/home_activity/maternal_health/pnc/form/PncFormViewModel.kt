@@ -80,19 +80,8 @@ class PncFormViewModel @Inject constructor(
     private lateinit var pncCache: PNCVisitCache
     var deliveryOutcome: DeliveryOutcomeCache? = null
 
-    private val _showIncentiveAlert = MutableLiveData<Boolean>()
-    val showIncentiveAlert: LiveData<Boolean> get() = _showIncentiveAlert
-
     private val _navigateToMdsr = MutableLiveData<Boolean>()
     val navigateToMdsr: LiveData<Boolean> get() = _navigateToMdsr
-
-    fun triggerIncentiveAlert() {
-        _showIncentiveAlert.value = true
-    }
-
-    fun incentiveAlertShown() {
-        _showIncentiveAlert.value = false
-    }
 
     fun getIndexDeliveryDischargeSummary1() = dataset.getIndexDeliveryDischargeSummary1()
     fun getIndexDeliveryDischargeSummary2() = dataset.getIndexDeliveryDischargeSummary2()

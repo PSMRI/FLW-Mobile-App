@@ -626,16 +626,6 @@ class PncFormDataset(
                 val selected = contraceptionMethod.entries?.getOrNull(index)?.trim() ?: ""
                 Timber.d("Selected contraception: '$selected' (index=$index)")
 
-                val requiresIncentiveAlert = selected.isNotEmpty() &&
-                        !selected.equals("CONDOM", ignoreCase = true) &&
-                        !selected.equals(contraceptionMethod.entries!!.last().trim(), ignoreCase = true)
-
-                if (requiresIncentiveAlert) {
-                    if (!BuildConfig.FLAVOR.contains("mitanin", ignoreCase = true)) {
-                        viewModel?.triggerIncentiveAlert()
-                    }
-                }
-
                 val anyOtherValue = contraceptionMethod.entries!!.last().trim()
                 val result1 = if (selected.equals(anyOtherValue, ignoreCase = true)) {
                     Timber.d("Will add OtherPPCMethod")
