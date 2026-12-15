@@ -109,13 +109,18 @@ object ConsentStatusMerge {
             .orEmpty()
     }.getOrDefault(emptyList())
 
-    /** Server times are ISO-8601 UTC, e.g. 2026-12-07T09:58:12Z (fractions ignored); 0 if unreadable. */
+    /**
+     * Server times are ISO-8601 UTC, e.g. 2026-12-07T09:58:12Z or 2026-12-07T09:58:12.123456Z.
+     * Fractions are kept to the millisecond, as local times are in milliseconds; 0 if unreadable.
+     */
     fun parseIsoUtc(value: String?): Long {
         if (value == null || value.length < 19) return 0L
         return runCatching {
-            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+            val seconds = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
                 timeZone = TimeZone.getTimeZone("UTC")
-            }.parse(value.substring(0, 19))?.time ?: 0L
+            }.parse(value.substring(0, 19))?.time ?: return@runCatching 0L
+            val fraction = if (value.getOrNull(19) == '.') value.drop(20).takeWhile { it.isDigit() } else ""
+            seconds + fraction.take(3).padEnd(3, '0').toLong()
         }.getOrDefault(0L)
     }
 

@@ -110,7 +110,7 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
             assertEquals("Treatment", content.current[0].name)
             assertEquals("WITHDRAWN", content.current[1].decision)
             assertFalse(content.current[1].pendingSync)
-            assertEquals(1796710200000L, content.current[1].updatedAt) // 2026-12-08T06:10:00Z
+            assertEquals(1796710200123L, content.current[1].updatedAt) // 2026-12-08T06:10:00.123Z
             assertEquals(3, content.history.size)
             assertEquals("WITHDRAWN", content.history.first().decision)
             assertEquals("READ_ALOUD", content.history.first().mode)
