@@ -15,6 +15,7 @@ import org.junit.Test
 import org.piramalswasthya.sakhi.base.BaseViewModelTest
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.model.ConsentContext
+import org.piramalswasthya.sakhi.model.ConsentEventCache
 import org.piramalswasthya.sakhi.model.ConsentNoticeCache
 import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
 import org.piramalswasthya.sakhi.model.ConsentPurposeStatusCache
@@ -81,6 +82,148 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun content_showsDownloadedConsentWhenNothingWasCapturedOnThisPhone() = runTest(testDispatcher) {
+        // After a reinstall: no local records, only what getAll downloaded.
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(
+                serverStatus("TREATMENT", null, "GRANTED", mandatory = true),
+                serverStatus("SMS", null, "WITHDRAWN", mandatory = false),
+            ),
+            serverEvents = listOf(
+                serverEvent("c-1", "2026-12-07T09:58:12Z",
+                    """[{"purposeCode":"TREATMENT","status":"GRANTED","versionNo":1},{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
+                serverEvent("c-2", "2026-12-08T06:10:00.123Z",
+                    """[{"purposeCode":"SMS","status":"WITHDRAWN","versionNo":2}]""", eventType = "WITHDRAWAL"),
+            ),
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            assertTrue(content.hasConsent)
+            assertEquals(listOf("TREATMENT", "SMS"), content.current.map { it.code })
+            assertEquals("GRANTED", content.current[0].decision)
+            assertEquals("Treatment", content.current[0].name)
+            assertEquals("WITHDRAWN", content.current[1].decision)
+            assertFalse(content.current[1].pendingSync)
+            assertEquals(1796710200123L, content.current[1].updatedAt) // 2026-12-08T06:10:00.123Z
+            assertEquals(3, content.history.size)
+            assertEquals("WITHDRAWN", content.history.first().decision)
+            assertEquals("READ_ALOUD", content.history.first().mode)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun content_prefersUnsentLocalChangeAndSkipsEventsThisPhoneSent() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        val sent = event("new-1", 1_000L, "GRANT", "SMS", SyncState.SYNCED).let {
+            it.copy(record = it.record.copy(serverConsentId = "c-1"))
+        }
+        every { repo.observeConsentHistory(42L) } returns flowOf(listOf(
+            sent,
+            event("new-2", 2_000L, "WITHDRAWN", "SMS", SyncState.UNSYNCED),
+        ))
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(serverStatus("SMS", null, "GRANTED", mandatory = false)),
+            serverEvents = listOf(
+                serverEvent("c-1", "2026-12-07T09:58:12Z", """[{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
+            ),
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            val sms = content.current.single()
+            assertEquals("WITHDRAWN", sms.decision)
+            assertTrue(sms.pendingSync)
+            // c-1 is the phone's own consent: shown once, from the local record.
+            assertEquals(2, content.history.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun content_downloadedStatusUsesTheServerExpiry() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(
+                // The notice gives Treatment 365 days, but the server's own expiry wins.
+                serverStatus("TREATMENT", null, "GRANTED", mandatory = true).copy(validUntil = "2027-12-07T09:58:12Z"),
+                // No server expiry: none is shown, rather than one counted from an event time.
+                serverStatus("SMS", null, "GRANTED", mandatory = false),
+            ),
+            serverEvents = listOf(
+                serverEvent("c-1", "2026-12-07T09:58:12Z", """[{"purposeCode":"SMS","status":"GRANTED","versionNo":1}]"""),
+            ),
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            assertEquals(1828173492000L, content.current.single { it.code == "TREATMENT" }.validUntil)
+            assertNull(content.current.single { it.code == "SMS" }.validUntil)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun content_localDecisionExpiryIsCountedFromWhenItWasCaptured() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(listOf(
+            event("new-1", 5_000L, "GRANT", "TREATMENT", SyncState.UNSYNCED),
+        ))
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(serverStatus("TREATMENT", null, "GRANTED", mandatory = true).copy(validUntil = "2027-12-07T09:58:12Z")),
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            // Unsent local consent wins, so its own expiry (notice: 365 days) applies.
+            assertEquals(5_000L + 365L * 24 * 60 * 60 * 1000, content.current.single().validUntil)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun content_unsentLocalChangeWithoutErrorStaysPending() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(listOf(
+            event("new-1", 2_000L, "WITHDRAWN", "SMS", SyncState.UNSYNCED),
+        ))
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(serverStatus("SMS", null, "GRANTED", mandatory = false)),
+            serverEvents = listOf(
+                serverEvent("c-9", "2026-12-07T09:58:12Z", """[{"purposeCode":"SMS","status":"GRANTED","versionNo":2}]"""),
+            ),
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            val sms = content.current.single()
+            assertEquals("WITHDRAWN", sms.decision)
+            assertTrue(sms.pendingSync)
+            assertTrue(content.history.single { it.decision == "WITHDRAWN" }.pendingSync)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun applyLocalChange_routesSupportedLocalActionsAndRejectsUnknownAction() = runTest(testDispatcher) {
         val repo = mockk<ConsentRepo>()
         every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
@@ -102,7 +245,7 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun content_noLocalHistory_showsServerStatusReadOnly() = runTest(testDispatcher) {
+    fun content_noLocalHistory_showsServerStatusWithOptionalPurposesChangeable() = runTest(testDispatcher) {
         val repo = mockk<ConsentRepo>()
         every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
         every { repo.observeNotices() } returns flowOf(listOf(notice()))
@@ -128,7 +271,8 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
             val sms = content.current.last()
             assertEquals("SMS reminders", sms.name)
             assertEquals("DENIED", sms.decision)
-            assertFalse(sms.withdrawable)
+            // Optional and withdrawable on the server: Turn off/Withdraw work without a local record.
+            assertTrue(sms.withdrawable)
             assertNull(sms.validityDays)
             cancelAndIgnoreRemainingEvents()
         }
@@ -167,13 +311,32 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
             versionNo = 1,
         )
 
+    /** Stubs what getAll downloaded for the beneficiary; nothing unless a test passes it. */
     private fun viewModel(
         repo: ConsentRepo,
         serverStatus: List<ConsentPurposeStatusCache> = emptyList(),
+        serverEvents: List<ConsentEventCache> = emptyList(),
     ): ConsentPreferencesViewModel {
         every { repo.observeServerPurposeStatus(42L) } returns flowOf(serverStatus)
+        every { repo.observeServerEvents(42L) } returns flowOf(serverEvents)
         return ConsentPreferencesViewModel(SavedStateHandle(mapOf("beneficiaryId" to 42L)), repo)
     }
+
+    private fun serverEvent(consentId: String, capturedAt: String, purposesJson: String, eventType: String = "NEW") =
+        ConsentEventCache(
+            consentId = consentId,
+            benRegId = 1001L,
+            eventType = eventType,
+            consentingParty = "SELF",
+            noticeVersionId = 1L,
+            languageCode = "hi",
+            mode = "READ_ALOUD",
+            capturedBy = 512,
+            capturedAt = capturedAt,
+            serviceLine = "FLW",
+            purposesJson = purposesJson,
+            withdrawalReason = null,
+        )
 
     private fun event(
         id: String,

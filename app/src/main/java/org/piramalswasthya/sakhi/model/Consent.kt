@@ -378,6 +378,33 @@ data class ConsentSyncRow(
     val localId: String,
     val type: String,
     val consent: ConsentSyncBody? = null,
+    /** Only for PREFERENCE: turning purposes off. */
+    val preference: ConsentSyncPreference? = null,
+    /** Only for WITHDRAWAL. */
+    val withdrawal: ConsentSyncWithdrawal? = null,
+    /** Required for PREFERENCE and WITHDRAWAL (a consent carries its own). */
+    val beneficiaryRegId: Long? = null,
+    /** ISO-8601 UTC device time of the action. Required for PREFERENCE and WITHDRAWAL. */
+    val capturedAt: String? = null,
+)
+
+/** Body of a PREFERENCE row: purposes turned off. */
+data class ConsentSyncPreference(
+    val purposeCodes: List<String>,
+    /** DENY only; turning a purpose back on is a new consent. */
+    val decision: String,
+    /** Exactly the codes in [purposeCodes], each with the versionNo last downloaded. */
+    val versions: Map<String, Int>,
+    val deviceId: String?,
+)
+
+/** Body of a WITHDRAWAL row. */
+data class ConsentSyncWithdrawal(
+    val purposeCodes: List<String>,
+    /** Last downloaded versions; may be empty. */
+    val versions: Map<String, Int>,
+    val reason: String? = null,
+    val deviceId: String?,
 )
 
 data class ConsentSyncBody(

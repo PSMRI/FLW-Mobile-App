@@ -109,6 +109,47 @@ class ConsentRepoAccessTest {
     }
 
     @Test
+    fun checkTreatmentConsent_onlyLocalPreferenceChange_usesServerTreatmentStatus() = runBlocking {
+        // After a reinstall the worker turned off reminders: the phone now has a record, but it
+        // says nothing about Treatment, which only the downloaded status knows.
+        val preferenceChange = event(decision = "GRANT").let {
+            ConsentRecordWithDecisions(
+                it.record.copy(eventType = "PREFERENCE_CHANGE", mode = "PREFERENCE_CENTER", workerConfirmed = false),
+                listOf(ConsentPurposeDecisionCache("local-1", "P-REM", "DENY", false)),
+            )
+        }
+        val repo = repository(
+            history = listOf(preferenceChange),
+            benRegId = 10703142L,
+            serverStatus = listOf(serverStatus("P-TRT", "Treatment", "GRANTED"))
+        )
+
+        val result = repo.checkTreatmentConsent(42L)
+
+        assertTrue(result.allowed)
+        assertEquals(null, result.reason)
+    }
+
+    @Test
+    fun checkTreatmentConsent_acceptedLocalRegistrationWithoutTreatmentCode_isAllowedWithoutServer() = runBlocking {
+        // Accepted registration consent on the phone, but no notice or decision names Treatment:
+        // the local acceptance still counts, even if the downloaded status says otherwise.
+        val accepted = event(decision = "GRANT").let {
+            ConsentRecordWithDecisions(it.record, listOf(ConsentPurposeDecisionCache("local-1", "P-REG", "GRANT", true)))
+        }
+        val repo = repository(
+            history = listOf(accepted),
+            benRegId = 10703142L,
+            serverStatus = listOf(serverStatus("P-TRT", "Treatment", "WITHDRAWN"))
+        )
+
+        val result = repo.checkTreatmentConsent(42L)
+
+        assertTrue(result.allowed)
+        assertEquals(null, result.reason)
+    }
+
+    @Test
     fun checkTreatmentConsent_noLocalHistory_serverHasNoTreatmentPurpose_isNotFound() = runBlocking {
         val repo = repository(
             history = emptyList(),

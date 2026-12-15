@@ -23,6 +23,7 @@ import org.piramalswasthya.sakhi.model.ConsentContext
 import org.piramalswasthya.sakhi.model.ConsentAccessReason
 import org.piramalswasthya.sakhi.model.ConsentAccessResult
 import org.piramalswasthya.sakhi.model.ConsentDeclarationWording
+import org.piramalswasthya.sakhi.model.ConsentEventCache
 import org.piramalswasthya.sakhi.model.ConsentEvidenceCache
 import org.piramalswasthya.sakhi.model.ConsentEvidenceType
 import org.piramalswasthya.sakhi.model.ConsentMode
@@ -68,9 +69,14 @@ class ConsentRepo @Inject constructor(
 
     fun observeBeneficiaryIdsWithConsent(): Flow<List<Long>> = consentDao.observeBeneficiaryIdsWithConsent()
 
+    /** Consent events downloaded by getAll. */
+    fun observeServerEvents(beneficiaryId: Long): Flow<List<ConsentEventCache>> =
+        consentDao.observeServerEvents(beneficiaryId)
+
     fun observeConsentHistory(beneficiaryId: Long): Flow<List<ConsentRecordWithDecisions>> =
         consentDao.observeConsentHistory(beneficiaryId)
 
+    /** Status per purpose downloaded by getAll (what the server knows, by anyone). */
     fun observeServerPurposeStatus(beneficiaryId: Long): Flow<List<ConsentPurposeStatusCache>> =
         consentDao.observePurposeStatusForBeneficiary(beneficiaryId)
 
@@ -104,18 +110,12 @@ class ConsentRepo @Inject constructor(
             ?: history.asSequence().flatMap { it.decisions.asSequence() }
                 .firstOrNull { it.purposeCode.equals("TREATMENT", ignoreCase = true) }
                 ?.purposeCode
-            ?: return@withContext ConsentAccessResult(
-                allowed = hasAcceptedRegistrationConsent,
-                reason = if (hasAcceptedRegistrationConsent) null else ConsentAccessReason.NOT_FOUND,
-            )
+            ?: return@withContext noLocalTreatmentDecision(beneficiaryId, hasAcceptedRegistrationConsent)
 
         val latest = history.firstNotNullOfOrNull { event ->
             event.decisions.firstOrNull { it.purposeCode.equals(purposeCode, ignoreCase = true) }
                 ?.let { it to event.record }
-        } ?: return@withContext ConsentAccessResult(
-            allowed = hasAcceptedRegistrationConsent,
-            reason = if (hasAcceptedRegistrationConsent) null else ConsentAccessReason.NOT_FOUND,
-        )
+        } ?: return@withContext noLocalTreatmentDecision(beneficiaryId, hasAcceptedRegistrationConsent)
         val (decision, record) = latest
 
         if (decision.decision.equals("WITHDRAWN", ignoreCase = true)) {
@@ -150,6 +150,15 @@ class ConsentRepo @Inject constructor(
         ConsentAccessResult(allowed = true)
     }
 
+    /**
+     * The phone has consents for the beneficiary but none decides Treatment, e.g. only a
+     * preference change made after a reinstall. An accepted registration consent here still
+     * counts; otherwise the downloaded server status decides.
+     */
+    private suspend fun noLocalTreatmentDecision(beneficiaryId: Long, hasAcceptedRegistrationConsent: Boolean) =
+        if (hasAcceptedRegistrationConsent) ConsentAccessResult(allowed = true)
+        else serverTreatmentConsent(beneficiaryId)
+
     private suspend fun serverTreatmentConsent(beneficiaryId: Long): ConsentAccessResult {
         val notFound = ConsentAccessResult(false, ConsentAccessReason.NOT_FOUND)
         val benRegId = consentDao.getBenRegId(beneficiaryId)?.takeIf { it > 0 } ?: return notFound
@@ -179,10 +188,10 @@ class ConsentRepo @Inject constructor(
     suspend fun turnOffPurposeLocally(beneficiaryId: Long, purposeCode: String): Int =
         withContext(Dispatchers.IO) {
             val latest = latestDecisions(beneficiaryId)[purposeCode] ?: return@withContext 0
-            if (latest.first.decision !in setOf("GRANT", "GRANTED") || latest.first.isMandatory) return@withContext 0
+            if (!ConsentStatusMerge.isGranted(latest.decision) || latest.isMandatory) return@withContext 0
             savePreferenceEvent(
                 beneficiaryId = beneficiaryId,
-                changes = listOf(latest.first to "DENY"),
+                changes = listOf(latest to "DENY"),
                 eventType = "PREFERENCE_CHANGE"
             )
         }
@@ -191,12 +200,11 @@ class ConsentRepo @Inject constructor(
     suspend fun withdrawPurposeLocally(beneficiaryId: Long, purposeCode: String): Int =
         withContext(Dispatchers.IO) {
             val latest = latestDecisions(beneficiaryId)[purposeCode] ?: return@withContext 0
-            if (latest.first.decision !in setOf("GRANT", "GRANTED") || latest.first.isMandatory) return@withContext 0
-            val withdrawableCodes = withdrawablePurposeCodes()
-            if (purposeCode !in withdrawableCodes) return@withContext 0
+            if (!ConsentStatusMerge.isGranted(latest.decision) || latest.isMandatory) return@withContext 0
+            if (purposeCode !in withdrawablePurposeCodes() && !latest.isWithdrawable) return@withContext 0
             savePreferenceEvent(
                 beneficiaryId = beneficiaryId,
-                changes = listOf(latest.first to "WITHDRAWN"),
+                changes = listOf(latest to "WITHDRAWN"),
                 eventType = "WITHDRAWAL"
             )
         }
@@ -205,22 +213,25 @@ class ConsentRepo @Inject constructor(
     suspend fun withdrawAllLocally(beneficiaryId: Long): Int = withContext(Dispatchers.IO) {
         val withdrawableCodes = withdrawablePurposeCodes()
         val changes = latestDecisions(beneficiaryId).values
-            .filter { (decision, _) ->
-                decision.purposeCode in withdrawableCodes &&
-                    !decision.isMandatory && decision.decision in setOf("GRANT", "GRANTED")
+            .filter { decision ->
+                (decision.purposeCode in withdrawableCodes || decision.isWithdrawable) &&
+                    !decision.isMandatory && ConsentStatusMerge.isGranted(decision.decision)
             }
-            .map { (decision, _) -> decision to "WITHDRAWN" }
+            .map { decision -> decision to "WITHDRAWN" }
         if (changes.isEmpty()) return@withContext 0
         savePreferenceEvent(beneficiaryId, changes, eventType = "WITHDRAWAL")
     }
 
-    private suspend fun latestDecisions(beneficiaryId: Long): Map<String, Pair<ConsentPurposeDecisionCache, ConsentRecordCache>> {
-        val latest = linkedMapOf<String, Pair<ConsentPurposeDecisionCache, ConsentRecordCache>>()
-        consentDao.getConsentHistory(beneficiaryId).sortedByDescending { it.record.capturedAt }.forEach { event ->
-            event.decisions.forEach { decision -> latest.putIfAbsent(decision.purposeCode, decision to event.record) }
-        }
-        return latest
-    }
+    /**
+     * Latest decision per purpose, from this phone's records and getAll's download, so a consent
+     * known only to the server (after a reinstall, or taken elsewhere) can be changed too.
+     */
+    private suspend fun latestDecisions(beneficiaryId: Long): Map<String, MergedPurposeDecision> =
+        ConsentStatusMerge.latest(
+            consentDao.getConsentHistory(beneficiaryId),
+            consentDao.getServerStatus(beneficiaryId),
+            consentDao.getServerEvents(beneficiaryId),
+        )
 
     private suspend fun withdrawablePurposeCodes(): Set<String> = consentDao
         .getNotices(ConsentContext.REGISTRATION)
@@ -231,13 +242,15 @@ class ConsentRepo @Inject constructor(
 
     private suspend fun savePreferenceEvent(
         beneficiaryId: Long,
-        changes: List<Pair<ConsentPurposeDecisionCache, String>>,
+        changes: List<Pair<MergedPurposeDecision, String>>,
         eventType: String,
     ): Int {
         if (changes.isEmpty()) return 0
-        val baseRecord = consentDao.getConsentHistory(beneficiaryId)
-            .maxByOrNull { it.record.capturedAt }?.record ?: return 0
         val user = pref.getLoggedInUser() ?: error("No logged-in user")
+        val baseRecord = consentDao.getConsentHistory(beneficiaryId)
+            .maxByOrNull { it.record.capturedAt }?.record
+            ?: downloadedBaseRecord(beneficiaryId, user.userId)
+            ?: return 0
         val capturedAt = maxOf(System.currentTimeMillis(), baseRecord.capturedAt + 1)
         val id = UUID.randomUUID().toString()
         val record = baseRecord.copy(
@@ -249,6 +262,10 @@ class ConsentRepo @Inject constructor(
             capturedBy = user.userId,
             capturedAt = capturedAt,
             syncState = SyncState.UNSYNCED,
+            serverConsentId = null,
+            syncErrorCode = null,
+            syncErrorMessage = null,
+            syncErrorPurposeCode = null,
         )
         val decisions = changes.map { (oldDecision, newValue) ->
             ConsentPurposeDecisionCache(
@@ -260,6 +277,43 @@ class ConsentRepo @Inject constructor(
         }
         consentDao.saveConsent(record, decisions, evidence = null)
         return decisions.size
+    }
+
+    /**
+     * A record to base a change on when the consent is known only from getAll (nothing was
+     * captured on this phone). saveAll sends a turn-off or withdrawal with just the benRegId,
+     * time and purposes, so the notice fields are filled from what was downloaded, as far as
+     * known. Null when the beneficiary has no benRegId yet.
+     */
+    private suspend fun downloadedBaseRecord(beneficiaryId: Long, userId: Int): ConsentRecordCache? {
+        val benRegId = consentDao.getBenRegId(beneficiaryId)?.takeIf { it > 0 } ?: return null
+        val lastEvent = consentDao.getServerEvents(beneficiaryId)
+            .maxByOrNull { ConsentStatusMerge.parseIsoUtc(it.capturedAt) }
+        val notice = consentDao.getNotices(ConsentContext.REGISTRATION).let { notices ->
+            notices.firstOrNull { it.languageCode == lastEvent?.languageCode } ?: notices.firstOrNull()
+        }
+        return ConsentRecordCache(
+            consentLocalId = "",
+            beneficiaryId = beneficiaryId,
+            benRegId = benRegId,
+            context = ConsentContext.REGISTRATION,
+            eventType = "",
+            consentingParty = lastEvent?.consentingParty ?: ConsentParty.SELF,
+            projectId = notice?.projectId ?: 0,
+            configVersion = 0,
+            noticeVersionId = lastEvent?.noticeVersionId ?: notice?.noticeVersionId ?: 0L,
+            languageCode = lastEvent?.languageCode ?: notice?.languageCode ?: "",
+            textHash = notice?.textHash.orEmpty(),
+            mode = "PREFERENCE_CENTER",
+            declarationText = "",
+            declarationWording = ConsentDeclarationWording.PATIENT,
+            workerConfirmed = false,
+            representativeName = null,
+            representativeRelationship = null,
+            capturedBy = userId,
+            capturedAt = 0L,
+            syncState = SyncState.UNSYNCED,
+        )
     }
 
     /* ---------------------------------------------------------------------------------------- */

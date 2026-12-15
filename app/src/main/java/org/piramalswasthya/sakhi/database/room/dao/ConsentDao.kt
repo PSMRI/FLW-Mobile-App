@@ -82,20 +82,19 @@ interface ConsentDao {
     @Query("SELECT * FROM CONSENT_RECORD WHERE consentLocalId = :consentLocalId LIMIT 1")
     suspend fun getRecord(consentLocalId: String): ConsentRecordCache?
 
+    /**
+     * Beneficiaries with a consent: captured on this phone, or known to the server (getAll). After a
+     * reinstall the phone has no captured consents, only what getAll downloaded by benRegId.
+     */
     @Query(
-        "SELECT DISTINCT beneficiaryId FROM CONSENT_RECORD WHERE beneficiaryId IS NOT NULL " +
-                "UNION SELECT BENEFICIARY.beneficiaryId FROM BENEFICIARY " +
-                "INNER JOIN CONSENT_PURPOSE_STATUS ON CONSENT_PURPOSE_STATUS.benRegId = BENEFICIARY.benRegId " +
-                "WHERE BENEFICIARY.benRegId > 0"
+        "SELECT beneficiaryId FROM CONSENT_RECORD WHERE beneficiaryId IS NOT NULL " +
+                "UNION SELECT b.beneficiaryId FROM BENEFICIARY b WHERE b.benRegId > 0 AND (" +
+                "b.benRegId IN (SELECT benRegId FROM CONSENT_PURPOSE_STATUS) " +
+                "OR b.benRegId IN (SELECT benRegId FROM CONSENT_EVENT))"
     )
     fun observeBeneficiaryIdsWithConsent(): Flow<List<Long>>
 
-    @Query("SELECT benRegId FROM BENEFICIARY WHERE beneficiaryId = :beneficiaryId LIMIT 1")
-    suspend fun getBenRegId(beneficiaryId: Long): Long?
-
-    @Query("SELECT * FROM CONSENT_PURPOSE_STATUS WHERE benRegId = :benRegId")
-    suspend fun getPurposeStatus(benRegId: Long): List<ConsentPurposeStatusCache>
-
+    /** getAll's current status per purpose for a beneficiary, found through its benRegId. */
     @Query(
         "SELECT CONSENT_PURPOSE_STATUS.* FROM CONSENT_PURPOSE_STATUS " +
                 "INNER JOIN BENEFICIARY ON BENEFICIARY.benRegId = CONSENT_PURPOSE_STATUS.benRegId " +
@@ -119,6 +118,20 @@ interface ConsentDao {
     suspend fun updateBeneficiaryId(oldBenId: Long, newBenId: Long, benRegId: Long)
 
     /* ---------- Upload (evidence API, then saveAll) ---------- */
+
+    /**
+     * Gives a benRegId to consents of beneficiaries that already have one. Consent taken for an
+     * existing beneficiary (All Beneficiary, module screens) is saved without it, and only a new
+     * beneficiary's registration sync fills it in. Returns the number of consents updated.
+     */
+    @Query(
+        "UPDATE CONSENT_RECORD SET benRegId = (SELECT b.benRegId FROM BENEFICIARY b " +
+                "WHERE b.beneficiaryId = CONSENT_RECORD.beneficiaryId) " +
+                "WHERE (benRegId IS NULL OR benRegId <= 0) AND beneficiaryId IS NOT NULL " +
+                "AND EXISTS (SELECT 1 FROM BENEFICIARY b " +
+                "WHERE b.beneficiaryId = CONSENT_RECORD.beneficiaryId AND b.benRegId > 0)"
+    )
+    suspend fun fillMissingBenRegIds(): Int
 
     /**
      * Consents ready to send that [capturedBy] (the signed-in worker) recorded: beneficiary synced,
@@ -194,6 +207,33 @@ interface ConsentDao {
     /** Project of the cached consent configuration, if any. */
     @Query("SELECT projectId FROM CONSENT_CONFIG WHERE context = :context LIMIT 1")
     suspend fun getConfigProjectId(context: String): Int?
+
+    /** Current status per purpose downloaded by getAll, for the versions sent with a change. */
+    @Query("SELECT * FROM CONSENT_PURPOSE_STATUS WHERE benRegId = :benRegId")
+    suspend fun getPurposeStatus(benRegId: Long): List<ConsentPurposeStatusCache>
+
+    /** Consent events getAll downloaded for a beneficiary, found through its benRegId. */
+    @Query(
+        "SELECT e.* FROM CONSENT_EVENT e INNER JOIN BENEFICIARY b ON b.benRegId = e.benRegId " +
+                "WHERE b.beneficiaryId = :beneficiaryId AND b.benRegId > 0"
+    )
+    fun observeServerEvents(beneficiaryId: Long): Flow<List<ConsentEventCache>>
+
+    @Query(
+        "SELECT s.* FROM CONSENT_PURPOSE_STATUS s INNER JOIN BENEFICIARY b ON b.benRegId = s.benRegId " +
+                "WHERE b.beneficiaryId = :beneficiaryId AND b.benRegId > 0"
+    )
+    suspend fun getServerStatus(beneficiaryId: Long): List<ConsentPurposeStatusCache>
+
+    @Query(
+        "SELECT e.* FROM CONSENT_EVENT e INNER JOIN BENEFICIARY b ON b.benRegId = e.benRegId " +
+                "WHERE b.beneficiaryId = :beneficiaryId AND b.benRegId > 0"
+    )
+    suspend fun getServerEvents(beneficiaryId: Long): List<ConsentEventCache>
+
+    /** The beneficiary's server registration id; null or 0 until it is synced. */
+    @Query("SELECT benRegId FROM BENEFICIARY WHERE beneficiaryId = :beneficiaryId LIMIT 1")
+    suspend fun getBenRegId(beneficiaryId: Long): Long?
 
     @Query("DELETE FROM CONSENT_PURPOSE_STATUS WHERE benRegId = :benRegId")
     suspend fun deletePurposeStatus(benRegId: Long)
