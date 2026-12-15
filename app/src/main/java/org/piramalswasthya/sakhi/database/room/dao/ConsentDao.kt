@@ -82,7 +82,16 @@ interface ConsentDao {
     @Query("SELECT * FROM CONSENT_RECORD WHERE consentLocalId = :consentLocalId LIMIT 1")
     suspend fun getRecord(consentLocalId: String): ConsentRecordCache?
 
-    @Query("SELECT DISTINCT beneficiaryId FROM CONSENT_RECORD WHERE beneficiaryId IS NOT NULL")
+    /**
+     * Beneficiaries with a consent: captured on this phone, or known to the server (getAll). After a
+     * reinstall the phone has no captured consents, only what getAll downloaded by benRegId.
+     */
+    @Query(
+        "SELECT beneficiaryId FROM CONSENT_RECORD WHERE beneficiaryId IS NOT NULL " +
+                "UNION SELECT b.beneficiaryId FROM BENEFICIARY b WHERE b.benRegId > 0 AND (" +
+                "b.benRegId IN (SELECT benRegId FROM CONSENT_PURPOSE_STATUS) " +
+                "OR b.benRegId IN (SELECT benRegId FROM CONSENT_EVENT))"
+    )
     fun observeBeneficiaryIdsWithConsent(): Flow<List<Long>>
 
     @Transaction
