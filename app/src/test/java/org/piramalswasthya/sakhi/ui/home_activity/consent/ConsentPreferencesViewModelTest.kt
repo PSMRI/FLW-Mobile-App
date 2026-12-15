@@ -17,6 +17,7 @@ import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.model.ConsentContext
 import org.piramalswasthya.sakhi.model.ConsentNoticeCache
 import org.piramalswasthya.sakhi.model.ConsentPurposeDecisionCache
+import org.piramalswasthya.sakhi.model.ConsentPurposeStatusCache
 import org.piramalswasthya.sakhi.model.ConsentRecordCache
 import org.piramalswasthya.sakhi.model.ConsentRecordWithDecisions
 import org.piramalswasthya.sakhi.repositories.ConsentRepo
@@ -100,9 +101,79 @@ class ConsentPreferencesViewModelTest : BaseViewModelTest() {
         assertNull(viewModel.formatValidity(0L, 0))
     }
 
-    private fun viewModel(repo: ConsentRepo) = ConsentPreferencesViewModel(
-        SavedStateHandle(mapOf("beneficiaryId" to 42L)), repo
-    )
+    @Test
+    fun content_noLocalHistory_showsServerStatusReadOnly() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(emptyList())
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(
+                serverStatus("SMS", null, "DENIED", mandatory = false),
+                serverStatus("TREATMENT", "Treatment", "GRANTED", mandatory = true),
+            )
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            assertTrue(content.hasConsent)
+            assertTrue(content.history.isEmpty())
+            assertEquals(listOf("TREATMENT", "SMS"), content.current.map { it.code })
+            val treatment = content.current.first()
+            assertEquals("GRANTED", treatment.decision)
+            assertTrue(treatment.mandatory)
+            assertFalse(treatment.withdrawable)
+            assertFalse(treatment.pendingSync)
+            val sms = content.current.last()
+            assertEquals("SMS reminders", sms.name)
+            assertEquals("DENIED", sms.decision)
+            assertFalse(sms.withdrawable)
+            assertNull(sms.validityDays)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun content_localHistoryWinsOverServerStatus() = runTest(testDispatcher) {
+        val repo = mockk<ConsentRepo>()
+        every { repo.observeConsentHistory(42L) } returns flowOf(listOf(
+            event("new-1", 1_000L, "GRANT", "TREATMENT", SyncState.SYNCED),
+        ))
+        every { repo.observeNotices() } returns flowOf(listOf(notice()))
+        val viewModel = viewModel(
+            repo,
+            serverStatus = listOf(serverStatus("TREATMENT", "Treatment", "WITHDRAWN", mandatory = true))
+        )
+
+        viewModel.content.test {
+            awaitItem()
+            val content = awaitItem()
+            assertEquals("GRANT", content.current.single().decision)
+            assertEquals(1, content.history.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun serverStatus(code: String, name: String?, status: String, mandatory: Boolean) =
+        ConsentPurposeStatusCache(
+            benRegId = 10703142L,
+            purposeCode = code,
+            name = name,
+            isMandatory = mandatory,
+            isWithdrawable = !mandatory,
+            status = status,
+            validUntil = null,
+            versionNo = 1,
+        )
+
+    private fun viewModel(
+        repo: ConsentRepo,
+        serverStatus: List<ConsentPurposeStatusCache> = emptyList(),
+    ): ConsentPreferencesViewModel {
+        every { repo.observeServerPurposeStatus(42L) } returns flowOf(serverStatus)
+        return ConsentPreferencesViewModel(SavedStateHandle(mapOf("beneficiaryId" to 42L)), repo)
+    }
 
     private fun event(
         id: String,

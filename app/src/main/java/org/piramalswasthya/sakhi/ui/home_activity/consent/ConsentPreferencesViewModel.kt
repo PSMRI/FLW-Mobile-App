@@ -60,8 +60,9 @@ class ConsentPreferencesViewModel @Inject constructor(
     private val gson = Gson()
     val content = combine(
         consentRepo.observeConsentHistory(beneficiaryId),
-        consentRepo.observeNotices()
-    ) { events, notices ->
+        consentRepo.observeNotices(),
+        consentRepo.observeServerPurposeStatus(beneficiaryId)
+    ) { events, notices, serverStatus ->
         val purposeDetails = notices.flatMap { notice ->
             runCatching {
                 gson.fromJson<List<ConsentNoticePurposeDto>>(
@@ -71,6 +72,24 @@ class ConsentPreferencesViewModel @Inject constructor(
             }.getOrDefault(emptyList())
         }.filter { !it.purposeCode.isNullOrBlank() }
             .associateBy { it.purposeCode!! }
+
+        if (events.isEmpty() && serverStatus.isNotEmpty()) {
+            val serverCurrent = serverStatus.map { status ->
+                PurposeState(
+                    code = status.purposeCode,
+                    name = status.name?.takeIf { it.isNotBlank() }
+                        ?: purposeDetails[status.purposeCode]?.name?.takeIf { it.isNotBlank() }
+                        ?: status.purposeCode,
+                    decision = status.status,
+                    mandatory = status.isMandatory,
+                    withdrawable = false,
+                    validityDays = null,
+                    updatedAt = 0L,
+                    pendingSync = false,
+                )
+            }.sortedWith(compareByDescending<PurposeState> { it.mandatory }.thenBy { it.name })
+            return@combine Content(serverCurrent, emptyList(), true)
+        }
 
         val latestDecisions = linkedMapOf<String, LatestDecision>()
         events.sortedByDescending { it.record.capturedAt }.forEach { event ->
