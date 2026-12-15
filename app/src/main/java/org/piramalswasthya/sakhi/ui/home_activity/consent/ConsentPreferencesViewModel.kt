@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import org.piramalswasthya.sakhi.model.ConsentNoticePurposeDto
 import org.piramalswasthya.sakhi.repositories.ConsentRepo
+import org.piramalswasthya.sakhi.repositories.ConsentStatusMerge
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -19,13 +20,6 @@ class ConsentPreferencesViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     var consentRepo: ConsentRepo,
 ) : ViewModel() {
-
-    private data class LatestDecision(
-        val decision: String,
-        val capturedAt: Long,
-        val mandatory: Boolean,
-        val pendingSync: Boolean,
-    )
 
     val beneficiaryId: Long = checkNotNull(savedStateHandle["beneficiaryId"])
     val beneficiaryName: String = savedStateHandle["beneficiaryName"] ?: ""
@@ -60,8 +54,10 @@ class ConsentPreferencesViewModel @Inject constructor(
     private val gson = Gson()
     val content = combine(
         consentRepo.observeConsentHistory(beneficiaryId),
-        consentRepo.observeNotices()
-    ) { events, notices ->
+        consentRepo.observeNotices(),
+        consentRepo.observeServerStatus(beneficiaryId),
+        consentRepo.observeServerEvents(beneficiaryId),
+    ) { events, notices, serverStatus, serverEvents ->
         val purposeDetails = notices.flatMap { notice ->
             runCatching {
                 gson.fromJson<List<ConsentNoticePurposeDto>>(
@@ -72,29 +68,23 @@ class ConsentPreferencesViewModel @Inject constructor(
         }.filter { !it.purposeCode.isNullOrBlank() }
             .associateBy { it.purposeCode!! }
 
-        val latestDecisions = linkedMapOf<String, LatestDecision>()
-        events.sortedByDescending { it.record.capturedAt }.forEach { event ->
-            event.decisions.forEach { decision ->
-                latestDecisions.putIfAbsent(
-                    decision.purposeCode,
-                    LatestDecision(
-                        decision = decision.decision,
-                        capturedAt = event.record.capturedAt,
-                        mandatory = decision.isMandatory,
-                        pendingSync = event.record.syncState == org.piramalswasthya.sakhi.database.room.SyncState.UNSYNCED,
-                    )
-                )
-            }
+        // Consents downloaded by getAll: after a reinstall, or when the consent was taken
+        // elsewhere, these are all the phone has. Events this phone sent come back too.
+        val sentIds = events.mapNotNull { it.record.serverConsentId }.toSet()
+        val downloaded = serverEvents.filter { it.consentId !in sentIds }.map { event ->
+            event to ConsentStatusMerge.eventPurposes(event.purposesJson)
         }
+        val serverNames = serverStatus.associate { it.purposeCode to it.name }
 
-        val current = latestDecisions.map { (code, value) ->
-            val detail = purposeDetails[code]
+        val current = ConsentStatusMerge.latest(events, serverStatus, serverEvents).values.map { value ->
+            val detail = purposeDetails[value.purposeCode]
             PurposeState(
-                code = code,
-                name = detail?.name?.takeIf { it.isNotBlank() } ?: code,
+                code = value.purposeCode,
+                name = detail?.name?.takeIf { it.isNotBlank() }
+                    ?: value.serverName?.takeIf { it.isNotBlank() } ?: value.purposeCode,
                 decision = value.decision,
-                mandatory = detail?.isMandatory == true || value.mandatory,
-                withdrawable = detail?.isWithdrawable == true,
+                mandatory = detail?.isMandatory == true || value.isMandatory,
+                withdrawable = detail?.isWithdrawable == true || value.isWithdrawable,
                 validityDays = detail?.validityDays,
                 updatedAt = value.capturedAt,
                 pendingSync = value.pendingSync,
@@ -114,9 +104,24 @@ class ConsentPreferencesViewModel @Inject constructor(
                     pendingSync = event.record.syncState == org.piramalswasthya.sakhi.database.room.SyncState.UNSYNCED,
                 )
             }
-        }.sortedByDescending { it.capturedAt }
+        } + downloaded.flatMap { (event, purposes) ->
+            purposes.filter { !it.purposeCode.isNullOrBlank() && !it.status.isNullOrBlank() }.map { purpose ->
+                val code = purpose.purposeCode!!
+                HistoryState(
+                    purposeName = purposeDetails[code]?.name?.takeIf { it.isNotBlank() }
+                        ?: serverNames[code]?.takeIf { it.isNotBlank() } ?: code,
+                    decision = purpose.status!!,
+                    capturedAt = ConsentStatusMerge.parseIsoUtc(event.capturedAt),
+                    mode = event.mode.orEmpty(),
+                    languageCode = event.languageCode.orEmpty(),
+                    capturedBy = event.capturedBy ?: 0,
+                    pendingSync = false,
+                )
+            }
+        }
+        val sortedHistory = history.sortedByDescending { it.capturedAt }
 
-        Content(current, history, events.isNotEmpty())
+        Content(current, sortedHistory, events.isNotEmpty() || serverStatus.isNotEmpty() || serverEvents.isNotEmpty())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Content(emptyList(), emptyList(), false))
 
     fun formatValidity(capturedAt: Long, validityDays: Int?): String? {
