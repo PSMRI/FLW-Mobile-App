@@ -103,6 +103,20 @@ interface ConsentDao {
     /* ---------- Upload (evidence API, then saveAll) ---------- */
 
     /**
+     * Gives a benRegId to consents of beneficiaries that already have one. Consent taken for an
+     * existing beneficiary (All Beneficiary, module screens) is saved without it, and only a new
+     * beneficiary's registration sync fills it in. Returns the number of consents updated.
+     */
+    @Query(
+        "UPDATE CONSENT_RECORD SET benRegId = (SELECT b.benRegId FROM BENEFICIARY b " +
+                "WHERE b.beneficiaryId = CONSENT_RECORD.beneficiaryId) " +
+                "WHERE (benRegId IS NULL OR benRegId <= 0) AND beneficiaryId IS NOT NULL " +
+                "AND EXISTS (SELECT 1 FROM BENEFICIARY b " +
+                "WHERE b.beneficiaryId = CONSENT_RECORD.beneficiaryId AND b.benRegId > 0)"
+    )
+    suspend fun fillMissingBenRegIds(): Int
+
+    /**
      * Consents ready to send that [capturedBy] (the signed-in worker) recorded: beneficiary synced,
      * not yet saved, not rejected, no clip refused for good (only permanent failures set
      * uploadFailed; a clip that failed for now stays eligible). Oldest first. Some logouts keep the

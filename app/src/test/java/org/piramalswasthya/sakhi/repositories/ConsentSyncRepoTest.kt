@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
@@ -349,6 +350,20 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
 
         assertEquals(Outcome.DONE, repo.pushConsents())
         coVerify(exactly = 0) { api.saveAllConsents(any(), any()) }
+    }
+
+    @Test
+    fun `push fills missing benRegIds before picking the consents to send`() = runTest {
+        loggedIn()
+        coEvery { consentDao.fillMissingBenRegIds() } returns 2
+        coEvery { consentDao.getRecordsToUpload(any(), any()) } returns emptyList()
+
+        assertEquals(Outcome.DONE, repo.pushConsents())
+
+        coVerifyOrder {
+            consentDao.fillMissingBenRegIds()
+            consentDao.getRecordsToUpload(4008, any())
+        }
     }
 
     @Test

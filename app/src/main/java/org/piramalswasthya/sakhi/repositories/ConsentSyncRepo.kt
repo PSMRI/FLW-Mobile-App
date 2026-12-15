@@ -96,6 +96,8 @@ class ConsentSyncRepo @Inject constructor(
             return@withContext Outcome.FAILED
         }
         clearStaleUploads()
+        val linked = consentDao.fillMissingBenRegIds()
+        if (linked > 0) Timber.d("Consent push: benRegId filled in for $linked consents")
         // Only the signed-in worker's consents: the calls below carry that worker's session.
         val records = consentDao.getRecordsToUpload(user.userId)
         Timber.d("Consent push: ${records.size} consents to send")
