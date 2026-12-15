@@ -35,9 +35,11 @@ import org.piramalswasthya.sakhi.model.ConsentSyncDeclaration
 import org.piramalswasthya.sakhi.model.ConsentSyncDecision
 import org.piramalswasthya.sakhi.model.ConsentSyncGuardian
 import org.piramalswasthya.sakhi.model.ConsentSyncNotify
+import org.piramalswasthya.sakhi.model.ConsentSyncPreference
 import org.piramalswasthya.sakhi.model.ConsentSyncProof
 import org.piramalswasthya.sakhi.model.ConsentSyncResult
 import org.piramalswasthya.sakhi.model.ConsentSyncRow
+import org.piramalswasthya.sakhi.model.ConsentSyncWithdrawal
 import org.piramalswasthya.sakhi.network.AmritApiService
 import retrofit2.Response
 import timber.log.Timber
@@ -364,6 +366,9 @@ class ConsentSyncRepo @Inject constructor(
     }
 
     private suspend fun buildRow(record: ConsentRecordCache, evidenceIds: List<String>): ConsentSyncRow {
+        when (record.eventType) {
+            EVENT_PREFERENCE_CHANGE, EVENT_WITHDRAWAL -> return buildChangeRow(record)
+        }
         val decisions = consentDao.getDecisions(record.consentLocalId)
             .map { ConsentSyncDecision(it.purposeCode, it.decision) }
         val anyGrant = decisions.any { it.decision == DECISION_GRANT }
@@ -417,6 +422,47 @@ class ConsentSyncRepo @Inject constructor(
                 configVersion = record.configVersion.takeIf { it > 0 },
             )
         )
+    }
+
+    /**
+     * A preference change (purposes turned off) or a withdrawal recorded in the preference centre.
+     * saveAll takes these as their own row types, not as a consent: a CONSENT row only accepts
+     * eventType NEW, UPDATE or RENEWAL and a capture mode, so the server cannot read them.
+     */
+    private suspend fun buildChangeRow(record: ConsentRecordCache): ConsentSyncRow {
+        val benRegId = record.benRegId!!
+        val decisions = consentDao.getDecisions(record.consentLocalId)
+        val downloaded = consentDao.getPurposeStatus(benRegId).associate { it.purposeCode to it.versionNo }
+        return if (record.eventType == EVENT_WITHDRAWAL) {
+            val codes = decisions.filter { it.decision == DECISION_WITHDRAWN }.map { it.purposeCode }.distinct()
+            ConsentSyncRow(
+                localId = record.consentLocalId,
+                type = ROW_WITHDRAWAL,
+                beneficiaryRegId = benRegId,
+                capturedAt = isoUtc(record.capturedAt),
+                withdrawal = ConsentSyncWithdrawal(
+                    purposeCodes = codes,
+                    versions = codes.mapNotNull { code -> downloaded[code]?.let { code to it } }.toMap(),
+                    deviceId = deviceId(),
+                ),
+            )
+        } else {
+            val codes = decisions.filter { it.decision == DECISION_DENY }.map { it.purposeCode }.distinct()
+            ConsentSyncRow(
+                localId = record.consentLocalId,
+                type = ROW_PREFERENCE,
+                beneficiaryRegId = benRegId,
+                capturedAt = isoUtc(record.capturedAt),
+                preference = ConsentSyncPreference(
+                    purposeCodes = codes,
+                    decision = DECISION_DENY,
+                    // Must name exactly these codes; the server applies its offline conflict rule
+                    // rather than checking the numbers, so 0 stands in for one never downloaded.
+                    versions = codes.associateWith { downloaded[it] ?: 0 },
+                    deviceId = deviceId(),
+                ),
+            )
+        }
     }
 
     /* ---------------------------------------------------------------------------------------- */
@@ -605,7 +651,14 @@ class ConsentSyncRepo @Inject constructor(
         private val pullMutex = Mutex()
         private const val MAX_ROWS = 100
         private const val ROW_CONSENT = "CONSENT"
+        private const val ROW_PREFERENCE = "PREFERENCE"
+        private const val ROW_WITHDRAWAL = "WITHDRAWAL"
+        /** eventType of the local records the preference centre saves. */
+        private const val EVENT_PREFERENCE_CHANGE = "PREFERENCE_CHANGE"
+        private const val EVENT_WITHDRAWAL = "WITHDRAWAL"
         private const val DECISION_GRANT = "GRANT"
+        private const val DECISION_DENY = "DENY"
+        private const val DECISION_WITHDRAWN = "WITHDRAWN"
         private const val STATUS_SAVED = "SAVED"
         private const val STATUS_DUPLICATE = "DUPLICATE"
         private const val STATUS_REJECTED = "REJECTED"

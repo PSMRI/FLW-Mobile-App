@@ -385,6 +385,55 @@ class ConsentSyncRepoTest : BaseRepositoryTest() {
     }
 
     @Test
+    fun `withdrawal is sent as a WITHDRAWAL row, not as a consent`() = runTest {
+        val rec = record().copy(eventType = "WITHDRAWAL", mode = "PREFERENCE_CENTER", workerConfirmed = false)
+        oneRecord(rec)
+        coEvery { consentDao.getDecisions("local-1") } returns
+            listOf(ConsentPurposeDecisionCache("local-1", "P-FAM", "WITHDRAWN", false))
+        coEvery { consentDao.getPurposeStatus(1001L) } returns listOf(
+            ConsentPurposeStatusCache(1001L, "P-FAM", "Family", false, true, "GRANTED", null, 3)
+        )
+        val body = slot<RequestBody>()
+        coEvery { api.saveAllConsents(any(), capture(body)) } returns savedResult()
+
+        assertEquals(Outcome.DONE, repo.pushConsents())
+
+        val row = JsonParser.parseString(body.captured.text()).asJsonArray[0].asJsonObject
+        assertEquals("WITHDRAWAL", row["type"].asString)
+        assertEquals(1001L, row["beneficiaryRegId"].asLong)
+        assertEquals("1970-01-01T00:00:00Z", row["capturedAt"].asString)
+        assertFalse(row.has("consent"))
+        assertFalse(row.has("preference"))
+        val withdrawal = row["withdrawal"].asJsonObject
+        assertEquals("[\"P-FAM\"]", withdrawal["purposeCodes"].toString())
+        assertEquals(3, withdrawal["versions"].asJsonObject["P-FAM"].asInt)
+        coVerify { consentDao.markSaved("local-1", "26120700001") }
+    }
+
+    @Test
+    fun `turning a purpose off is sent as a PREFERENCE row with DENY and a version per code`() = runTest {
+        val rec = record().copy(eventType = "PREFERENCE_CHANGE", mode = "PREFERENCE_CENTER", workerConfirmed = false)
+        oneRecord(rec)
+        coEvery { consentDao.getDecisions("local-1") } returns
+            listOf(ConsentPurposeDecisionCache("local-1", "P-REM", "DENY", false))
+        coEvery { consentDao.getPurposeStatus(1001L) } returns emptyList()
+        val body = slot<RequestBody>()
+        coEvery { api.saveAllConsents(any(), capture(body)) } returns savedResult()
+
+        assertEquals(Outcome.DONE, repo.pushConsents())
+
+        val row = JsonParser.parseString(body.captured.text()).asJsonArray[0].asJsonObject
+        assertEquals("PREFERENCE", row["type"].asString)
+        assertEquals(1001L, row["beneficiaryRegId"].asLong)
+        assertFalse(row.has("consent"))
+        val preference = row["preference"].asJsonObject
+        assertEquals("[\"P-REM\"]", preference["purposeCodes"].toString())
+        assertEquals("DENY", preference["decision"].asString)
+        // Never downloaded: the code is still named, with version 0.
+        assertEquals(0, preference["versions"].asJsonObject["P-REM"].asInt)
+    }
+
+    @Test
     fun `saved consent is marked synced with the server consent id`() = runTest {
         oneRecord()
         val body = slot<RequestBody>()

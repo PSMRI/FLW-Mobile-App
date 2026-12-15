@@ -191,6 +191,10 @@ interface ConsentDao {
     @Query("SELECT projectId FROM CONSENT_CONFIG WHERE context = :context LIMIT 1")
     suspend fun getConfigProjectId(context: String): Int?
 
+    /** Current status per purpose downloaded by getAll, for the versions sent with a change. */
+    @Query("SELECT * FROM CONSENT_PURPOSE_STATUS WHERE benRegId = :benRegId")
+    suspend fun getPurposeStatus(benRegId: Long): List<ConsentPurposeStatusCache>
+
     @Query("DELETE FROM CONSENT_PURPOSE_STATUS WHERE benRegId = :benRegId")
     suspend fun deletePurposeStatus(benRegId: Long)
 
