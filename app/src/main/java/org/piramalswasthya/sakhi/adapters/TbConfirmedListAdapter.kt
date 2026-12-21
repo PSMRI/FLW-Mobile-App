@@ -148,8 +148,12 @@ ListAdapter<BenWithTbSuspectedDomain, TbConfirmedListAdapter.BenViewHolder>
     ) {
         fun onClickForm(item: BenWithTbSuspectedDomain) =
             clickedForm?.let { it(item.ben.hhId, item.ben.benId) }
-        fun onFamilyMembers(item: BenWithTbSuspectedDomain) =
-            clickedFamilyMembers?.let { it(item.ben.hhId, item.ben.benId) }
+        fun onFamilyMembers(item: BenWithTbSuspectedDomain) {
+            // Household ID 0 is shared by all non-household beneficiaries and cannot identify a family.
+            if (item.ben.hhId != 0L) {
+                clickedFamilyMembers?.invoke(item.ben.hhId, item.ben.benId)
+            }
+        }
     }
 
 }
