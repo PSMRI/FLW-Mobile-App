@@ -104,6 +104,9 @@ class AllHouseHoldDiseaseControlFragmentNavigationTest {
         every { anyConstructed<Bundle>().putInt(any(), any()) } returns Unit
         every { anyConstructed<Bundle>().putBoolean(any(), any()) } returns Unit
         every { anyConstructed<Bundle>().putString(any(), any()) } returns Unit
+        every { anyConstructed<Bundle>().getLong("hhId") } returns 0L
+        every { anyConstructed<Bundle>().getInt("fromDisease") } returns 6
+        every { anyConstructed<Bundle>().getString("diseaseType") } returns "Tuberculosis (TB)"
         assertNotNull(args().toBundle())
     }
 
@@ -114,6 +117,9 @@ class AllHouseHoldDiseaseControlFragmentNavigationTest {
         every { anyConstructed<Bundle>().putInt(any(), any()) } returns Unit
         every { anyConstructed<Bundle>().putBoolean(any(), any()) } returns Unit
         every { anyConstructed<Bundle>().putString(any(), any()) } returns Unit
+        every { anyConstructed<Bundle>().getLong("hhId") } returns 0L
+        every { anyConstructed<Bundle>().getInt("fromDisease") } returns 6
+        every { anyConstructed<Bundle>().getString("diseaseType") } returns "Tuberculosis (TB)"
     }
 
     @After
@@ -217,6 +223,21 @@ class AllHouseHoldDiseaseControlFragmentNavigationTest {
         assertEquals(d.hashCode(), same.hashCode())
         assertFalse(d.equals(null))
         assertFalse(d.equals(Any()))
+    }
+
+    @Test
+    fun actionAllHouseHoldDiseaseControlFragmentToTbScreeningListFragment_supportsNonHouseholdIdZero() {
+        val direction = AllHouseHoldDiseaseControlFragmentDirections
+            .actionAllHouseHoldDiseaseControlFragmentToTbScreeningListFragment(
+                hhId = 0L,
+                fromDisease = 6,
+                diseaseType = "Tuberculosis (TB)"
+            )
+
+        assertNotNull(direction)
+        assertEquals(0L, direction.arguments.getLong("hhId"))
+        assertEquals(6, direction.arguments.getInt("fromDisease"))
+        assertEquals("Tuberculosis (TB)", direction.arguments.getString("diseaseType"))
     }
 
     @Test

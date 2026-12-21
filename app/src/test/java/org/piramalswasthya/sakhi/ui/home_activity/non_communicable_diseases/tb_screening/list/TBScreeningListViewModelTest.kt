@@ -7,6 +7,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -109,6 +110,28 @@ class TBScreeningListViewModelTest : BaseViewModelTest() {
     fun `benList collects real results once the flow is exercised`() = runTest {
         val result = viewModel.benList.first()
         assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun `non-household screening list queries the shared household ID zero`() = runTest {
+        every { recordsRepo.tbScreeningList(hhId = 0L) } returns flowOf(emptyList())
+        val nonHouseholdViewModel = TBScreeningListViewModel(
+            context,
+            recordsRepo,
+            tbRepo,
+            tptRepo,
+            SavedStateHandle(
+                mapOf(
+                    "hhId" to 0L,
+                    "fromDisease" to 6,
+                    "diseaseType" to "Tuberculosis (TB)"
+                )
+            )
+        )
+
+        assertEquals(0L, nonHouseholdViewModel.hhId)
+        assertTrue(nonHouseholdViewModel.benList.first().isEmpty())
+        verify(exactly = 1) { recordsRepo.tbScreeningList(hhId = 0L) }
     }
 
     @Test

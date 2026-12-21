@@ -511,6 +511,7 @@
     <string name="pmsma">PMSMA</string>
     <string name="pmjay_form">PMJAY Form</string>
     <string name="household_members">Household Members</string>
+    <string name="non_household_members">Non-Household Members</string>
     <string name="fp_ot_register">FP-OT Register</string>
     <string name="hbnc_day_list">HBNC Day List</string>
     <string name="hbnc">HBNC</string>
