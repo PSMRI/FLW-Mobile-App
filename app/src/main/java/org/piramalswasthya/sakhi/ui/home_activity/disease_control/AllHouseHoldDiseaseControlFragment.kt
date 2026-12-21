@@ -56,6 +56,18 @@ class AllHouseHoldDiseaseControlFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val isTbScreeningPage = viewModel.diseaseType == getString(R.string.tb)
+        binding.btnNonHouseholdMembers.visibility = if (isTbScreeningPage) View.VISIBLE else View.GONE
+        binding.btnNonHouseholdMembers.setOnClickListener {
+            if (isTbScreeningPage && findNavController().currentDestination?.id == R.id.allHouseHoldDiseaseControlFragment) {
+                findNavController().navigate(
+                    AllHouseHoldDiseaseControlFragmentDirections
+                        .actionAllHouseHoldDiseaseControlFragmentToTbScreeningListFragment(
+                            0L, 6, viewModel.diseaseType
+                        )
+                )
+            }
+        }
         val householdAdapter = HouseHoldListAdapter(viewModel.diseaseType,isDisease, prefDao, true,HouseHoldListAdapter.HouseholdClickListener({
 
         }, {
