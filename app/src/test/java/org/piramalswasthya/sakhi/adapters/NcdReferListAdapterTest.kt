@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.model.BenBasicDomain
 import org.piramalswasthya.sakhi.model.BenWithCbacReferDomain
@@ -127,6 +128,61 @@ class NcdReferListAdapterTest {
         listener.onClickedFollowUp(benBasic(), referalCache(), isViewMode = true)
 
         assertEquals(true, capturedIsViewMode)
+    }
+
+    @Test
+    fun followUpButton_usesStartForFirstPresumptiveTbAndHwcVisit() {
+        assertEquals(
+            R.string.start_follow_up,
+            ncdReferralFollowUpButtonText(
+                isFirstVisit = true,
+                isPresumptiveTbReferral = true,
+                isGcReferral = false
+            )
+        )
+        assertEquals(
+            R.string.start_follow_up,
+            ncdReferralFollowUpButtonText(
+                isFirstVisit = true,
+                isPresumptiveTbReferral = false,
+                isGcReferral = true
+            )
+        )
+    }
+
+    @Test
+    fun followUpButton_usesAddAndEditableActionForLaterPresumptiveTbAndHwcVisits() {
+        assertEquals(
+            R.string.add_follow_up,
+            ncdReferralFollowUpButtonText(
+                isFirstVisit = false,
+                isPresumptiveTbReferral = true,
+                isGcReferral = false
+            )
+        )
+        assertEquals(
+            R.string.add_follow_up,
+            ncdReferralFollowUpButtonText(
+                isFirstVisit = false,
+                isPresumptiveTbReferral = false,
+                isGcReferral = true
+            )
+        )
+        assertFalse(ncdReferralFollowUpIsViewMode(true, isPresumptiveTbReferral = true, isGcReferral = false))
+        assertFalse(ncdReferralFollowUpIsViewMode(true, isPresumptiveTbReferral = false, isGcReferral = true))
+    }
+
+    @Test
+    fun existingNonTbNonHwcFollowUp_remainsViewOnly() {
+        assertEquals(
+            R.string.view_follow_up,
+            ncdReferralFollowUpButtonText(
+                isFirstVisit = false,
+                isPresumptiveTbReferral = false,
+                isGcReferral = false
+            )
+        )
+        assertTrue(ncdReferralFollowUpIsViewMode(true, isPresumptiveTbReferral = false, isGcReferral = false))
     }
 
     @Test
