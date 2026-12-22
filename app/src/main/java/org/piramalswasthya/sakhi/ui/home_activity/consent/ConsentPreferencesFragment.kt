@@ -48,7 +48,11 @@ class ConsentPreferencesFragment : Fragment() {
         binding.tvBeneficiary.text = viewModel.beneficiaryName
         binding.btnClose.setOnClickListener { findNavController().popBackStack() }
         binding.btnCurrent.setOnClickListener { showHistory = false; render() }
-        binding.btnHistory.setOnClickListener { showHistory = true; render() }
+        binding.btnHistory.setOnClickListener {
+            showHistory = true
+            pendingAction = null
+            render()
+        }
         binding.btnCancelChange.setOnClickListener { pendingAction = null; render() }
         binding.btnConfirmChange.setOnClickListener {
             val action = pendingAction ?: return@setOnClickListener
