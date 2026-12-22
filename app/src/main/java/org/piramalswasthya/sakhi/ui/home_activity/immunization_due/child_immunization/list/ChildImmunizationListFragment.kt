@@ -28,17 +28,25 @@ import org.piramalswasthya.sakhi.adapters.ImmunizationBirthDoseCategoryAdapter
 import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.databinding.FragmentChildImmunizationListBinding
+import org.piramalswasthya.sakhi.repositories.BenRepo
 import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.model.ConsentAccessReason
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel
 import org.piramalswasthya.sakhi.ui.home_activity.consent.navigateToTreatmentConsentCapture
 import org.piramalswasthya.sakhi.ui.asha_supervisor.SupervisorActivity
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import javax.inject.Inject
 
+internal fun guardianPrefillFor(householdId: Long, familyHeadRelationPosition: Int): Pair<Long, Int>? =
+    if (householdId > 0L && familyHeadRelationPosition > 0) householdId to familyHeadRelationPosition - 1
+    else null
+
 @AndroidEntryPoint
 class ChildImmunizationListFragment : Fragment(),ImmunizationBirthDoseCategoryAdapter.CategoryClickListener{
 
     @Inject lateinit var consentRepo: ConsentRepo
+
+    @Inject lateinit var benRepo: BenRepo
 
     private var _binding: FragmentChildImmunizationListBinding? = null
     private val binding: FragmentChildImmunizationListBinding
@@ -177,8 +185,17 @@ class ChildImmunizationListFragment : Fragment(),ImmunizationBirthDoseCategoryAd
                 ChildImmunizationVaccineBottomSheetFragment().show(childFragmentManager, "ImM")
             } else {
                 val reason = access?.reason ?: ConsentAccessReason.NOT_FOUND
-                navigateToTreatmentConsentCapture(beneficiaryId, reason)
+                navigateToTreatmentConsentCapture(beneficiaryId, reason, extraArgs = guardianConsentArgs(beneficiaryId))
             }
+        }
+    }
+
+    private suspend fun guardianConsentArgs(beneficiaryId: Long): Bundle = Bundle().apply {
+        putBoolean(ConsentCaptureViewModel.ARG_GUARDIAN_ONLY, true)
+        val ben = runCatching { benRepo.getBenFromId(beneficiaryId) }.getOrNull() ?: return@apply
+        guardianPrefillFor(ben.householdId, ben.familyHeadRelationPosition)?.let { (hhId, relToHeadId) ->
+            putLong(ConsentCaptureViewModel.ARG_GUARDIAN_HH_ID, hhId)
+            putInt(ConsentCaptureViewModel.ARG_REL_TO_HEAD_ID, relToHeadId)
         }
     }
 

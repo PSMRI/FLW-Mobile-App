@@ -352,7 +352,6 @@ class BenListAdapter(
                         binding.llBenDetails4.visibility = View.VISIBLE
                         binding.ivCall.visibility = View.VISIBLE
                         binding.ivSyncState.visibility = View.VISIBLE
-                        binding.llAddSpouseBtn.visibility = View.VISIBLE
 
                     } else {
                         binding.ivSoftDelete.visibility = View.GONE

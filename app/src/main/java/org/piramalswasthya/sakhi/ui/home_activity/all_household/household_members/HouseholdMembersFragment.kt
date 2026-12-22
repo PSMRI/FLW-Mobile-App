@@ -39,6 +39,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import org.piramalswasthya.sakhi.BuildConfig
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.eye_surgery_registration.eyeBottomsheet.EyeSurgeryBottomSheetFragment
+import org.piramalswasthya.sakhi.ui.home_activity.all_ben.isMinorForConsent
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel
 import org.piramalswasthya.sakhi.utils.safeNavigate
 
 @AndroidEntryPoint
@@ -466,6 +468,32 @@ class HouseholdMembersFragment : Fragment() {
                         } else {
                             showSoftDeleteDialog(it)
                         }
+                    }
+                },
+                clickedConsent = { item ->
+                    if (findNavController().currentDestination?.id != R.id.householdMembersFragment) return@BenClickListener
+                    if (item.hasDpdpConsent) {
+                        findNavController().navigate(
+                            R.id.consentPreferencesFragment,
+                            Bundle().apply {
+                                putLong("beneficiaryId", item.benId)
+                                putString("beneficiaryName", item.benFullName)
+                            }
+                        )
+                    } else {
+                        findNavController().navigate(
+                            R.id.consentCaptureFragment,
+                            Bundle().apply {
+                                putLong("beneficiaryId", item.benId)
+                                if (isMinorForConsent(item.ageUnit, item.ageInt)) {
+                                    putBoolean(ConsentCaptureViewModel.ARG_GUARDIAN_ONLY, true)
+                                    if (item.hhId > 0L && item.relToHeadId > 0) {
+                                        putLong(ConsentCaptureViewModel.ARG_GUARDIAN_HH_ID, item.hhId)
+                                        putInt(ConsentCaptureViewModel.ARG_REL_TO_HEAD_ID, item.relToHeadId - 1)
+                                    }
+                                }
+                            }
+                        )
                     }
                 }
             ),

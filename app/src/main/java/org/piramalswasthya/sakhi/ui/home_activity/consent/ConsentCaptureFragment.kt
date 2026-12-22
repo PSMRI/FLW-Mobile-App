@@ -203,7 +203,10 @@ class ConsentCaptureFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        (activity as? HomeActivity)?.updateActionBar(R.drawable.ic__ben, getString(R.string.dpdp_title))
+        (activity as? HomeActivity)?.updateActionBar(
+            R.drawable.ic__ben,
+            getString(if (viewModel.guardianOnly) R.string.dpdp_child_title else R.string.dpdp_title)
+        )
     }
 
     override fun onStop() {

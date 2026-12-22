@@ -1839,6 +1839,7 @@
 
     <!-- DPDP consent screen (FLW-1263 / 1264 / 1265) -->
     <string name="dpdp_title">Beneficiary consent</string>
+    <string name="dpdp_child_title">Child consent</string>
     <string name="dpdp_choose_language">Choose the beneficiary\'s language</string>
     <string name="dpdp_change_language">Change language</string>
     <string name="dpdp_play_notice">Play notice aloud</string>
