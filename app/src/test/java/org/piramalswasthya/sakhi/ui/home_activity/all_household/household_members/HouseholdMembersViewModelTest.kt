@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -24,11 +25,13 @@ import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.model.LocationEntity
 import org.piramalswasthya.sakhi.model.LocationRecord
 import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HouseholdMembersViewModelTest : BaseViewModelTest() {
 
     @MockK private lateinit var benRepo: BenRepo
+    @MockK private lateinit var consentRepo: ConsentRepo
 
     private lateinit var viewModel: HouseholdMembersViewModel
 
@@ -42,7 +45,32 @@ class HouseholdMembersViewModelTest : BaseViewModelTest() {
     override fun setUp() {
         super.setUp()
         every { benRepo.getBenBasicListFromHousehold(any()) } returns flowOf(emptyList())
-        viewModel = HouseholdMembersViewModel(savedStateHandle, benRepo)
+        every { consentRepo.observeBeneficiaryIdsWithConsent() } returns flowOf(emptyList())
+        viewModel = HouseholdMembersViewModel(savedStateHandle, benRepo, consentRepo)
+    }
+
+    @Test
+    fun `benListWithChildren marks only members with DPDP consent`() = runTest {
+        val withConsent = benBasicDomain(benId = 101L)
+        val withoutConsent = benBasicDomain(benId = 102L)
+        every { benRepo.getBenBasicListFromHousehold(1L) } returns flowOf(listOf(withConsent, withoutConsent))
+        coEvery { benRepo.getChildBenListFromHousehold(any(), any(), any()) } returns emptyList()
+        every { consentRepo.observeBeneficiaryIdsWithConsent() } returns flowOf(listOf(101L))
+        val vm = HouseholdMembersViewModel(savedStateHandle, benRepo, consentRepo)
+
+        val byId = vm.benListWithChildren.first().associateBy { it.benId }
+
+        assertTrue(byId.getValue(101L).hasDpdpConsent)
+        assertFalse(byId.getValue(102L).hasDpdpConsent)
+    }
+
+    @Test
+    fun `benListWithChildren marks nobody when no consent is stored`() = runTest {
+        every { benRepo.getBenBasicListFromHousehold(1L) } returns flowOf(listOf(benBasicDomain(benId = 103L)))
+        coEvery { benRepo.getChildBenListFromHousehold(any(), any(), any()) } returns emptyList()
+        val vm = HouseholdMembersViewModel(savedStateHandle, benRepo, consentRepo)
+
+        assertFalse(vm.benListWithChildren.first().single().hasDpdpConsent)
     }
 
     // =====================================================

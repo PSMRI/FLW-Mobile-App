@@ -36,6 +36,7 @@ fun Fragment.navigateToTreatmentConsentCapture(
     beneficiaryId: Long,
     reason: String = ConsentAccessReason.NOT_FOUND,
     destination: NavDirections? = null,
+    extraArgs: Bundle? = null,
 ) {
     val message = when (reason) {
         ConsentAccessReason.DENIED -> R.string.dpdp_access_consent_denied
@@ -52,6 +53,7 @@ fun Fragment.navigateToTreatmentConsentCapture(
             putInt(ARG_RESUME_ACTION_ID, it.actionId)
             putBundle(ARG_RESUME_ARGS, it.arguments)
         }
+        extraArgs?.let { putAll(it) }
     }
     findNavController().navigate(R.id.consentCaptureFragment, captureArgs)
 }
