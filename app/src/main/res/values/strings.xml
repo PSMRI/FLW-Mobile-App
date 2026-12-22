@@ -60,7 +60,7 @@
     <string name="mdsr_action">Action taken</string>
     <string name="refer_to">Referred To</string>
     <string name="refer">Refer</string>
-    <string name="start_follow_up">Start Follow-up</string>
+    <string name="start_follow_up">Start Follow-Up</string>
     <string name="view_follow_up">View Follow-up</string>
     <string name="day_wise_tracking_pf">Pf - Day-wise Tracking</string>
     <string name="day_wise_tracking_pv">PV - Day-wise Tracking</string>
@@ -1826,7 +1826,7 @@
     <string name="visit_completed_starting_next_visit_screening">Visit completed! Starting next visit screening.</string>
     <string name="failed_to_save_follow_up">Failed to save follow-up</string>
     <string name="start_tpt">START TPT</string>
-    <string name="add_follow_up">Add Follow Up</string>
+    <string name="add_follow_up">Add Follow-Up</string>
     <string name="view_details">View Details</string>
     <string name="speech_to_text_unavailable">Voice input is not available on this device</string>
     <string name="link_household">Link Household</string>
