@@ -344,6 +344,7 @@
     <string name="ncd_select_follow_up_status">Select at least one follow up status</string>
     <string name="ncd_select_cancer_type">Select the type of cancer</string>
     <string name="ncd_select_date_between">Select a date between %1$s and today</string>
+    <string name="ncd_next_visit_from">The next follow-up visit can be recorded from %1$s</string>
     <string name="ncd_add_follow_visit">Add Follow Visit</string>
     <string name="ncd_follow_up_count">Follow up (%1$d)</string>
     <string name="ncd_follow_up_visit_n">Follow-up Visit %1$d</string>

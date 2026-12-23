@@ -6,6 +6,7 @@ import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.helpers.Languages
 import org.piramalswasthya.sakhi.model.BenWithCbacAndReferalCache
 import org.piramalswasthya.sakhi.model.BenWithCbacReferDomain
+import org.piramalswasthya.sakhi.model.Gender
 import org.piramalswasthya.sakhi.model.ReferalCache
 import org.piramalswasthya.sakhi.model.dynamicEntity.NCDReferalFormResponseJsonEntity
 import org.piramalswasthya.sakhi.model.monthKey
@@ -48,6 +49,14 @@ object NcdFollowUpRules {
     val STATUS_VALUES = listOf(STATUS_HTN, STATUS_DM, STATUS_CANCER, STATUS_OTHER, STATUS_NORMAL)
 
     val CANCER_TYPE_VALUES = listOf("Oral", "Cervical", "Breast", "Other")
+
+    /** FLW-1281 QA: female-only cancer types (as in the CBAC, which asks about these for women only). */
+    private val FEMALE_ONLY_CANCER_TYPES = setOf("Cervical", "Breast")
+
+    /** Type of cancer options for the beneficiary: a man sees Oral and Other; anyone else sees all four. */
+    fun cancerTypesFor(gender: Gender?): List<String> =
+        if (gender == Gender.MALE) CANCER_TYPE_VALUES.filterNot { it in FEMALE_ONLY_CANCER_TYPES }
+        else CANCER_TYPE_VALUES
 
     private const val RECORDS_PER_WIRE_VISIT = 7
 

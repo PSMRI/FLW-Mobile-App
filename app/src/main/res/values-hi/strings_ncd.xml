@@ -337,6 +337,7 @@
     <string name="ncd_select_follow_up_status">कम से कम एक फॉलो-अप स्थिति चुनें</string>
     <string name="ncd_select_cancer_type">कैंसर का प्रकार चुनें</string>
     <string name="ncd_select_date_between">%1$s और आज के बीच की तारीख चुनें</string>
+    <string name="ncd_next_visit_from">अगली फॉलो-अप विज़िट %1$s से दर्ज की जा सकती है</string>
     <string name="ncd_add_follow_visit">फॉलो-अप विज़िट जोड़ें</string>
     <string name="ncd_follow_up_count">फॉलो-अप (%1$d)</string>
     <string name="ncd_follow_up_visit_n">फॉलो-अप विज़िट %1$d</string>

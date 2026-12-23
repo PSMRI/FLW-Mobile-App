@@ -219,4 +219,12 @@ class NcdFollowUpRulesTest {
             unmockkObject(HelperUtil)
         }
     }
+
+    @Test
+    fun `FLW-1281 QA cancer types follow the beneficiary's gender`() {
+        assertEquals(listOf("Oral", "Other"), NcdFollowUpRules.cancerTypesFor(org.piramalswasthya.sakhi.model.Gender.MALE))
+        assertEquals(listOf("Oral", "Cervical", "Breast", "Other"), NcdFollowUpRules.cancerTypesFor(org.piramalswasthya.sakhi.model.Gender.FEMALE))
+        assertEquals(listOf("Oral", "Cervical", "Breast", "Other"), NcdFollowUpRules.cancerTypesFor(org.piramalswasthya.sakhi.model.Gender.TRANSGENDER))
+        assertEquals(listOf("Oral", "Cervical", "Breast", "Other"), NcdFollowUpRules.cancerTypesFor(null))
+    }
 }
