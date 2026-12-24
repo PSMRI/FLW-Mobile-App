@@ -225,12 +225,9 @@ class ConsentModelTest {
             guardianType = "PARENT",
             guardianPhone = "p",
             guardianVerification = "v",
-            witnessName = "w",
-            witnessRelationship = "wr",
             readAloudAnswer = true,
             recording = File("rec.m4a"),
             recordingDurationSec = 40,
-            notifyBySms = true,
         ),
     )
 

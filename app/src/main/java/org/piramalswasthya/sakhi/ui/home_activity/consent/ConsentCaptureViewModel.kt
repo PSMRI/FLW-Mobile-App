@@ -121,13 +121,9 @@ class ConsentCaptureViewModel @Inject constructor(
         val guardianType: String? = null,
         val guardianPhone: String = "",
         val guardianVerification: String? = null,
-        val witnessName: String = "",
-        val witnessRelationship: String = "",
         val readAloudAnswer: Boolean? = null,
         val recording: File? = null,
         val recordingDurationSec: Int = 0,
-        /** Send the Consent ID to the beneficiary's mobile by SMS once it reaches the server. */
-        val notifyBySms: Boolean = false,
     )
 
     /** State of the notice download job. WAITING: queued for a connection or a retry. */
@@ -211,7 +207,7 @@ class ConsentCaptureViewModel @Inject constructor(
 
     private fun withGuardianPrefill(s: Selection): Selection {
         val forced =
-            if (guardianOnly && isWitnessed(s.mode) && s.guardian == null) s.copy(guardian = true) else s
+            if (isWitnessed(s.mode) && s.guardian == null) s.copy(guardian = true) else s
         if (!isGuardian(forced)) return forced
         val withType = forced.copy(guardianType = forced.guardianType ?: guardianTypeFor(relToHeadId))
         val prefill = guardianPrefill ?: return withType
@@ -314,7 +310,7 @@ class ConsentCaptureViewModel @Inject constructor(
             withGuardianPrefill(
                 Selection(
                     languageCode = it.languageCode, noticeKey = it.noticeKey, noticeRead = it.noticeRead,
-                    granted = it.granted, mode = mode, notifyBySms = it.notifyBySms
+                    granted = it.granted, mode = mode
                 )
             )
         }
@@ -323,7 +319,7 @@ class ConsentCaptureViewModel @Inject constructor(
     /** WITNESSED: who gives consent. Changing it clears what was entered for the other. */
     fun setGuardian(guardian: Boolean) {
         if (_selection.value.guardian == guardian) return
-        if (guardianOnly && !guardian) return
+        if (!guardian) return
         _selection.update {
             withGuardianPrefill(
                 it.copy(
@@ -341,13 +337,6 @@ class ConsentCaptureViewModel @Inject constructor(
 
     fun setGuardianVerification(verification: String?) =
         _selection.update { it.copy(guardianVerification = verification) }
-
-    fun setWitnessName(name: String) = _selection.update { it.copy(witnessName = name) }
-
-    fun setWitnessRelationship(relationship: String) =
-        _selection.update { it.copy(witnessRelationship = relationship) }
-
-    fun setNotifyBySms(notify: Boolean) = _selection.update { it.copy(notifyBySms = notify) }
 
     fun setAgreed(agreed: Boolean) = _selection.update { it.copy(agreed = agreed) }
 
@@ -386,8 +375,6 @@ class ConsentCaptureViewModel @Inject constructor(
             isGuardian(s) && (s.guardianType == null || s.representativeName.isBlank() ||
                     s.representativeRelationship.isBlank() || !isValidPhone(s.guardianPhone) ||
                     s.guardianVerification == null) -> R.string.dpdp_hint_representative
-            isWitnessed() && (s.witnessName.isBlank() || s.witnessRelationship.isBlank()) ->
-                R.string.dpdp_hint_witness
             s.mode == ConsentMode.READ_ALOUD && s.recording == null -> R.string.dpdp_hint_recording
             s.mode == ConsentMode.READ_ALOUD && s.readAloudAnswer == null -> R.string.dpdp_hint_answer
             s.mode == ConsentMode.READ_ALOUD && s.readAloudAnswer == false -> R.string.dpdp_hint_answer_no
@@ -409,7 +396,6 @@ class ConsentCaptureViewModel @Inject constructor(
         val declaration = declarationText() ?: return
         val purposes = currentPurposes()
         val guardian = isGuardian(s)
-        val witnessed = isWitnessed(mode)
         _saveState.value = SaveState.Saving
         viewModelScope.launch {
             try {
@@ -429,9 +415,9 @@ class ConsentCaptureViewModel @Inject constructor(
                         guardianType = s.guardianType.takeIf { guardian },
                         guardianPhone = s.guardianPhone.trim().takeIf { guardian },
                         guardianVerification = s.guardianVerification.takeIf { guardian },
-                        witnessName = s.witnessName.trim().takeIf { witnessed },
-                        witnessRelationship = s.witnessRelationship.trim().takeIf { witnessed },
-                        notifyBySms = s.notifyBySms,
+                        witnessName = null,
+                        witnessRelationship = null,
+                        notifyBySms = false,
                         recording = s.recording.takeIf { needsRecording(mode) },
                         recordingDurationSec = s.recordingDurationSec.takeIf { needsRecording(mode) },
                     )

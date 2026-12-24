@@ -123,18 +123,9 @@ class ConsentCaptureFragment : Fragment() {
         binding.etGuardianPhone.doAfterTextChanged {
             if (!bindingViews) viewModel.setGuardianPhone(it?.toString().orEmpty())
         }
-        binding.etWitnessName.doAfterTextChanged {
-            if (!bindingViews) viewModel.setWitnessName(it?.toString().orEmpty())
-        }
-        binding.etWitnessRelationship.doAfterTextChanged {
-            if (!bindingViews) viewModel.setWitnessRelationship(it?.toString().orEmpty())
-        }
         binding.tgParty.addOnButtonCheckedListener { group, _, _ ->
             if (bindingViews) return@addOnButtonCheckedListener
-            when (group.checkedButtonId) {
-                R.id.btn_party_self -> viewModel.setGuardian(false)
-                R.id.btn_party_guardian -> viewModel.setGuardian(true)
-            }
+            if (group.checkedButtonId == R.id.btn_party_guardian) viewModel.setGuardian(true)
         }
         binding.tgGuardianType.addOnButtonCheckedListener { group, _, _ ->
             if (bindingViews) return@addOnButtonCheckedListener
@@ -155,9 +146,6 @@ class ConsentCaptureFragment : Fragment() {
                     else -> null
                 }
             )
-        }
-        binding.cbNotifySms.setOnCheckedChangeListener { _, checked ->
-            if (!bindingViews) viewModel.setNotifyBySms(checked)
         }
         binding.tgAnswer.addOnButtonCheckedListener { group, _, _ ->
             if (bindingViews) return@addOnButtonCheckedListener
@@ -268,10 +256,9 @@ class ConsentCaptureFragment : Fragment() {
             renderBottomBar(R.string.dpdp_hint_choose_language)
             return
         }
-        // The hint is in the notice's language, but the options it names are in the app's.
+        // The hint is in the notice's language, but the option it names is in the app's.
         b.tvGuardianHint.text = stringIn(
-            notice.languageCode, R.string.dpdp_guardian_hint,
-            getString(R.string.dpdp_mode_witnessed), getString(R.string.dpdp_party_guardian)
+            notice.languageCode, R.string.dpdp_guardian_hint, getString(R.string.dpdp_mode_witnessed)
         )
 
         val noticeKey = viewModel.currentNoticeKey()
@@ -422,7 +409,6 @@ class ConsentCaptureFragment : Fragment() {
         }
         if (mode == null) b.rgModes.clearCheck()
 
-        if (b.cbNotifySms.isChecked != s.notifyBySms) b.cbNotifySms.isChecked = s.notifyBySms
         b.layoutModeDetails.isVisible = mode != null
         if (mode != null) {
             val isReadAloud = mode == ConsentMode.READ_ALOUD
@@ -438,8 +424,6 @@ class ConsentCaptureFragment : Fragment() {
                 b.etRepresentativeName.setText(s.representativeName)
                 b.etRepresentativeRelationship.setText(s.representativeRelationship)
                 b.etGuardianPhone.setText(s.guardianPhone)
-                b.etWitnessName.setText(s.witnessName)
-                b.etWitnessRelationship.setText(s.witnessRelationship)
             } else {
                 if (b.etRepresentativeName.text.isNullOrEmpty() && s.representativeName.isNotEmpty())
                     b.etRepresentativeName.setText(s.representativeName)
@@ -449,12 +433,7 @@ class ConsentCaptureFragment : Fragment() {
                     b.etGuardianPhone.setText(s.guardianPhone)
             }
             b.layoutParty.isVisible = isWitnessed
-            b.btnPartySelf.isVisible = !viewModel.guardianOnly
-            checkToggle(b.tgParty, when (s.guardian) {
-                false -> R.id.btn_party_self
-                true -> R.id.btn_party_guardian
-                null -> View.NO_ID
-            })
+            checkToggle(b.tgParty, if (isGuardian) R.id.btn_party_guardian else View.NO_ID)
             b.layoutRepresentative.isVisible = isGuardian
             checkToggle(b.tgGuardianType, when (s.guardianType) {
                 ConsentGuardianType.PARENT -> R.id.btn_guardian_parent
@@ -466,7 +445,6 @@ class ConsentCaptureFragment : Fragment() {
                 ConsentGuardianVerification.UNVERIFIED -> R.id.btn_verification_none
                 else -> View.NO_ID
             })
-            b.layoutWitness.isVisible = isWitnessed && partyChosen
 
             b.tvDeclaration.text = if (partyChosen) {
                 viewModel.declarationText() ?: getString(R.string.dpdp_hint_no_declaration)
@@ -497,7 +475,7 @@ class ConsentCaptureFragment : Fragment() {
         bindingViews = false
     }
 
-    /** Marks the guardian and witness fields Accept waits for, so the worker can see they are required. */
+    /** Marks the guardian fields Accept waits for, so the worker can see they are required. */
     private fun markRequiredFields() {
         val b = binding
         fun required(resId: Int) = getString(R.string.dpdp_required_field, getString(resId))
@@ -507,8 +485,6 @@ class ConsentCaptureFragment : Fragment() {
         b.tilRepresentativeRelationship.hint = required(R.string.dpdp_representative_relationship)
         b.tilGuardianPhone.hint = required(R.string.dpdp_guardian_phone)
         b.tvGuardianVerification.text = required(R.string.dpdp_guardian_verification)
-        b.tilWitnessName.hint = required(R.string.dpdp_witness_name)
-        b.tilWitnessRelationship.hint = required(R.string.dpdp_witness_relationship)
     }
 
     private fun checkToggle(group: com.google.android.material.button.MaterialButtonToggleGroup, id: Int) {

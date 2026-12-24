@@ -1655,7 +1655,7 @@
     <string name="dpdp_required">এই সেৱাৰ বাবে আৱশ্যক</string>
     <string name="dpdp_mode_title">সন্মতি কেনেকৈ লোৱা হৈছিল?</string>
     <string name="dpdp_note_title">টোকা:</string>
-    <string name="dpdp_guardian_hint">যদি হিতাধিকাৰীৰ বয়স ১৮ বছৰতকৈ কম হয় বা তেওঁ দিব্যাংগ হয়, তেন্তে “%1$s” আৰু তাৰ পিছত “%2$s” বাছনি কৰক।</string>
+    <string name="dpdp_guardian_hint">যদি হিতাধিকাৰীৰ বয়স ১৮ বছৰতকৈ কম হয় বা তেওঁ দিব্যাংগ হয়, তেন্তে “%1$s” বাছনি কৰক।</string>
     <string name="dpdp_mode_self_read">হিতাধিকাৰীয়ে নিজে পঢ়িছে</string>
     <string name="dpdp_mode_read_aloud">পঢ়ি শুনোৱা হ’ল + সন্মতি ৰেকৰ্ড কৰা হ’ল</string>
     <string name="dpdp_mode_witnessed">সাক্ষীৰ উপস্থিতিত</string>
@@ -1738,10 +1738,8 @@
     <string name="dpdp_hint_answer_no">হিতাধিকাৰীয়ে সন্মতি দিয়া নাই। “অস্বীকাৰ কৰক”ত টেপ কৰক।</string>
     <string name="dpdp_hint_representative">অভিভাৱকৰ সকলো বিৱৰণ দিয়ক: প্ৰকাৰ, নাম, সম্পৰ্ক, ১০ অংকৰ ম’বাইল নম্বৰ আৰু পৰিচয়পত্ৰ পৰীক্ষা</string>
     <string name="dpdp_hint_party">সন্মতি কোনে দিছে বাছনি কৰক</string>
-    <string name="dpdp_hint_witness">সাক্ষীৰ নাম আৰু হিতাধিকাৰীৰ সৈতে তেওঁৰ সম্পৰ্ক দিয়ক</string>
     <string name="dpdp_hint_no_declaration">এই বিকল্পৰ বাবে এই জাননীত কোনো ঘোষণা নাই। পঞ্জীয়ন আগবাঢ়িব নোৱাৰে।</string>
     <string name="dpdp_party_title">সন্মতি কোনে দিছে?</string>
-    <string name="dpdp_party_self">হিতাধিকাৰী</string>
     <string name="dpdp_party_guardian">অভিভাৱক</string>
     <string name="dpdp_guardian_type">অভিভাৱকৰ প্ৰকাৰ</string>
     <string name="dpdp_guardian_parent">মাতৃ/পিতৃ</string>
@@ -1750,9 +1748,6 @@
     <string name="dpdp_guardian_verification">অভিভাৱকৰ পৰিচয়পত্ৰ</string>
     <string name="dpdp_verification_id_sighted">পৰিচয়পত্ৰ চোৱা হ’ল</string>
     <string name="dpdp_verification_unverified">সত্যাপন কৰা হোৱা নাই</string>
-    <string name="dpdp_witness_name">সাক্ষীৰ নাম</string>
-    <string name="dpdp_witness_relationship">হিতাধিকাৰীৰ সৈতে সাক্ষীৰ সম্পৰ্ক</string>
-    <string name="dpdp_notify_sms">হিতাধিকাৰীৰ ম’বাইললৈ SMSৰ জৰিয়তে সন্মতি আইডি পঠিয়াওক</string>
     <string name="dpdp_decline_title">সন্মতি অস্বীকাৰ কৰিবনে?</string>
     <string name="dpdp_decline_message">এই সেৱাৰ বাবে আৱশ্যক উদ্দেশ্যসমূহৰ সন্মতি অবিহনে পঞ্জীয়ন আগবাঢ়িব নোৱাৰে। একো সংৰক্ষণ কৰা নহ’ব।</string>
     <string name="dpdp_cancel">বাতিল কৰক</string>

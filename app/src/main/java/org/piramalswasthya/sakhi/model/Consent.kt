@@ -445,7 +445,7 @@ data class ConsentSyncGuardian(
     val relationship: String,
     val phone: String,
     val verification: String,
-    val witnessName: String,
+    val witnessName: String?,
 )
 
 data class ConsentSyncDeclaration(

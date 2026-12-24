@@ -1612,7 +1612,7 @@
     <string name="dpdp_required">এই পরিষেবার জন্য আবশ্যক</string>
     <string name="dpdp_mode_title">সম্মতি কীভাবে নেওয়া হয়েছে?</string>
     <string name="dpdp_note_title">দ্রষ্টব্য:</string>
-    <string name="dpdp_guardian_hint">যদি সুবিধাভোগীর বয়স ১৮ বছরের কম হয় বা তিনি প্রতিবন্ধী হন, তাহলে “%1$s” এবং তারপর “%2$s” নির্বাচন করুন।</string>
+    <string name="dpdp_guardian_hint">যদি সুবিধাভোগীর বয়স ১৮ বছরের কম হয় বা তিনি প্রতিবন্ধী হন, তাহলে “%1$s” নির্বাচন করুন।</string>
     <string name="dpdp_mode_self_read">সুবিধাভোগী নিজে পড়েছেন</string>
     <string name="dpdp_mode_read_aloud">পড়ে শোনানো + সম্মতি রেকর্ড করা</string>
     <string name="dpdp_mode_witnessed">সাক্ষীর উপস্থিতিতে</string>
@@ -1695,10 +1695,8 @@
     <string name="dpdp_hint_answer_no">সুবিধাভোগী সম্মতি দেননি। “প্রত্যাখ্যান করুন”-এ ট্যাপ করুন।</string>
     <string name="dpdp_hint_representative">অভিভাবকের সব বিবরণ পূরণ করুন: ধরন, নাম, সম্পর্ক, ১০ সংখ্যার মোবাইল নম্বর এবং পরিচয়পত্র যাচাই</string>
     <string name="dpdp_hint_party">কে সম্মতি দিচ্ছেন তা নির্বাচন করুন</string>
-    <string name="dpdp_hint_witness">সাক্ষীর নাম এবং সুবিধাভোগীর সঙ্গে তাঁর সম্পর্ক লিখুন</string>
     <string name="dpdp_hint_no_declaration">এই বিকল্পের জন্য এই বিজ্ঞপ্তিতে কোনো ঘোষণা নেই। নিবন্ধন এগোতে পারবে না।</string>
     <string name="dpdp_party_title">কে সম্মতি দিচ্ছেন?</string>
-    <string name="dpdp_party_self">সুবিধাভোগী</string>
     <string name="dpdp_party_guardian">অভিভাবক</string>
     <string name="dpdp_guardian_type">অভিভাবকের ধরন</string>
     <string name="dpdp_guardian_parent">মা/বাবা</string>
@@ -1707,9 +1705,6 @@
     <string name="dpdp_guardian_verification">অভিভাবকের পরিচয়পত্র</string>
     <string name="dpdp_verification_id_sighted">পরিচয়পত্র দেখা হয়েছে</string>
     <string name="dpdp_verification_unverified">যাচাই করা হয়নি</string>
-    <string name="dpdp_witness_name">সাক্ষীর নাম</string>
-    <string name="dpdp_witness_relationship">সুবিধাভোগীর সঙ্গে সাক্ষীর সম্পর্ক</string>
-    <string name="dpdp_notify_sms">সুবিধাভোগীর মোবাইলে SMS-এর মাধ্যমে সম্মতি আইডি পাঠান</string>
     <string name="dpdp_decline_title">সম্মতি প্রত্যাখ্যান করবেন?</string>
     <string name="dpdp_decline_message">এই পরিষেবার জন্য আবশ্যক উদ্দেশ্যগুলির সম্মতি ছাড়া নিবন্ধন এগোতে পারবে না। কিছুই সংরক্ষণ করা হবে না।</string>
     <string name="dpdp_cancel">বাতিল করুন</string>

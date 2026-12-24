@@ -1614,7 +1614,7 @@
     <string name="dpdp_required">इस सेवा के लिए आवश्यक</string>
     <string name="dpdp_mode_title">सहमति कैसे ली गई?</string>
     <string name="dpdp_note_title">ध्यान दें:</string>
-    <string name="dpdp_guardian_hint">यदि लाभार्थी की आयु 18 वर्ष से कम है या वह दिव्यांग है, तो “%1$s” और फिर “%2$s” चुनें।</string>
+    <string name="dpdp_guardian_hint">यदि लाभार्थी की आयु 18 वर्ष से कम है या वह दिव्यांग है, तो “%1$s” चुनें।</string>
     <string name="dpdp_mode_self_read">लाभार्थी ने स्वयं पढ़ा</string>
     <string name="dpdp_mode_read_aloud">पढ़कर सुनाया + सहमति रिकॉर्ड की</string>
     <string name="dpdp_mode_witnessed">गवाह की उपस्थिति में</string>
@@ -1697,10 +1697,8 @@
     <string name="dpdp_hint_answer_no">लाभार्थी ने सहमति नहीं दी। “अस्वीकार करें” पर टैप करें।</string>
     <string name="dpdp_hint_representative">अभिभावक का पूरा विवरण भरें: प्रकार, नाम, संबंध, 10 अंकों का मोबाइल नंबर और पहचान पत्र की जाँच</string>
     <string name="dpdp_hint_party">सहमति कौन दे रहा है, यह चुनें</string>
-    <string name="dpdp_hint_witness">गवाह का नाम और लाभार्थी से उनका संबंध भरें</string>
     <string name="dpdp_hint_no_declaration">इस विकल्प के लिए इस सूचना में कोई घोषणा नहीं है। पंजीकरण आगे नहीं बढ़ सकता।</string>
     <string name="dpdp_party_title">सहमति कौन दे रहा है?</string>
-    <string name="dpdp_party_self">लाभार्थी</string>
     <string name="dpdp_party_guardian">अभिभावक</string>
     <string name="dpdp_guardian_type">अभिभावक का प्रकार</string>
     <string name="dpdp_guardian_parent">माता/पिता</string>
@@ -1709,9 +1707,6 @@
     <string name="dpdp_guardian_verification">अभिभावक का पहचान पत्र</string>
     <string name="dpdp_verification_id_sighted">पहचान पत्र देखा</string>
     <string name="dpdp_verification_unverified">सत्यापित नहीं</string>
-    <string name="dpdp_witness_name">गवाह का नाम</string>
-    <string name="dpdp_witness_relationship">लाभार्थी से गवाह का संबंध</string>
-    <string name="dpdp_notify_sms">लाभार्थी के मोबाइल पर SMS से सहमति आईडी भेजें</string>
     <string name="dpdp_decline_title">सहमति अस्वीकार करें?</string>
     <string name="dpdp_decline_message">इस सेवा के लिए आवश्यक उद्देश्यों की सहमति के बिना पंजीकरण आगे नहीं बढ़ सकता। कुछ भी सहेजा नहीं जाएगा।</string>
     <string name="dpdp_cancel">रद्द करें</string>

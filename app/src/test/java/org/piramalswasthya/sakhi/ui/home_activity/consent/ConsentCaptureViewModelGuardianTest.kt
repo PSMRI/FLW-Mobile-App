@@ -128,17 +128,14 @@ class ConsentCaptureViewModelGuardianTest : BaseViewModelTest() {
         assertEquals("", vm.selection.value.representativeName)
 
         vm.selectMode(ConsentMode.WITNESSED)
-        assertEquals("", vm.selection.value.representativeName)
-
-        vm.setGuardian(true)
+        assertTrue(vm.isGuardian())
         assertEquals("Ram", vm.selection.value.representativeName)
         assertEquals("Father", vm.selection.value.representativeRelationship)
         assertEquals(ConsentGuardianType.PARENT, vm.selection.value.guardianType)
         assertEquals("", vm.selection.value.guardianPhone)
 
         vm.setGuardian(false)
-        assertEquals("", vm.selection.value.representativeName)
-        vm.setGuardian(true)
+        assertEquals("Ram", vm.selection.value.representativeName)
 
         vm.setRepresentativeName("Shyam")
         vm.selectMode(ConsentMode.SELF_READ)
