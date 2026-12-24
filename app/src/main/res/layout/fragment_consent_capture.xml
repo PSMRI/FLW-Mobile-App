@@ -293,20 +293,14 @@
                             app:singleSelection="true">
 
                             <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btn_party_self"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/dpdp_party_self" />
-
-                            <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_party_guardian"
                                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_party_guardian" />
+                                android:text="@string/dpdp_party_guardian"
+                                android:textColor="@color/consent_toggle_text_selector"
+                                app:backgroundTint="@color/consent_toggle_background_selector" />
 
                         </com.google.android.material.button.MaterialButtonToggleGroup>
                     </LinearLayout>
@@ -338,7 +332,9 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_guardian_parent" />
+                                android:text="@string/dpdp_guardian_parent"
+                                android:textColor="@color/consent_toggle_text_selector"
+                                app:backgroundTint="@color/consent_toggle_background_selector" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_guardian_disability"
@@ -346,7 +342,9 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_guardian_disability" />
+                                android:text="@string/dpdp_guardian_disability"
+                                android:textColor="@color/consent_toggle_text_selector"
+                                app:backgroundTint="@color/consent_toggle_background_selector" />
 
                         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -415,7 +413,9 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_verification_id_sighted" />
+                                android:text="@string/dpdp_verification_id_sighted"
+                                android:textColor="@color/consent_toggle_text_selector"
+                                app:backgroundTint="@color/consent_toggle_background_selector" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_verification_none"
@@ -423,47 +423,11 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_verification_unverified" />
+                                android:text="@string/dpdp_verification_unverified"
+                                android:textColor="@color/consent_toggle_text_selector"
+                                app:backgroundTint="@color/consent_toggle_background_selector" />
 
                         </com.google.android.material.button.MaterialButtonToggleGroup>
-                    </LinearLayout>
-
-                    <!-- Witness of a WITNESSED consent -->
-                    <LinearLayout
-                        android:id="@+id/layout_witness"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:hint="@string/dpdp_witness_name">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/et_witness_name"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="textPersonName|textCapWords"
-                                android:maxLength="100" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:hint="@string/dpdp_witness_relationship">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/et_witness_relationship"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="textCapWords"
-                                android:maxLength="50" />
-                        </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
                     <com.google.android.material.checkbox.MaterialCheckBox
@@ -556,13 +520,6 @@
                                 android:text="@string/dpdp_no" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
                     </LinearLayout>
-
-                    <com.google.android.material.checkbox.MaterialCheckBox
-                        android:id="@+id/cb_notify_sms"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/dpdp_notify_sms" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

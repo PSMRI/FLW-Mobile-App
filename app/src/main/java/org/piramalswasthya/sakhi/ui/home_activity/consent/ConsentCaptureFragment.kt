@@ -122,18 +122,9 @@ class ConsentCaptureFragment : Fragment() {
         binding.etGuardianPhone.doAfterTextChanged {
             if (!bindingViews) viewModel.setGuardianPhone(it?.toString().orEmpty())
         }
-        binding.etWitnessName.doAfterTextChanged {
-            if (!bindingViews) viewModel.setWitnessName(it?.toString().orEmpty())
-        }
-        binding.etWitnessRelationship.doAfterTextChanged {
-            if (!bindingViews) viewModel.setWitnessRelationship(it?.toString().orEmpty())
-        }
         binding.tgParty.addOnButtonCheckedListener { group, _, _ ->
             if (bindingViews) return@addOnButtonCheckedListener
-            when (group.checkedButtonId) {
-                R.id.btn_party_self -> viewModel.setGuardian(false)
-                R.id.btn_party_guardian -> viewModel.setGuardian(true)
-            }
+            if (group.checkedButtonId == R.id.btn_party_guardian) viewModel.setGuardian(true)
         }
         binding.tgGuardianType.addOnButtonCheckedListener { group, _, _ ->
             if (bindingViews) return@addOnButtonCheckedListener
@@ -154,9 +145,6 @@ class ConsentCaptureFragment : Fragment() {
                     else -> null
                 }
             )
-        }
-        binding.cbNotifySms.setOnCheckedChangeListener { _, checked ->
-            if (!bindingViews) viewModel.setNotifyBySms(checked)
         }
         binding.tgAnswer.addOnButtonCheckedListener { group, _, _ ->
             if (bindingViews) return@addOnButtonCheckedListener
@@ -414,7 +402,6 @@ class ConsentCaptureFragment : Fragment() {
         }
         if (mode == null) b.rgModes.clearCheck()
 
-        if (b.cbNotifySms.isChecked != s.notifyBySms) b.cbNotifySms.isChecked = s.notifyBySms
         b.layoutModeDetails.isVisible = mode != null
         if (mode != null) {
             val isReadAloud = mode == ConsentMode.READ_ALOUD
@@ -430,8 +417,6 @@ class ConsentCaptureFragment : Fragment() {
                 b.etRepresentativeName.setText(s.representativeName)
                 b.etRepresentativeRelationship.setText(s.representativeRelationship)
                 b.etGuardianPhone.setText(s.guardianPhone)
-                b.etWitnessName.setText(s.witnessName)
-                b.etWitnessRelationship.setText(s.witnessRelationship)
             } else {
                 if (b.etRepresentativeName.text.isNullOrEmpty() && s.representativeName.isNotEmpty())
                     b.etRepresentativeName.setText(s.representativeName)
@@ -441,12 +426,7 @@ class ConsentCaptureFragment : Fragment() {
                     b.etGuardianPhone.setText(s.guardianPhone)
             }
             b.layoutParty.isVisible = isWitnessed
-            b.btnPartySelf.isVisible = !viewModel.guardianOnly
-            checkToggle(b.tgParty, when (s.guardian) {
-                false -> R.id.btn_party_self
-                true -> R.id.btn_party_guardian
-                null -> View.NO_ID
-            })
+            checkToggle(b.tgParty, if (isGuardian) R.id.btn_party_guardian else View.NO_ID)
             b.layoutRepresentative.isVisible = isGuardian
             checkToggle(b.tgGuardianType, when (s.guardianType) {
                 ConsentGuardianType.PARENT -> R.id.btn_guardian_parent
@@ -458,7 +438,6 @@ class ConsentCaptureFragment : Fragment() {
                 ConsentGuardianVerification.UNVERIFIED -> R.id.btn_verification_none
                 else -> View.NO_ID
             })
-            b.layoutWitness.isVisible = isWitnessed && partyChosen
 
             b.tvDeclaration.text = if (partyChosen) {
                 viewModel.declarationText() ?: getString(R.string.dpdp_hint_no_declaration)

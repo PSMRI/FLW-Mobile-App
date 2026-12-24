@@ -406,7 +406,7 @@ class ConsentSyncRepo @Inject constructor(
                     relationship = record.representativeRelationship.orEmpty(),
                     phone = record.guardianPhone.orEmpty(),
                     verification = record.guardianVerification.orEmpty(),
-                    witnessName = record.witnessName.orEmpty(),
+                    witnessName = record.witnessName,
                 ) else null,
                 declaration = ConsentSyncDeclaration(
                     text = record.declarationText,
