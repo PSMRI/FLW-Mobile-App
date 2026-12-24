@@ -19,6 +19,7 @@ import org.piramalswasthya.sakhi.model.dynamicEntity.FormFieldDto
 import org.piramalswasthya.sakhi.model.dynamicEntity.FieldValidationDto
 import org.piramalswasthya.sakhi.model.dynamicEntity.OptionItem
 import org.piramalswasthya.sakhi.model.ReferalCache
+import org.piramalswasthya.sakhi.model.Gender
 import org.piramalswasthya.sakhi.ui.home_activity.non_communicable_diseases.ncd_referred.NcdFollowUpRules
 import org.piramalswasthya.sakhi.model.TBSuspectedCache
 import org.piramalswasthya.sakhi.model.dynamicEntity.OptionItemParser
@@ -348,6 +349,9 @@ class NCDReferalFormViewModel @Inject constructor(
     /** Follow-up date (dd-MM-yyyy) of the previous visit of this referral: a new visit can't be earlier. */
     private var ncdPreviousFollowUpDate: String? = null
 
+    /** FLW-1281 QA: the beneficiary's gender decides the Type of cancer options. */
+    private var ncdBenGender: Gender? = null
+
     /** A saved visit is opened: everything read-only, no submit. */
     val isNcdReadOnly: Boolean get() = isViewMode || ncdViewRecord != null
 
@@ -381,6 +385,7 @@ class NCDReferalFormViewModel @Inject constructor(
         ncdCarriedTreatmentDate = earlierVisits.firstNotNullOfOrNull { dbDateToUi(it.treatmentStartDate) }
         ncdPreviousFollowUpDate = earlierVisits.mapNotNull { parseDbDateStrict(it.followUpDate) }
             .maxOrNull()?.let { uiDateFormat().format(it) }
+        ncdBenGender = benRepo.getBenFromId(benId)?.gender
     }
 
     private fun uiDateFormat() = SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH)
@@ -415,9 +420,16 @@ class NCDReferalFormViewModel @Inject constructor(
     }
 
     /** Earliest follow-up date: the treatment start date, or the previous visit's follow-up date if later. */
+//    private fun followUpMinDate(treatmentDate: String?): String? =
+//        listOfNotNull(parseUiDateStrict(treatmentDate), parseUiDateStrict(ncdPreviousFollowUpDate))
+//            .maxOrNull()?.let { uiDateFormat().format(it) }
+    // FLW-1281 QA: a later visit can't share the previous visit's date - it starts the day after it
     private fun followUpMinDate(treatmentDate: String?): String? =
-        listOfNotNull(parseUiDateStrict(treatmentDate), parseUiDateStrict(ncdPreviousFollowUpDate))
+        listOfNotNull(parseUiDateStrict(treatmentDate), dayAfter(parseUiDateStrict(ncdPreviousFollowUpDate)))
             .maxOrNull()?.let { uiDateFormat().format(it) }
+
+    private fun dayAfter(date: Date?): Date? =
+        date?.let { Calendar.getInstance().apply { time = it; add(Calendar.DAY_OF_MONTH, 1) }.time }
 
     private fun buildNcdSchema(dto: FormSchemaDto): FormSchemaDto {
         val viewRecord = ncdViewRecord
@@ -456,13 +468,23 @@ class NCDReferalFormViewModel @Inject constructor(
                             isEditable = !readOnly,
                             visible = true
                         )
+//                        val cancerType = if (viewRecord != null) savedValue(NcdFollowUpRules.FIELD_CANCER_TYPE)?.toString()
+//                        else lastVisit?.let { NcdFollowUpRules.fieldValue(it, NcdFollowUpRules.FIELD_CANCER_TYPE)?.toString() }
+                        // FLW-1281 QA: options by gender; a carried type that isn't offered any more is dropped,
+                        // a saved one is still shown when viewing
+                        val cancerTypes = NcdFollowUpRules.cancerTypesFor(ncdBenGender)
                         val cancerType = if (viewRecord != null) savedValue(NcdFollowUpRules.FIELD_CANCER_TYPE)?.toString()
                         else lastVisit?.let { NcdFollowUpRules.fieldValue(it, NcdFollowUpRules.FIELD_CANCER_TYPE)?.toString() }
+                            ?.takeIf { it in cancerTypes }
+                        val cancerOptions = cancerTypes + listOfNotNull(
+                            cancerType?.takeIf { it.isNotBlank() && it !in cancerTypes }
+                        )
                         fields += FormFieldDto(
                             fieldId = NcdFollowUpRules.FIELD_CANCER_TYPE,
                             label = "Type of cancer",
                             type = "dropdown",
-                            options = NcdFollowUpRules.CANCER_TYPE_VALUES.map { OptionItem(label = it, value = it) },
+//                            options = NcdFollowUpRules.CANCER_TYPE_VALUES.map { OptionItem(label = it, value = it) },
+                            options = cancerOptions.map { OptionItem(label = it, value = it) },
                             required = true,
                             value = cancerType?.takeIf { it.isNotBlank() },
                             isEditable = !readOnly
@@ -587,10 +609,20 @@ class NCDReferalFormViewModel @Inject constructor(
             val minText = followUpMinDate(treatmentField?.value?.toString())
             val minDate = parseUiDateStrict(minText)
             val date = parseUiDateStrict(field.value?.toString())
+//            if (date == null || (minDate != null && date.before(minDate)) || date.after(now)) {
+//                errors += NcdError(
+//                    field.fieldId,
+//                    R.string.ncd_select_date_between,
+//                    listOf(minText ?: getReferredDateForUi().orEmpty())
+//                )
+//            }
             if (date == null || (minDate != null && date.before(minDate)) || date.after(now)) {
+                // FLW-1281 QA: previous visit was today - no date is valid yet, say when the next one can be
+                val resId = if (minDate != null && minDate.after(now)) R.string.ncd_next_visit_from
+                else R.string.ncd_select_date_between
                 errors += NcdError(
                     field.fieldId,
-                    R.string.ncd_select_date_between,
+                    resId,
                     listOf(minText ?: getReferredDateForUi().orEmpty())
                 )
             }

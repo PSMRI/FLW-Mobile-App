@@ -61,6 +61,8 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
     @Before
     override fun setUp() {
         super.setUp()
+        // FLW-1281 QA: gender decides the Type of cancer options; tests that need a ben stub it later
+        coEvery { benRepo.getBenFromId(any()) } returns null
         viewModel = buildViewModel("Suspected NCD case")
     }
 
@@ -895,6 +897,87 @@ class NCDReferalFormViewModelTest : BaseViewModelTest() {
 
         viewModel.updateFieldValue("follow_up_date", "05-03-2024")
         assertTrue(viewModel.getNcdErrors().none { it.fieldId == "follow_up_date" })
+    }
+
+    @Test
+    fun `FLW-1281 QA next visit cannot be on the previous visit's follow up date`() = runTest {
+        stubNcd(
+            ncdSchemaWithStatus(),
+            history = listOf(ncdRecord(5, 1, 0, followUpDate = "2024-03-01"))
+        )
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        viewModel.updateFieldValue("follow_up_date", "01-03-2024")
+        assertTrue(viewModel.getNcdErrors().any {
+            it.fieldId == "follow_up_date" && it.resId == R.string.ncd_select_date_between && it.formatArgs == listOf("02-03-2024")
+        })
+        assertEquals("02-03-2024", ncdFieldOf("follow_up_date").validation?.minDate)
+
+        viewModel.updateFieldValue("follow_up_date", "02-03-2024")
+        assertTrue(viewModel.getNcdErrors().none { it.fieldId == "follow_up_date" })
+    }
+
+    @Test
+    fun `FLW-1281 QA previous visit today asks to record the next visit from tomorrow`() = runTest {
+        val db = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH)
+        val ui = SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH)
+        val today = Calendar.getInstance().time
+        val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }.time
+        stubNcd(
+            ncdSchemaWithStatus(),
+            history = listOf(ncdRecord(5, 1, 0, followUpDate = db.format(today)))
+        )
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        viewModel.updateFieldValue("follow_up_date", ui.format(today))
+        assertTrue(viewModel.getNcdErrors().any {
+            it.fieldId == "follow_up_date" && it.resId == R.string.ncd_next_visit_from && it.formatArgs == listOf(ui.format(tomorrow))
+        })
+    }
+
+    private fun cancerOptions(): List<String> =
+        (ncdFieldOf("cancer_type").options as List<*>).map { (it as org.piramalswasthya.sakhi.model.dynamicEntity.OptionItem).value.toString() }
+
+    @Test
+    fun `FLW-1281 QA a man sees only Oral and Other cancer types`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        coEvery { benRepo.getBenFromId(1L) } returns mockk<BenRegCache> {
+            every { gender } returns org.piramalswasthya.sakhi.model.Gender.MALE
+        }
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Oral", "Other"), cancerOptions())
+    }
+
+    @Test
+    fun `FLW-1281 QA a woman sees all cancer types`() = runTest {
+        stubNcd(ncdSchemaWithStatus())
+        coEvery { benRepo.getBenFromId(1L) } returns mockk<BenRegCache> {
+            every { gender } returns org.piramalswasthya.sakhi.model.Gender.FEMALE
+        }
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Oral", "Cervical", "Breast", "Other"), cancerOptions())
+    }
+
+    @Test
+    fun `FLW-1281 QA a man's next visit drops a carried female-only cancer type`() = runTest {
+        stubNcd(
+            ncdSchemaWithStatus(),
+            history = listOf(ncdRecord(5, 1, 0, fields = """"diagnosis":["Cancer"],"cancer_type":"Breast""""))
+        )
+        coEvery { benRepo.getBenFromId(1L) } returns mockk<BenRegCache> {
+            every { gender } returns org.piramalswasthya.sakhi.model.Gender.MALE
+        }
+        viewModel.loadFormSchema(1L)
+        advanceUntilIdle()
+
+        assertNull(ncdFieldOf("cancer_type").value)
+        assertEquals(listOf("Oral", "Other"), cancerOptions())
     }
 
     @Test

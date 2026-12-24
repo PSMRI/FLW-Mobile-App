@@ -342,6 +342,7 @@
     <string name="ncd_select_follow_up_status">অন্তত একটি ফলো-আপের অবস্থা বেছে নিন</string>
     <string name="ncd_select_cancer_type">ক্যান্সারের ধরন বেছে নিন</string>
     <string name="ncd_select_date_between">%1$s এবং আজকের মধ্যে একটি তারিখ বেছে নিন</string>
+    <string name="ncd_next_visit_from">পরবর্তী ফলো-আপ ভিজিট %1$s থেকে নথিভুক্ত করা যাবে</string>
     <string name="ncd_add_follow_visit">ফলো-আপ ভিজিট যোগ করুন</string>
     <string name="ncd_follow_up_count">ফলো-আপ (%1$d)</string>
     <string name="ncd_follow_up_visit_n">ফলো-আপ ভিজিট %1$d</string>
