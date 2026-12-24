@@ -197,9 +197,10 @@
                         android:padding="12dp">
 
                         <TextView
+                            android:id="@+id/tv_note_title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/dpdp_note_title"
+                            tools:text="@string/dpdp_note_title"
                             android:textStyle="bold" />
 
                         <TextView
@@ -207,7 +208,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="@string/dpdp_guardian_hint"
+                            tools:text="@string/dpdp_guardian_hint"
                             android:textAppearance="?attr/textAppearanceBody2" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -241,9 +242,10 @@
                             android:padding="12dp">
 
                             <TextView
+                                android:id="@+id/tv_declaration_title"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="@string/dpdp_declaration_title"
+                                tools:text="@string/dpdp_declaration_title"
                                 android:textStyle="bold" />
 
                             <TextView

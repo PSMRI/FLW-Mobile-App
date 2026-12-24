@@ -268,7 +268,11 @@ class ConsentCaptureFragment : Fragment() {
             renderBottomBar(R.string.dpdp_hint_choose_language)
             return
         }
-        b.tvGuardianHint.text = stringIn(notice.languageCode, R.string.dpdp_guardian_hint)
+        // The hint is in the notice's language, but the options it names are in the app's.
+        b.tvGuardianHint.text = stringIn(
+            notice.languageCode, R.string.dpdp_guardian_hint,
+            getString(R.string.dpdp_mode_witnessed), getString(R.string.dpdp_party_guardian)
+        )
 
         val noticeKey = viewModel.currentNoticeKey()
         if (renderedNoticeKey != noticeKey) {
@@ -302,6 +306,9 @@ class ConsentCaptureFragment : Fragment() {
     private fun buildNotice(notice: ConsentNoticeCache) {
         binding.tvSelectedLanguage.text = notice.languageName
         binding.tvNotice.text = noticeText(notice)
+        // These headings are in the notice's language, not the app's.
+        binding.tvNoteTitle.text = stringIn(notice.languageCode, R.string.dpdp_note_title)
+        binding.tvDeclarationTitle.text = stringIn(notice.languageCode, R.string.dpdp_declaration_title)
         binding.svNotice.scrollTo(0, 0)
         // A notice short enough to fit without scrolling has been seen in full.
         binding.svNotice.post { checkNoticeScrolledToEnd() }
@@ -313,7 +320,7 @@ class ConsentCaptureFragment : Fragment() {
             if (value.isNullOrBlank()) return
             text.append("\n\n")
             val start = text.length
-            text.append(getString(titleRes))
+            text.append(stringIn(notice.languageCode, titleRes))
             text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             text.append("\n").append(value.trim())
         }
@@ -367,11 +374,11 @@ class ConsentCaptureFragment : Fragment() {
         bindingViews = false
     }
 
-    private fun stringIn(languageCode: String, resId: Int): String {
+    private fun stringIn(languageCode: String, resId: Int, vararg args: Any): String {
         val config = Configuration(resources.configuration).apply {
             setLocale(Locale.forLanguageTag(languageCode))
         }
-        return requireContext().createConfigurationContext(config).getString(resId)
+        return requireContext().createConfigurationContext(config).getString(resId, *args)
     }
 
     private fun buildModes(modes: List<String>) {
