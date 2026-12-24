@@ -197,9 +197,10 @@
                         android:padding="12dp">
 
                         <TextView
+                            android:id="@+id/tv_note_title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/dpdp_note_title"
+                            tools:text="@string/dpdp_note_title"
                             android:textStyle="bold" />
 
                         <TextView
@@ -207,7 +208,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="@string/dpdp_guardian_hint"
+                            tools:text="@string/dpdp_guardian_hint"
                             android:textAppearance="?attr/textAppearanceBody2" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -241,9 +242,10 @@
                             android:padding="12dp">
 
                             <TextView
+                                android:id="@+id/tv_declaration_title"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="@string/dpdp_declaration_title"
+                                tools:text="@string/dpdp_declaration_title"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -278,6 +280,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/tv_party_title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
@@ -294,13 +297,11 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_party_guardian"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                style="@style/Widget.Sakhi.ConsentToggleButton"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_party_guardian"
-                                android:textColor="@color/consent_toggle_text_selector"
-                                app:backgroundTint="@color/consent_toggle_background_selector" />
+                                android:text="@string/dpdp_party_guardian" />
 
                         </com.google.android.material.button.MaterialButtonToggleGroup>
                     </LinearLayout>
@@ -313,6 +314,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/tv_guardian_type"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
@@ -324,31 +326,29 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            app:selectionRequired="true"
                             app:singleSelection="true">
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_guardian_parent"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                style="@style/Widget.Sakhi.ConsentToggleButton"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_guardian_parent"
-                                android:textColor="@color/consent_toggle_text_selector"
-                                app:backgroundTint="@color/consent_toggle_background_selector" />
+                                android:text="@string/dpdp_guardian_parent" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_guardian_disability"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                style="@style/Widget.Sakhi.ConsentToggleButton"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_guardian_disability"
-                                android:textColor="@color/consent_toggle_text_selector"
-                                app:backgroundTint="@color/consent_toggle_background_selector" />
+                                android:text="@string/dpdp_guardian_disability" />
 
                         </com.google.android.material.button.MaterialButtonToggleGroup>
 
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/til_representative_name"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -364,6 +364,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/til_representative_relationship"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -379,6 +380,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/til_guardian_phone"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -394,6 +396,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <TextView
+                            android:id="@+id/tv_guardian_verification"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
@@ -405,27 +408,24 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            app:selectionRequired="true"
                             app:singleSelection="true">
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_verification_id"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                style="@style/Widget.Sakhi.ConsentToggleButton"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_verification_id_sighted"
-                                android:textColor="@color/consent_toggle_text_selector"
-                                app:backgroundTint="@color/consent_toggle_background_selector" />
+                                android:text="@string/dpdp_verification_id_sighted" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_verification_none"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                style="@style/Widget.Sakhi.ConsentToggleButton"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/dpdp_verification_unverified"
-                                android:textColor="@color/consent_toggle_text_selector"
-                                app:backgroundTint="@color/consent_toggle_background_selector" />
+                                android:text="@string/dpdp_verification_unverified" />
 
                         </com.google.android.material.button.MaterialButtonToggleGroup>
                     </LinearLayout>
@@ -503,18 +503,19 @@
                             android:id="@+id/tg_answer"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            app:selectionRequired="true"
                             app:singleSelection="true">
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_answer_yes"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                style="@style/Widget.Sakhi.ConsentToggleButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dpdp_yes" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_answer_no"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                style="@style/Widget.Sakhi.ConsentToggleButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dpdp_no" />

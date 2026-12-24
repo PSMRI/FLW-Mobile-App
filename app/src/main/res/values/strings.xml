@@ -1855,7 +1855,8 @@
     <string name="dpdp_required">Required for this service</string>
     <string name="dpdp_mode_title">How was consent taken?</string>
     <string name="dpdp_note_title">Note:</string>
-    <string name="dpdp_guardian_hint">If the beneficiary is under 18 years or has a disability, select Witnessed.</string>
+    <!-- Shown in the notice's language; the button name is filled in as it appears on screen. -->
+    <string name="dpdp_guardian_hint">If the beneficiary is under 18 years or has a disability, select \"%1$s\".</string>
     <string name="dpdp_mode_self_read">Beneficiary read it</string>
     <string name="dpdp_mode_read_aloud">Read aloud + recorded agreement</string>
     <string name="dpdp_mode_witnessed">Witnessed</string>
@@ -1864,8 +1865,8 @@
     <string name="dpdp_representative_agrees">The guardian agrees to this declaration</string>
     <string name="dpdp_read_aloud_steps">1. Read the declaration aloud to the beneficiary.\n2. Ask the beneficiary if they give consent. Record the reading and the answer.\n3. Tap the beneficiary\'s answer: Yes or No.</string>
     <string name="dpdp_play_declaration">Play declaration (optional)</string>
-    <string name="dpdp_representative_name">Guardian\'s name <font color="#BA1A1A">*</font></string>
-    <string name="dpdp_representative_relationship">Guardian\'s relationship to the beneficiary <font color="#BA1A1A">*</font></string>
+    <string name="dpdp_representative_name">Guardian\'s name</string>
+    <string name="dpdp_representative_relationship">Guardian\'s relationship to the beneficiary</string>
     <string name="dpdp_record_self_read">Record the beneficiary saying they agree (%1$d to %2$d seconds)</string>
     <string name="dpdp_record_read_aloud">Record the declaration and the beneficiary\'s answer (%1$d to %2$d seconds)</string>
     <string name="dpdp_start_recording">Start recording</string>
@@ -1942,13 +1943,15 @@
     <string name="dpdp_hint_no_declaration">This notice has no declaration for this choice. Registration cannot continue.</string>
     <string name="dpdp_party_title">Who gives consent?</string>
     <string name="dpdp_party_guardian">Guardian</string>
-    <string name="dpdp_guardian_type">Type of guardian <font color="#BA1A1A">*</font></string>
+    <string name="dpdp_guardian_type">Type of guardian</string>
     <string name="dpdp_guardian_parent">Parent</string>
     <string name="dpdp_guardian_disability">Disability guardian</string>
-    <string name="dpdp_guardian_phone">Guardian\'s mobile number <font color="#BA1A1A">*</font></string>
-    <string name="dpdp_guardian_verification">Guardian\'s ID <font color="#BA1A1A">*</font></string>
+    <string name="dpdp_guardian_phone">Guardian\'s mobile number</string>
+    <string name="dpdp_guardian_verification">Guardian\'s ID</string>
     <string name="dpdp_verification_id_sighted">ID seen</string>
     <string name="dpdp_verification_unverified">Not verified</string>
+    <!-- A field that must be filled before consent can be accepted; %1$s is the field's label. -->
+    <string name="dpdp_required_field" translatable="false">%1$s *</string>
     <string name="dpdp_decline_title">Decline consent?</string>
     <string name="dpdp_decline_message">Registration cannot continue without consent to the purposes required for this service. Nothing will be saved.</string>
     <string name="dpdp_cancel">Cancel</string>
