@@ -99,6 +99,7 @@ class ConsentCaptureFragment : Fragment() {
                 override fun handleOnBackPressed() = closeWithoutConsent()
             })
 
+        markRequiredFields()
         binding.btnRetry.setOnClickListener { viewModel.retryDownload() }
         binding.btnChangeLanguage.setOnClickListener {
             speaker?.stop()
@@ -487,6 +488,20 @@ class ConsentCaptureFragment : Fragment() {
             renderRecordingControls()
         }
         bindingViews = false
+    }
+
+    /** Marks the guardian and witness fields Accept waits for, so the worker can see they are required. */
+    private fun markRequiredFields() {
+        val b = binding
+        fun required(resId: Int) = getString(R.string.dpdp_required_field, getString(resId))
+        b.tvPartyTitle.text = required(R.string.dpdp_party_title)
+        b.tvGuardianType.text = required(R.string.dpdp_guardian_type)
+        b.tilRepresentativeName.hint = required(R.string.dpdp_representative_name)
+        b.tilRepresentativeRelationship.hint = required(R.string.dpdp_representative_relationship)
+        b.tilGuardianPhone.hint = required(R.string.dpdp_guardian_phone)
+        b.tvGuardianVerification.text = required(R.string.dpdp_guardian_verification)
+        b.tilWitnessName.hint = required(R.string.dpdp_witness_name)
+        b.tilWitnessRelationship.hint = required(R.string.dpdp_witness_relationship)
     }
 
     private fun checkToggle(group: com.google.android.material.button.MaterialButtonToggleGroup, id: Int) {

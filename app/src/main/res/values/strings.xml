@@ -1953,6 +1953,8 @@
     <string name="dpdp_verification_unverified">Not verified</string>
     <string name="dpdp_witness_name">Witness\'s name</string>
     <string name="dpdp_witness_relationship">Witness\'s relationship to the beneficiary</string>
+    <!-- A field that must be filled before consent can be accepted; %1$s is the field's label. -->
+    <string name="dpdp_required_field" translatable="false">%1$s *</string>
     <string name="dpdp_notify_sms">Send the Consent ID to the beneficiary\'s mobile by SMS</string>
     <string name="dpdp_decline_title">Decline consent?</string>
     <string name="dpdp_decline_message">Registration cannot continue without consent to the purposes required for this service. Nothing will be saved.</string>
