@@ -99,6 +99,7 @@ class ConsentCaptureFragment : Fragment() {
                 override fun handleOnBackPressed() = closeWithoutConsent()
             })
 
+        markRequiredFields()
         binding.btnRetry.setOnClickListener { viewModel.retryDownload() }
         binding.btnChangeLanguage.setOnClickListener {
             speaker?.stop()
@@ -267,7 +268,11 @@ class ConsentCaptureFragment : Fragment() {
             renderBottomBar(R.string.dpdp_hint_choose_language)
             return
         }
-        b.tvGuardianHint.text = stringIn(notice.languageCode, R.string.dpdp_guardian_hint)
+        // The hint is in the notice's language, but the options it names are in the app's.
+        b.tvGuardianHint.text = stringIn(
+            notice.languageCode, R.string.dpdp_guardian_hint,
+            getString(R.string.dpdp_mode_witnessed), getString(R.string.dpdp_party_guardian)
+        )
 
         val noticeKey = viewModel.currentNoticeKey()
         if (renderedNoticeKey != noticeKey) {
@@ -301,6 +306,9 @@ class ConsentCaptureFragment : Fragment() {
     private fun buildNotice(notice: ConsentNoticeCache) {
         binding.tvSelectedLanguage.text = notice.languageName
         binding.tvNotice.text = noticeText(notice)
+        // These headings are in the notice's language, not the app's.
+        binding.tvNoteTitle.text = stringIn(notice.languageCode, R.string.dpdp_note_title)
+        binding.tvDeclarationTitle.text = stringIn(notice.languageCode, R.string.dpdp_declaration_title)
         binding.svNotice.scrollTo(0, 0)
         // A notice short enough to fit without scrolling has been seen in full.
         binding.svNotice.post { checkNoticeScrolledToEnd() }
@@ -312,7 +320,7 @@ class ConsentCaptureFragment : Fragment() {
             if (value.isNullOrBlank()) return
             text.append("\n\n")
             val start = text.length
-            text.append(getString(titleRes))
+            text.append(stringIn(notice.languageCode, titleRes))
             text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             text.append("\n").append(value.trim())
         }
@@ -366,11 +374,11 @@ class ConsentCaptureFragment : Fragment() {
         bindingViews = false
     }
 
-    private fun stringIn(languageCode: String, resId: Int): String {
+    private fun stringIn(languageCode: String, resId: Int, vararg args: Any): String {
         val config = Configuration(resources.configuration).apply {
             setLocale(Locale.forLanguageTag(languageCode))
         }
-        return requireContext().createConfigurationContext(config).getString(resId)
+        return requireContext().createConfigurationContext(config).getString(resId, *args)
     }
 
     private fun buildModes(modes: List<String>) {
@@ -487,6 +495,20 @@ class ConsentCaptureFragment : Fragment() {
             renderRecordingControls()
         }
         bindingViews = false
+    }
+
+    /** Marks the guardian and witness fields Accept waits for, so the worker can see they are required. */
+    private fun markRequiredFields() {
+        val b = binding
+        fun required(resId: Int) = getString(R.string.dpdp_required_field, getString(resId))
+        b.tvPartyTitle.text = required(R.string.dpdp_party_title)
+        b.tvGuardianType.text = required(R.string.dpdp_guardian_type)
+        b.tilRepresentativeName.hint = required(R.string.dpdp_representative_name)
+        b.tilRepresentativeRelationship.hint = required(R.string.dpdp_representative_relationship)
+        b.tilGuardianPhone.hint = required(R.string.dpdp_guardian_phone)
+        b.tvGuardianVerification.text = required(R.string.dpdp_guardian_verification)
+        b.tilWitnessName.hint = required(R.string.dpdp_witness_name)
+        b.tilWitnessRelationship.hint = required(R.string.dpdp_witness_relationship)
     }
 
     private fun checkToggle(group: com.google.android.material.button.MaterialButtonToggleGroup, id: Int) {

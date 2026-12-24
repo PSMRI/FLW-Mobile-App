@@ -1855,7 +1855,8 @@
     <string name="dpdp_required">Required for this service</string>
     <string name="dpdp_mode_title">How was consent taken?</string>
     <string name="dpdp_note_title">Note:</string>
-    <string name="dpdp_guardian_hint">If the beneficiary is under 18 years or has a disability, select Witnessed and then Guardian.</string>
+    <!-- Shown in the notice's language; the button names are filled in as they appear on screen. -->
+    <string name="dpdp_guardian_hint">If the beneficiary is under 18 years or has a disability, select \"%1$s\" and then \"%2$s\".</string>
     <string name="dpdp_mode_self_read">Beneficiary read it</string>
     <string name="dpdp_mode_read_aloud">Read aloud + recorded agreement</string>
     <string name="dpdp_mode_witnessed">Witnessed</string>
@@ -1953,6 +1954,8 @@
     <string name="dpdp_verification_unverified">Not verified</string>
     <string name="dpdp_witness_name">Witness\'s name</string>
     <string name="dpdp_witness_relationship">Witness\'s relationship to the beneficiary</string>
+    <!-- A field that must be filled before consent can be accepted; %1$s is the field's label. -->
+    <string name="dpdp_required_field" translatable="false">%1$s *</string>
     <string name="dpdp_notify_sms">Send the Consent ID to the beneficiary\'s mobile by SMS</string>
     <string name="dpdp_decline_title">Decline consent?</string>
     <string name="dpdp_decline_message">Registration cannot continue without consent to the purposes required for this service. Nothing will be saved.</string>
