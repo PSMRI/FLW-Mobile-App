@@ -928,6 +928,7 @@ data class BenBasicDomain(
     // FLW-1250: drives the migrant icon in the Non-Household icon slot of the ben card
     val hhIsMigrant: Boolean = false,
     val hhMigrantOut: Boolean = false,
+    val hasDpdpConsent: Boolean = false
 
 ) : Parcelable{
     fun lifoMillis(): Long = maxOf(updatedDate ?: 0L, createdDate ?: 0L, regDateMillis)

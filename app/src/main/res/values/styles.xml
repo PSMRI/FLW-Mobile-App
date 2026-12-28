@@ -125,4 +125,11 @@
         <item name="cornerSize">50%</item>
     </style>
 
+    <!-- A choice on the consent screen (who consents, guardian type, ID check, read-aloud answer). -->
+    <style name="Widget.Sakhi.ConsentToggleButton" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="backgroundTint">@color/consent_toggle_background</item>
+        <item name="android:textColor">@color/consent_toggle_text</item>
+        <item name="strokeColor">?attr/colorPrimary</item>
+    </style>
+
 </resources>

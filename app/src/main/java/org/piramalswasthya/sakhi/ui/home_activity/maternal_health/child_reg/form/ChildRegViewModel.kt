@@ -21,6 +21,7 @@ import org.piramalswasthya.sakhi.model.EligibleCoupleRegCache
 import org.piramalswasthya.sakhi.model.InfantRegCache
 import org.piramalswasthya.sakhi.repositories.BenRepo
 import org.piramalswasthya.sakhi.repositories.ChildRegRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.repositories.EcrRepo
 import org.piramalswasthya.sakhi.repositories.InfantRegRepo
 import timber.log.Timber
@@ -29,15 +30,40 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ChildRegViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val preferenceDao: PreferenceDao,
     @ApplicationContext context: Context,
     private val childRegRepo: ChildRegRepo,
     private val infantRegRepo: InfantRegRepo,
     private val benRepo: BenRepo,
     private val ecrRepo: EcrRepo,
+    private val consentRepo: ConsentRepo,
     private val householdRepo: HouseholdRepo
 ) : ViewModel() {
+    companion object {
+        private const val KEY_DPDP_CONSENT_ID = "dpdp_consent_id"
+        private const val KEY_DPDP_CONSENT_REQUESTED = "dpdp_consent_requested"
+    }
+
+    var dpdpConsentId: String?
+        get() = savedStateHandle[KEY_DPDP_CONSENT_ID]
+        set(value) {
+            savedStateHandle[KEY_DPDP_CONSENT_ID] = value
+        }
+
+    var dpdpConsentRequested: Boolean
+        get() = savedStateHandle[KEY_DPDP_CONSENT_REQUESTED] ?: false
+        set(value) {
+            savedStateHandle[KEY_DPDP_CONSENT_REQUESTED] = value
+        }
+
+    /** FLW-1250: checked before asking for consent, so nobody consents for a child that cannot be added. */
+    suspend fun findAddMemberBlock(): HouseholdMembers.AddMemberBlock? =
+        benRepo.getBenFromId(motherBenId)?.let { householdRepo.getAddMemberBlock(it.householdId) }
+
+    val isAwaitingDpdpConsent: Boolean
+        get() = dpdpConsentId == null
+
     val motherBenId =
         ChildRegFragmentArgs.fromSavedStateHandle(savedStateHandle).motherBenId
     val babyIndex =
@@ -127,7 +153,12 @@ class ChildRegViewModel @Inject constructor(
                         preferenceDao.getLocationRecord()!!
                     )
                     benRepo.substituteBenIdForDraft(childBen)
-                    benRepo.persistRecord(childBen)
+                    val consentId = dpdpConsentId
+                    if (consentId != null) {
+                        consentRepo.saveBeneficiaryWithConsent(consentId, childBen.beneficiaryId) {
+                            benRepo.persistRecord(childBen)
+                        }
+                    } else benRepo.persistRecord(childBen)
                     infantReg.childBenId = childBen.beneficiaryId
                     infantRegRepo.update(infantReg)
 

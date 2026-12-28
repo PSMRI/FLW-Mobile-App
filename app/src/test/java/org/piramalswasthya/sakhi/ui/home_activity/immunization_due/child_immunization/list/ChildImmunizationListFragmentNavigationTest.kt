@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -144,6 +145,24 @@ class ChildImmunizationListFragmentNavigationTest {
         assertEquals(d.hashCode(), same.hashCode())
         assertFalse(d.equals(null))
         assertFalse(d.equals(Any()))
+    }
+
+    @Test
+    fun guardianPrefillFor_validHouseholdAndRelation_returnsHhIdAndZeroBasedRelation() {
+        assertEquals(1234L to 0, guardianPrefillFor(1234L, 1))
+        assertEquals(1234L to 8, guardianPrefillFor(1234L, 9))
+    }
+
+    @Test
+    fun guardianPrefillFor_noHousehold_returnsNull() {
+        assertNull(guardianPrefillFor(0L, 9))
+        assertNull(guardianPrefillFor(-5L, 9))
+    }
+
+    @Test
+    fun guardianPrefillFor_noRelationToHead_returnsNull() {
+        assertNull(guardianPrefillFor(1234L, 0))
+        assertNull(guardianPrefillFor(1234L, -1))
     }
 
     @Test

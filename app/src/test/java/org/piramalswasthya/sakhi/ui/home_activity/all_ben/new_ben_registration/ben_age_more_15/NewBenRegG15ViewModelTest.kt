@@ -34,6 +34,7 @@ import org.piramalswasthya.sakhi.model.HouseholdCache
 import org.piramalswasthya.sakhi.model.LocationEntity
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.repositories.UserRepo
 import org.piramalswasthya.sakhi.utils.HelperUtil
 
@@ -61,6 +62,9 @@ class NewBenRegG15ViewModelTest : BaseViewModelTest() {
     @MockK
     private lateinit var userRepo: UserRepo
 
+    @MockK
+    private lateinit var consentRepo: ConsentRepo
+
     private lateinit var user: User
     private lateinit var household: HouseholdCache
     private lateinit var ben: BenRegCache
@@ -73,6 +77,9 @@ class NewBenRegG15ViewModelTest : BaseViewModelTest() {
     @Before
     override fun setUp() {
         super.setUp()
+        coEvery { consentRepo.saveBeneficiaryWithConsent(any(), any(), any()) } coAnswers {
+            thirdArg<suspend () -> Unit>().invoke()
+        }
         mockkStatic(Log::class)
         every { Log.d(any(), any()) } returns 0
         every { Log.i(any(), any()) } returns 0
@@ -125,7 +132,8 @@ class NewBenRegG15ViewModelTest : BaseViewModelTest() {
             context,
             benRepo,
             preferenceDao,
-            userRepo
+            userRepo,
+            consentRepo
         )
 
     @Test
@@ -135,6 +143,7 @@ class NewBenRegG15ViewModelTest : BaseViewModelTest() {
         assertEquals(1, vm.currentPage.value)
         assertEquals(NewBenRegG15ViewModel.State.IDLE, vm.state.value)
         assertEquals(false, vm.recordExists.value)
+        assertTrue(vm.isNewBeneficiary)
         assertNull(vm.errorMessage.value)
     }
 
@@ -142,6 +151,7 @@ class NewBenRegG15ViewModelTest : BaseViewModelTest() {
     fun `an existing beneficiary argument marks the record as existing`() {
         val vm = buildVm(benId = 42L)
         assertEquals(true, vm.recordExists.value)
+        assertFalse(vm.isNewBeneficiary)
     }
 
     @Test
@@ -284,6 +294,7 @@ class NewBenRegG15ViewModelTest : BaseViewModelTest() {
 
         val vm = buildVm()
         advanceUntilIdle()
+        vm.consentLocalId = "captured-consent"
 
         vm.saveForm()
         advanceUntilIdle()
@@ -291,6 +302,18 @@ class NewBenRegG15ViewModelTest : BaseViewModelTest() {
         assertEquals(NewBenRegG15ViewModel.State.SAVE_SUCCESS, vm.state.value)
         coVerify { benRepo.substituteBenIdForDraft(draftBen) }
         coVerify { benRepo.persistRecord(draftBen) }
+        coVerify { consentRepo.saveBeneficiaryWithConsent("captured-consent", -1L, any()) }
+    }
+
+    @Test
+    fun `saveForm requires consent before persisting a new beneficiary`() = runTest {
+        val vm = buildVm()
+        advanceUntilIdle()
+
+        vm.saveForm()
+        advanceUntilIdle()
+
+        assertEquals(NewBenRegG15ViewModel.State.CONSENT_REQUIRED, vm.state.value)
     }
 
     @Test

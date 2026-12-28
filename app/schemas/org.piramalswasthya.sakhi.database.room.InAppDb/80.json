@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 80,
-    "identityHash": "dc2a3df242065bac5dc758ef409f1e3c",
+    "identityHash": "89b018641d2aa9438ef4551b0c55f00e",
     "entities": [
       {
         "tableName": "HOUSEHOLD",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`householdId` INTEGER NOT NULL, `ashaId` INTEGER NOT NULL, `benId` INTEGER, `registrationType` TEXT, `serverUpdatedStatus` INTEGER NOT NULL, `createdBy` TEXT, `createdTimeStamp` INTEGER, `updatedBy` TEXT, `updatedTimeStamp` INTEGER, `processed` TEXT NOT NULL, `isDraft` INTEGER NOT NULL, `isDeactivate` INTEGER NOT NULL, `totalFamilyMembers` INTEGER NOT NULL DEFAULT 0, `isMigrant` INTEGER NOT NULL DEFAULT 0, `migrationStatus` TEXT, `migrationStatusDate` INTEGER, `fam_familyHeadName` TEXT, `fam_familyName` TEXT, `fam_familyHeadPhoneNo` INTEGER, `fam_houseNo` TEXT, `fam_wardNo` TEXT, `fam_wardName` TEXT, `fam_mohallaName` TEXT, `fam_rationCardDetails` TEXT, `fam_povertyLine` TEXT, `fam_povertyLineId` INTEGER, `det_residentialArea` TEXT, `det_residentialAreaId` INTEGER, `det_otherResidentialArea` TEXT, `det_houseType` TEXT, `det_houseTypeId` INTEGER, `det_otherHouseType` TEXT, `det_isHouseOwned` TEXT, `det_isHouseOwnedId` INTEGER, `det_isLandOwned` INTEGER, `det_isLandIrrigated` INTEGER, `det_isLivestockOwned` INTEGER, `det_street` TEXT, `det_colony` TEXT, `det_pincode` INTEGER, `amn_separateKitchen` TEXT, `amn_separateKitchenId` INTEGER, `amn_fuelUsed` TEXT, `amn_fuelUsedId` INTEGER, `amn_otherFuelUsed` TEXT, `amn_sourceOfDrinkingWater` TEXT, `amn_sourceOfDrinkingWaterId` INTEGER, `amn_otherSourceOfDrinkingWater` TEXT, `amn_availabilityOfElectricity` TEXT, `amn_availabilityOfElectricityId` INTEGER, `amn_otherAvailabilityOfElectricity` TEXT, `amn_availabilityOfToilet` TEXT, `amn_availabilityOfToiletId` INTEGER, `amn_otherAvailabilityOfToilet` TEXT, `amn_motorizedVehicle` TEXT, `amn_motorizedVehicleId` INTEGER, `amn_otherMotorizedVehicle` TEXT, `loc_country_id` INTEGER NOT NULL, `loc_country_name` TEXT NOT NULL, `loc_country_nameHindi` TEXT, `loc_country_nameAssamese` TEXT, `loc_country_nameBangla` TEXT, `loc_state_id` INTEGER NOT NULL, `loc_state_name` TEXT NOT NULL, `loc_state_nameHindi` TEXT, `loc_state_nameAssamese` TEXT, `loc_state_nameBangla` TEXT, `loc_district_id` INTEGER NOT NULL, `loc_district_name` TEXT NOT NULL, `loc_district_nameHindi` TEXT, `loc_district_nameAssamese` TEXT, `loc_district_nameBangla` TEXT, `loc_block_id` INTEGER NOT NULL, `loc_block_name` TEXT NOT NULL, `loc_block_nameHindi` TEXT, `loc_block_nameAssamese` TEXT, `loc_block_nameBangla` TEXT, `loc_village_id` INTEGER NOT NULL, `loc_village_name` TEXT NOT NULL, `loc_village_nameHindi` TEXT, `loc_village_nameAssamese` TEXT, `loc_village_nameBangla` TEXT, PRIMARY KEY(`householdId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`householdId` INTEGER NOT NULL, `ashaId` INTEGER NOT NULL, `benId` INTEGER, `registrationType` TEXT, `serverUpdatedStatus` INTEGER NOT NULL, `createdBy` TEXT, `createdTimeStamp` INTEGER, `updatedBy` TEXT, `updatedTimeStamp` INTEGER, `processed` TEXT NOT NULL, `isDraft` INTEGER NOT NULL, `isDeactivate` INTEGER NOT NULL, `fam_familyHeadName` TEXT, `fam_familyName` TEXT, `fam_familyHeadPhoneNo` INTEGER, `fam_houseNo` TEXT, `fam_wardNo` TEXT, `fam_wardName` TEXT, `fam_mohallaName` TEXT, `fam_rationCardDetails` TEXT, `fam_povertyLine` TEXT, `fam_povertyLineId` INTEGER, `det_residentialArea` TEXT, `det_residentialAreaId` INTEGER, `det_otherResidentialArea` TEXT, `det_houseType` TEXT, `det_houseTypeId` INTEGER, `det_otherHouseType` TEXT, `det_isHouseOwned` TEXT, `det_isHouseOwnedId` INTEGER, `det_isLandOwned` INTEGER, `det_isLandIrrigated` INTEGER, `det_isLivestockOwned` INTEGER, `det_street` TEXT, `det_colony` TEXT, `det_pincode` INTEGER, `amn_separateKitchen` TEXT, `amn_separateKitchenId` INTEGER, `amn_fuelUsed` TEXT, `amn_fuelUsedId` INTEGER, `amn_otherFuelUsed` TEXT, `amn_sourceOfDrinkingWater` TEXT, `amn_sourceOfDrinkingWaterId` INTEGER, `amn_otherSourceOfDrinkingWater` TEXT, `amn_availabilityOfElectricity` TEXT, `amn_availabilityOfElectricityId` INTEGER, `amn_otherAvailabilityOfElectricity` TEXT, `amn_availabilityOfToilet` TEXT, `amn_availabilityOfToiletId` INTEGER, `amn_otherAvailabilityOfToilet` TEXT, `amn_motorizedVehicle` TEXT, `amn_motorizedVehicleId` INTEGER, `amn_otherMotorizedVehicle` TEXT, `loc_country_id` INTEGER NOT NULL, `loc_country_name` TEXT NOT NULL, `loc_country_nameHindi` TEXT, `loc_country_nameAssamese` TEXT, `loc_country_nameBangla` TEXT, `loc_state_id` INTEGER NOT NULL, `loc_state_name` TEXT NOT NULL, `loc_state_nameHindi` TEXT, `loc_state_nameAssamese` TEXT, `loc_state_nameBangla` TEXT, `loc_district_id` INTEGER NOT NULL, `loc_district_name` TEXT NOT NULL, `loc_district_nameHindi` TEXT, `loc_district_nameAssamese` TEXT, `loc_district_nameBangla` TEXT, `loc_block_id` INTEGER NOT NULL, `loc_block_name` TEXT NOT NULL, `loc_block_nameHindi` TEXT, `loc_block_nameAssamese` TEXT, `loc_block_nameBangla` TEXT, `loc_village_id` INTEGER NOT NULL, `loc_village_name` TEXT NOT NULL, `loc_village_nameHindi` TEXT, `loc_village_nameAssamese` TEXT, `loc_village_nameBangla` TEXT, PRIMARY KEY(`householdId`))",
         "fields": [
           {
             "fieldPath": "householdId",
@@ -79,32 +79,6 @@
             "columnName": "isDeactivate",
             "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "totalFamilyMembers",
-            "columnName": "totalFamilyMembers",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "isMigrant",
-            "columnName": "isMigrant",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "migrationStatus",
-            "columnName": "migrationStatus",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "migrationStatusDate",
-            "columnName": "migrationStatusDate",
-            "affinity": "INTEGER",
-            "notNull": false
           },
           {
             "fieldPath": "family.familyHeadName",
@@ -518,79 +492,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_HOUSEHOLD_ashaId` ON `${TABLE_NAME}` (`ashaId`)"
-          }
-        ],
-        "foreignKeys": []
-      },
-      {
-        "tableName": "HOUSEHOLD_MIGRATION_LOG",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `householdId` INTEGER NOT NULL, `oldStatus` TEXT, `newStatus` TEXT, `statusDate` INTEGER NOT NULL, `changedBy` TEXT NOT NULL, `changedAt` INTEGER NOT NULL, `syncState` INTEGER NOT NULL DEFAULT 0)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "householdId",
-            "columnName": "householdId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "oldStatus",
-            "columnName": "oldStatus",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "newStatus",
-            "columnName": "newStatus",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "statusDate",
-            "columnName": "statusDate",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "changedBy",
-            "columnName": "changedBy",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "changedAt",
-            "columnName": "changedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "syncState",
-            "columnName": "syncState",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_HOUSEHOLD_MIGRATION_LOG_householdId",
-            "unique": false,
-            "columnNames": [
-              "householdId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_HOUSEHOLD_MIGRATION_LOG_householdId` ON `${TABLE_NAME}` (`householdId`)"
           }
         ],
         "foreignKeys": []
@@ -13503,21 +13404,481 @@
           }
         ],
         "foreignKeys": []
+      },
+      {
+        "tableName": "CONSENT_CONFIG",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`context` TEXT NOT NULL, `projectId` INTEGER NOT NULL, `version` INTEGER NOT NULL, `configJson` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`context`))",
+        "fields": [
+          {
+            "fieldPath": "context",
+            "columnName": "context",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "projectId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "configJson",
+            "columnName": "configJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "context"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "CONSENT_NOTICE",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`context` TEXT NOT NULL, `languageCode` TEXT NOT NULL, `languageName` TEXT NOT NULL, `projectId` INTEGER NOT NULL, `noticeVersionId` INTEGER NOT NULL, `body` TEXT NOT NULL, `textHash` TEXT NOT NULL, `dataItems` TEXT, `retention` TEXT, `recipients` TEXT, `withdrawalInfo` TEXT, `grievanceInfo` TEXT, `declaration` TEXT, `representativeDeclaration` TEXT, `purposesJson` TEXT NOT NULL, `grievanceJson` TEXT, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`context`, `languageCode`))",
+        "fields": [
+          {
+            "fieldPath": "context",
+            "columnName": "context",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "languageCode",
+            "columnName": "languageCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "languageName",
+            "columnName": "languageName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "projectId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "noticeVersionId",
+            "columnName": "noticeVersionId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "body",
+            "columnName": "body",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "textHash",
+            "columnName": "textHash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dataItems",
+            "columnName": "dataItems",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "retention",
+            "columnName": "retention",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "recipients",
+            "columnName": "recipients",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "withdrawalInfo",
+            "columnName": "withdrawalInfo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "grievanceInfo",
+            "columnName": "grievanceInfo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "declaration",
+            "columnName": "declaration",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "representativeDeclaration",
+            "columnName": "representativeDeclaration",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "purposesJson",
+            "columnName": "purposesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "grievanceJson",
+            "columnName": "grievanceJson",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "context",
+            "languageCode"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "CONSENT_RECORD",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`consentLocalId` TEXT NOT NULL, `beneficiaryId` INTEGER, `benRegId` INTEGER, `context` TEXT NOT NULL, `eventType` TEXT NOT NULL, `consentingParty` TEXT NOT NULL, `projectId` INTEGER NOT NULL, `configVersion` INTEGER NOT NULL, `noticeVersionId` INTEGER NOT NULL, `languageCode` TEXT NOT NULL, `textHash` TEXT NOT NULL, `mode` TEXT NOT NULL, `declarationText` TEXT NOT NULL, `declarationWording` TEXT NOT NULL, `workerConfirmed` INTEGER NOT NULL, `representativeName` TEXT, `representativeRelationship` TEXT, `capturedBy` INTEGER NOT NULL, `capturedAt` INTEGER NOT NULL, `syncState` INTEGER NOT NULL, PRIMARY KEY(`consentLocalId`))",
+        "fields": [
+          {
+            "fieldPath": "consentLocalId",
+            "columnName": "consentLocalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "beneficiaryId",
+            "columnName": "beneficiaryId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "benRegId",
+            "columnName": "benRegId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "context",
+            "columnName": "context",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventType",
+            "columnName": "eventType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "consentingParty",
+            "columnName": "consentingParty",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "projectId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "configVersion",
+            "columnName": "configVersion",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "noticeVersionId",
+            "columnName": "noticeVersionId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "languageCode",
+            "columnName": "languageCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "textHash",
+            "columnName": "textHash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mode",
+            "columnName": "mode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "declarationText",
+            "columnName": "declarationText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "declarationWording",
+            "columnName": "declarationWording",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "workerConfirmed",
+            "columnName": "workerConfirmed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "representativeName",
+            "columnName": "representativeName",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "representativeRelationship",
+            "columnName": "representativeRelationship",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "capturedBy",
+            "columnName": "capturedBy",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "capturedAt",
+            "columnName": "capturedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncState",
+            "columnName": "syncState",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "consentLocalId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_CONSENT_RECORD_beneficiaryId",
+            "unique": false,
+            "columnNames": [
+              "beneficiaryId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CONSENT_RECORD_beneficiaryId` ON `${TABLE_NAME}` (`beneficiaryId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "CONSENT_PURPOSE_DECISION",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`consentLocalId` TEXT NOT NULL, `purposeCode` TEXT NOT NULL, `decision` TEXT NOT NULL, `isMandatory` INTEGER NOT NULL, PRIMARY KEY(`consentLocalId`, `purposeCode`), FOREIGN KEY(`consentLocalId`) REFERENCES `CONSENT_RECORD`(`consentLocalId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "consentLocalId",
+            "columnName": "consentLocalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purposeCode",
+            "columnName": "purposeCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decision",
+            "columnName": "decision",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isMandatory",
+            "columnName": "isMandatory",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "consentLocalId",
+            "purposeCode"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": [
+          {
+            "table": "CONSENT_RECORD",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "consentLocalId"
+            ],
+            "referencedColumns": [
+              "consentLocalId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "CONSENT_EVIDENCE",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`evidenceLocalId` TEXT NOT NULL, `consentLocalId` TEXT NOT NULL, `type` TEXT NOT NULL, `filePath` TEXT NOT NULL, `mimeType` TEXT NOT NULL, `sha256` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, `durationSec` INTEGER, `idempotencyKey` TEXT NOT NULL, `serverEvidenceId` TEXT, `syncState` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`evidenceLocalId`), FOREIGN KEY(`consentLocalId`) REFERENCES `CONSENT_RECORD`(`consentLocalId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "evidenceLocalId",
+            "columnName": "evidenceLocalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "consentLocalId",
+            "columnName": "consentLocalId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "filePath",
+            "columnName": "filePath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mimeType",
+            "columnName": "mimeType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "sizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationSec",
+            "columnName": "durationSec",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "idempotencyKey",
+            "columnName": "idempotencyKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverEvidenceId",
+            "columnName": "serverEvidenceId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "syncState",
+            "columnName": "syncState",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "evidenceLocalId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_CONSENT_EVIDENCE_consentLocalId",
+            "unique": false,
+            "columnNames": [
+              "consentLocalId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CONSENT_EVIDENCE_consentLocalId` ON `${TABLE_NAME}` (`consentLocalId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "CONSENT_RECORD",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "consentLocalId"
+            ],
+            "referencedColumns": [
+              "consentLocalId"
+            ]
+          }
+        ]
       }
     ],
     "views": [
       {
         "viewName": "BEN_BASIC_CACHE",
-        "createSql": "CREATE VIEW `${VIEW_NAME}` AS SELECT b.beneficiaryId as benId,b.isMarried,b.noOfAliveChildren, b.noOfChildren, b.doYouHavechildren ,b.isConsent as isConsent, b.motherName as motherName, b.householdId as hhId, b.regDate, b.createdDate as createdDate, b.updatedDate as updatedDate, b.firstName as benName, b.lastName as benSurname, b.gender, b.dob as dob,b.isDeactivate, b.isDeath,b.isDeathValue,b.dateOfDeath,b.timeOfDeath,b.reasonOfDeath,b.reasonOfDeathId,b.placeOfDeath,b.placeOfDeathId,b.otherPlaceOfDeath,b.isSpouseAdded,b.isChildrenAdded, b.familyHeadRelationPosition as relToHeadId, b.contactNumber as mobileNo, b.fatherName,h.fam_familyHeadName as familyHeadName, b.gen_spouseName as spouseName, b.rchId, b.gen_lastMenstrualPeriod as lastMenstrualPeriod, b.isHrpStatus as hrpStatus, b.syncState, b.gen_reproductiveStatusId as reproductiveStatusId, b.isKid, b.immunizationStatus, b.loc_village_id as villageId, b.abha_healthIdNumber as abhaId, b.isNewAbha, IFNULL(h.isMigrant, 0) as hhIsMigrant, h.migrationStatus as hhMigrationStatus, (IFNULL(h.isMigrant, 0) = 1 AND IFNULL(h.migrationStatus, '') = 'Migrant Out') as hhMigrantOut, IFNULL(cbac.benId IS NOT NULL, 0) as cbacFilled, cbac.syncState as cbacSyncState, IFNULL(cdr.benId IS NOT NULL, 0) as cdrFilled, cdr.syncState as cdrSyncState, IFNULL(mdsr.benId IS NOT NULL, 0) as mdsrFilled, mdsr.syncState as mdsrSyncState, IFNULL(pmsma.benId IS NOT NULL, 0) as pmsmaFilled, pmsma.syncState as pmsmaSyncState, IFNULL(hbnc.benId IS NOT NULL, 0) as hbncFilled, IFNULL(hbyc.benId IS NOT NULL, 0) as hbycFilled, IFNULL(pwr.benId IS NOT NULL, 0) as pwrFilled, pwr.syncState as pwrSyncState, IFNULL(pwa.pregnantWomanDelivered, 0) as isDelivered, IFNULL(pwa.hrpConfirmed, 0) as pwHrp, IFNULL(ecr.benId IS NOT NULL, 0) as ecrFilled, IFNULL(ect.benId IS NOT NULL, 0) as ectFilled, IFNULL((pwa.maternalDeath OR do.complication = 'DEATH' OR pnc.motherDeath), 0) as isMdsr, IFNULL(tbsn.benId IS NOT NULL, 0) as tbsnFilled, tbsn.syncState as tbsnSyncState, IFNULL(tbsp.benId IS NOT NULL, 0) as tbspFilled, tbsp.syncState as tbspSyncState, IFNULL(ir.motherBenId IS NOT NULL, 0) as irFilled, ir.syncState as irSyncState, IFNULL(cr.motherBenId IS NOT NULL, 0) as crFilled, cr.syncState as crSyncState, IFNULL(do.benId IS NOT NULL, 0) as doFilled, do.syncState as doSyncState, IFNULL((hrppa.benId IS NOT NULL AND hrppa.noOfDeliveries IS NOT NULL AND hrppa.timeLessThan18m IS NOT NULL AND hrppa.heightShort IS NOT NULL AND hrppa.age IS NOT NULL AND hrppa.rhNegative IS NOT NULL AND hrppa.homeDelivery IS NOT NULL AND hrppa.badObstetric IS NOT NULL AND hrppa.multiplePregnancy IS NOT NULL), 0) as hrppaFilled, hrppa.syncState as hrppaSyncState, IFNULL((hrpnpa.benId IS NOT NULL AND hrpnpa.noOfDeliveries IS NOT NULL AND hrpnpa.timeLessThan18m IS NOT NULL AND hrpnpa.heightShort IS NOT NULL AND hrpnpa.age IS NOT NULL AND hrpnpa.misCarriage IS NOT NULL AND hrpnpa.homeDelivery IS NOT NULL AND hrpnpa.medicalIssues IS NOT NULL AND hrpnpa.pastCSection IS NOT NULL), 0) as hrpnpaFilled, hrpnpa.syncState as hrpnpaSyncState, IFNULL(hrpmbp.benId IS NOT NULL, 0) as hrpmbpFilled, hrpmbp.syncState as hrpmbpSyncState, IFNULL(hrpt.benId IS NOT NULL, 0) as hrptFilled, IFNULL(((count(distinct hrpt.id) > 3) OR (((JulianDay('now')) - JulianDay(date(max(hrpt.visitDate)/1000,'unixepoch','localtime'))) < 1)), 0) as hrptrackingDone, hrpt.syncState as hrptSyncState, IFNULL(hrnpt.benId IS NOT NULL, 0) as hrnptFilled, IFNULL(((JulianDay('now') - JulianDay(date(max(hrnpt.visitDate)/1000,'unixepoch','localtime'))) < 1), 0) as hrnptrackingDone, hrnpt.syncState as hrnptSyncState FROM BENEFICIARY b JOIN HOUSEHOLD h ON b.householdId = h.householdId LEFT OUTER JOIN CBAC cbac ON b.beneficiaryId = cbac.benId LEFT OUTER JOIN CDR cdr ON b.beneficiaryId = cdr.benId LEFT OUTER JOIN MDSR mdsr ON b.beneficiaryId = mdsr.benId LEFT OUTER JOIN PMSMA pmsma ON b.beneficiaryId = pmsma.benId LEFT OUTER JOIN HBNC hbnc ON b.beneficiaryId = hbnc.benId LEFT OUTER JOIN HBYC hbyc ON b.beneficiaryId = hbyc.benId LEFT OUTER JOIN PREGNANCY_REGISTER pwr ON b.beneficiaryId = pwr.benId LEFT OUTER JOIN PREGNANCY_ANC pwa ON b.beneficiaryId = pwa.benId LEFT OUTER JOIN pnc_visit pnc ON b.beneficiaryId = pnc.benId LEFT OUTER JOIN ELIGIBLE_COUPLE_REG ecr ON b.beneficiaryId = ecr.benId LEFT OUTER JOIN ELIGIBLE_COUPLE_TRACKING ect ON (b.beneficiaryId = ect.benId AND CAST((strftime('%s','now') - ect.visitDate/1000)/60/60/24 AS INTEGER) < 30) LEFT OUTER JOIN TB_SCREENING tbsn ON b.beneficiaryId = tbsn.benId LEFT OUTER JOIN TB_SUSPECTED tbsp ON b.beneficiaryId = tbsp.benId LEFT OUTER JOIN MALARIA_SCREENING masp on b.beneficiaryId = masp.benId LEFT OUTER JOIN MALARIA_CONFIRMED macp on b.beneficiaryId = macp.benId LEFT OUTER JOIN HRP_PREGNANT_ASSESS hrppa ON b.beneficiaryId = hrppa.benId LEFT OUTER JOIN HRP_NON_PREGNANT_ASSESS hrpnpa ON b.beneficiaryId = hrpnpa.benId LEFT OUTER JOIN HRP_MICRO_BIRTH_PLAN hrpmbp ON b.beneficiaryId = hrpmbp.benId LEFT OUTER JOIN HRP_NON_PREGNANT_TRACK hrnpt ON b.beneficiaryId = hrnpt.benId LEFT OUTER JOIN HRP_PREGNANT_TRACK hrpt ON b.beneficiaryId = hrpt.benId LEFT OUTER JOIN DELIVERY_OUTCOME do ON b.beneficiaryId = do.benId LEFT OUTER JOIN INFANT_REG ir ON b.beneficiaryId = ir.motherBenId LEFT OUTER JOIN CHILD_REG cr ON b.beneficiaryId = cr.motherBenId WHERE b.isDraft = 0 GROUP BY b.beneficiaryId ORDER BY MAX(IFNULL(b.updatedDate, 0), IFNULL(b.createdDate, 0), IFNULL(b.regDate, 0)) DESC, b.beneficiaryId DESC"
-      },
-      {
-        "viewName": "BEN_DUE_CACHE",
-        "createSql": "CREATE VIEW `${VIEW_NAME}` AS SELECT * FROM BEN_BASIC_CACHE WHERE hhMigrantOut = 0"
+        "createSql": "CREATE VIEW `${VIEW_NAME}` AS SELECT b.beneficiaryId as benId,b.isMarried,b.noOfAliveChildren, b.noOfChildren, b.doYouHavechildren ,b.isConsent as isConsent, b.motherName as motherName, b.householdId as hhId, b.regDate, b.createdDate as createdDate, b.updatedDate as updatedDate, b.firstName as benName, b.lastName as benSurname, b.gender, b.dob as dob,b.isDeactivate, b.isDeath,b.isDeathValue,b.dateOfDeath,b.timeOfDeath,b.reasonOfDeath,b.reasonOfDeathId,b.placeOfDeath,b.placeOfDeathId,b.otherPlaceOfDeath,b.isSpouseAdded,b.isChildrenAdded, b.familyHeadRelationPosition as relToHeadId, b.contactNumber as mobileNo, b.fatherName,h.fam_familyHeadName as familyHeadName, b.gen_spouseName as spouseName, b.rchId, b.gen_lastMenstrualPeriod as lastMenstrualPeriod, b.isHrpStatus as hrpStatus, b.syncState, b.gen_reproductiveStatusId as reproductiveStatusId, b.isKid, b.immunizationStatus, b.loc_village_id as villageId, b.abha_healthIdNumber as abhaId, b.isNewAbha, IFNULL(cbac.benId IS NOT NULL, 0) as cbacFilled, cbac.syncState as cbacSyncState, IFNULL(cdr.benId IS NOT NULL, 0) as cdrFilled, cdr.syncState as cdrSyncState, IFNULL(mdsr.benId IS NOT NULL, 0) as mdsrFilled, mdsr.syncState as mdsrSyncState, IFNULL(pmsma.benId IS NOT NULL, 0) as pmsmaFilled, pmsma.syncState as pmsmaSyncState, IFNULL(hbnc.benId IS NOT NULL, 0) as hbncFilled, IFNULL(hbyc.benId IS NOT NULL, 0) as hbycFilled, IFNULL(pwr.benId IS NOT NULL, 0) as pwrFilled, pwr.syncState as pwrSyncState, IFNULL(pwa.pregnantWomanDelivered, 0) as isDelivered, IFNULL(pwa.hrpConfirmed, 0) as pwHrp, IFNULL(ecr.benId IS NOT NULL, 0) as ecrFilled, IFNULL(ect.benId IS NOT NULL, 0) as ectFilled, IFNULL((pwa.maternalDeath OR do.complication = 'DEATH' OR pnc.motherDeath), 0) as isMdsr, IFNULL(tbsn.benId IS NOT NULL, 0) as tbsnFilled, tbsn.syncState as tbsnSyncState, IFNULL(tbsp.benId IS NOT NULL, 0) as tbspFilled, tbsp.syncState as tbspSyncState, IFNULL(ir.motherBenId IS NOT NULL, 0) as irFilled, ir.syncState as irSyncState, IFNULL(cr.motherBenId IS NOT NULL, 0) as crFilled, cr.syncState as crSyncState, IFNULL(do.benId IS NOT NULL, 0) as doFilled, do.syncState as doSyncState, IFNULL((hrppa.benId IS NOT NULL AND hrppa.noOfDeliveries IS NOT NULL AND hrppa.timeLessThan18m IS NOT NULL AND hrppa.heightShort IS NOT NULL AND hrppa.age IS NOT NULL AND hrppa.rhNegative IS NOT NULL AND hrppa.homeDelivery IS NOT NULL AND hrppa.badObstetric IS NOT NULL AND hrppa.multiplePregnancy IS NOT NULL), 0) as hrppaFilled, hrppa.syncState as hrppaSyncState, IFNULL((hrpnpa.benId IS NOT NULL AND hrpnpa.noOfDeliveries IS NOT NULL AND hrpnpa.timeLessThan18m IS NOT NULL AND hrpnpa.heightShort IS NOT NULL AND hrpnpa.age IS NOT NULL AND hrpnpa.misCarriage IS NOT NULL AND hrpnpa.homeDelivery IS NOT NULL AND hrpnpa.medicalIssues IS NOT NULL AND hrpnpa.pastCSection IS NOT NULL), 0) as hrpnpaFilled, hrpnpa.syncState as hrpnpaSyncState, IFNULL(hrpmbp.benId IS NOT NULL, 0) as hrpmbpFilled, hrpmbp.syncState as hrpmbpSyncState, IFNULL(hrpt.benId IS NOT NULL, 0) as hrptFilled, IFNULL(((count(distinct hrpt.id) > 3) OR (((JulianDay('now')) - JulianDay(date(max(hrpt.visitDate)/1000,'unixepoch','localtime'))) < 1)), 0) as hrptrackingDone, hrpt.syncState as hrptSyncState, IFNULL(hrnpt.benId IS NOT NULL, 0) as hrnptFilled, IFNULL(((JulianDay('now') - JulianDay(date(max(hrnpt.visitDate)/1000,'unixepoch','localtime'))) < 1), 0) as hrnptrackingDone, hrnpt.syncState as hrnptSyncState FROM BENEFICIARY b JOIN HOUSEHOLD h ON b.householdId = h.householdId LEFT OUTER JOIN CBAC cbac ON b.beneficiaryId = cbac.benId LEFT OUTER JOIN CDR cdr ON b.beneficiaryId = cdr.benId LEFT OUTER JOIN MDSR mdsr ON b.beneficiaryId = mdsr.benId LEFT OUTER JOIN PMSMA pmsma ON b.beneficiaryId = pmsma.benId LEFT OUTER JOIN HBNC hbnc ON b.beneficiaryId = hbnc.benId LEFT OUTER JOIN HBYC hbyc ON b.beneficiaryId = hbyc.benId LEFT OUTER JOIN PREGNANCY_REGISTER pwr ON b.beneficiaryId = pwr.benId LEFT OUTER JOIN PREGNANCY_ANC pwa ON b.beneficiaryId = pwa.benId LEFT OUTER JOIN pnc_visit pnc ON b.beneficiaryId = pnc.benId LEFT OUTER JOIN ELIGIBLE_COUPLE_REG ecr ON b.beneficiaryId = ecr.benId LEFT OUTER JOIN ELIGIBLE_COUPLE_TRACKING ect ON (b.beneficiaryId = ect.benId AND CAST((strftime('%s','now') - ect.visitDate/1000)/60/60/24 AS INTEGER) < 30) LEFT OUTER JOIN TB_SCREENING tbsn ON b.beneficiaryId = tbsn.benId LEFT OUTER JOIN TB_SUSPECTED tbsp ON b.beneficiaryId = tbsp.benId LEFT OUTER JOIN MALARIA_SCREENING masp on b.beneficiaryId = masp.benId LEFT OUTER JOIN MALARIA_CONFIRMED macp on b.beneficiaryId = macp.benId LEFT OUTER JOIN HRP_PREGNANT_ASSESS hrppa ON b.beneficiaryId = hrppa.benId LEFT OUTER JOIN HRP_NON_PREGNANT_ASSESS hrpnpa ON b.beneficiaryId = hrpnpa.benId LEFT OUTER JOIN HRP_MICRO_BIRTH_PLAN hrpmbp ON b.beneficiaryId = hrpmbp.benId LEFT OUTER JOIN HRP_NON_PREGNANT_TRACK hrnpt ON b.beneficiaryId = hrnpt.benId LEFT OUTER JOIN HRP_PREGNANT_TRACK hrpt ON b.beneficiaryId = hrpt.benId LEFT OUTER JOIN DELIVERY_OUTCOME do ON b.beneficiaryId = do.benId LEFT OUTER JOIN INFANT_REG ir ON b.beneficiaryId = ir.motherBenId LEFT OUTER JOIN CHILD_REG cr ON b.beneficiaryId = cr.motherBenId WHERE b.isDraft = 0 GROUP BY b.beneficiaryId ORDER BY MAX(IFNULL(b.updatedDate, 0), IFNULL(b.createdDate, 0), IFNULL(b.regDate, 0)) DESC, b.beneficiaryId DESC"
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'dc2a3df242065bac5dc758ef409f1e3c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '89b018641d2aa9438ef4551b0c55f00e')"
     ]
   }
 }

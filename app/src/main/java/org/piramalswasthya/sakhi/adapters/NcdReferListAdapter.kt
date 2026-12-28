@@ -15,6 +15,22 @@ import org.piramalswasthya.sakhi.R
     import org.piramalswasthya.sakhi.ui.home_activity.disease_control.general_checkup.form.GeneralCheckupFormViewModel
     import org.piramalswasthya.sakhi.model.ReferalCache
 
+internal fun ncdReferralFollowUpButtonText(
+    isFirstVisit: Boolean,
+    isPresumptiveTbReferral: Boolean,
+    isGcReferral: Boolean
+): Int = when {
+    isFirstVisit -> R.string.start_follow_up
+    isPresumptiveTbReferral || isGcReferral -> R.string.add_follow_up
+    else -> R.string.view_follow_up
+}
+
+internal fun ncdReferralFollowUpIsViewMode(
+    hasFollowUp: Boolean,
+    isPresumptiveTbReferral: Boolean,
+    isGcReferral: Boolean
+): Boolean = hasFollowUp && !isPresumptiveTbReferral && !isGcReferral
+
     /**
      * [followUpVisible] overrides the follow-up button per row (used for General Check-up rows in the
      * HWC Referrals list); by default every row uses [visible].
@@ -120,11 +136,11 @@ import org.piramalswasthya.sakhi.R
 
                     binding.btnFollowUp.apply {
                         text = context.getString(
-                            when {
-                                isFollowUpPending -> R.string.start_follow_up
-                                isPresumptiveTbReferral -> R.string.tb_suspected_follow_up
-                                else -> R.string.view_follow_up
-                            }
+                            ncdReferralFollowUpButtonText(
+                                isFirstVisit = isFollowUpPending,
+                                isPresumptiveTbReferral = isPresumptiveTbReferral,
+                                isGcReferral = isGcReferral
+                            )
                         )
                         setBackgroundColor(
                             ContextCompat.getColor(
@@ -143,7 +159,15 @@ import org.piramalswasthya.sakhi.R
                         isPresumptiveTbReferral -> item.tbSuspectedCases.isNotEmpty()
                         else -> item.ncdFollowUpForms.isNotEmpty()
                     }
-                    listener.onClickedFollowUp(item.ben, item.referalCac, hasFollowUp)
+                    listener.onClickedFollowUp(
+                        item.ben,
+                        item.referalCac,
+                        ncdReferralFollowUpIsViewMode(
+                            hasFollowUp = hasFollowUp,
+                            isPresumptiveTbReferral = isPresumptiveTbReferral,
+                            isGcReferral = isGcReferral
+                        )
+                    )
                 }
                 binding.age.text = getLocalizedAge(binding.root.context, item.ben.dob)
 

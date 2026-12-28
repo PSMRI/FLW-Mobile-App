@@ -30,6 +30,7 @@ import org.piramalswasthya.sakhi.database.room.dao.HbycDao
 import org.piramalswasthya.sakhi.database.room.dao.HouseholdDao
 import org.piramalswasthya.sakhi.database.room.dao.EcrDao
 import org.piramalswasthya.sakhi.database.room.dao.MonthlyRecapDao
+import org.piramalswasthya.sakhi.database.room.dao.ConsentDao
 import org.piramalswasthya.sakhi.database.room.dao.ImmunizationDao
 import org.piramalswasthya.sakhi.database.room.dao.IncentiveDao
 import org.piramalswasthya.sakhi.database.room.dao.InfantRegDao
@@ -275,6 +276,10 @@ object AppModule {
     @Singleton
     @Provides
     fun provideMonthlyRecapDao(database: InAppDb): MonthlyRecapDao = database.monthlyRecapDao
+
+    @Singleton
+    @Provides
+    fun provideConsentDao(database: InAppDb): ConsentDao = database.consentDao
 
     @Singleton
     @Provides

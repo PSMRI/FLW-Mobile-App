@@ -423,6 +423,32 @@ class UserRepoTest : BaseRepositoryTest() {
     }
 
     @Test
+    fun `refreshTokenTmc gives up after a second SocketTimeoutException`() = runTest {
+        every { preferenceDao.getRefreshToken() } returns "stored_token"
+        coEvery { amritApiService.getRefreshToken(any()) } throws SocketTimeoutException()
+
+        val result = userRepo.refreshTokenTmc("user", "pass")
+
+        assertFalse(result)
+        coVerify(exactly = 2) { amritApiService.getRefreshToken(any()) }
+    }
+
+    @Test
+    fun `refreshTokenTmc lets cancellation through`() = runTest {
+        every { preferenceDao.getRefreshToken() } returns "stored_token"
+        coEvery { amritApiService.getRefreshToken(any()) } throws kotlinx.coroutines.CancellationException("stopped")
+
+        val thrown = try {
+            userRepo.refreshTokenTmc("user", "pass")
+            null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            e
+        }
+
+        assertEquals("stopped", thrown?.message)
+    }
+
+    @Test
     fun `refreshTokenTmc returns false when success response body is missing`() = runTest {
         every { preferenceDao.getRefreshToken() } returns "stored_token"
         coEvery { amritApiService.getRefreshToken(any()) } returns Response.success<ResponseBody>(null)

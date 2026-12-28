@@ -17,11 +17,11 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 /**
- * FLW-1250: runs Migration79To80 on a real SQLite database built from the exported v79
- * schema, then compares the result with the exported v80 schema. That is the same check
+ * FLW-1250: runs Migration81To82 on a real SQLite database built from the exported v81
+ * schema, then compares the result with the exported v82 schema. That is the same check
  * Room's open-time validation does, so a mismatch here would be a crash on update.
  */
-class Migration79To80Test {
+class Migration81To82Test {
 
     private lateinit var connection: Connection
     private lateinit var db: SupportSQLiteDatabase
@@ -47,8 +47,8 @@ class Migration79To80Test {
     @Before
     fun setUp() {
         connection = DriverManager.getConnection("jdbc:sqlite::memory:")
-        val v79 = schema(79)
-        val entities = v79.getJSONArray("entities")
+        val v81 = schema(81)
+        val entities = v81.getJSONArray("entities")
         for (i in 0 until entities.length()) {
             val e = entities.getJSONObject(i)
             val table = e.getString("tableName")
@@ -57,7 +57,7 @@ class Migration79To80Test {
                 for (j in 0 until idx.length()) exec(idx.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
             }
         }
-        val views = v79.getJSONArray("views")
+        val views = v81.getJSONArray("views")
         for (i in 0 until views.length()) {
             val v = views.getJSONObject(i)
             exec(v.getString("createSql").replace("\${VIEW_NAME}", v.getString("viewName")))
@@ -103,8 +103,8 @@ class Migration79To80Test {
 
     @Test
     fun `version numbers`() {
-        assertEquals(79, Migration79To80.startVersion)
-        assertEquals(80, Migration79To80.endVersion)
+        assertEquals(81, Migration81To82.startVersion)
+        assertEquals(82, Migration81To82.endVersion)
     }
 
     @Test
@@ -113,7 +113,7 @@ class Migration79To80Test {
         ben(101, 11); ben(102, 11); ben(103, 11)
         ben(104, 0)
 
-        Migration79To80.migrate(db)
+        Migration81To82.migrate(db)
 
         assertEquals(3, totalOf(11))     // 3 registered -> 3/3
         assertEquals(1, totalOf(12))     // no members yet -> 0/1
@@ -125,12 +125,12 @@ class Migration79To80Test {
     }
 
     @Test
-    fun `resulting schema matches the exported v80 schema exactly`() {
-        Migration79To80.migrate(db)
-        val v80 = schema(80)
+    fun `resulting schema matches the exported v82 schema exactly`() {
+        Migration81To82.migrate(db)
+        val v82 = schema(82)
 
         // Views: Room validates the stored SQL text, so it has to be identical.
-        val views = v80.getJSONArray("views")
+        val views = v82.getJSONArray("views")
         for (i in 0 until views.length()) {
             val v = views.getJSONObject(i)
             val name = v.getString("viewName")
@@ -139,7 +139,7 @@ class Migration79To80Test {
         }
 
         // Tables touched by this migration: same columns, types, nullability and defaults.
-        val entities = v80.getJSONArray("entities")
+        val entities = v82.getJSONArray("entities")
         for (i in 0 until entities.length()) {
             val e = entities.getJSONObject(i)
             val table = e.getString("tableName")
@@ -164,7 +164,7 @@ class Migration79To80Test {
     fun `due view hides only members of Migrant Out households`() {
         household(0); household(21); household(22); household(23)
         ben(201, 21); ben(202, 22); ben(203, 23); ben(204, 0)
-        Migration79To80.migrate(db)
+        Migration81To82.migrate(db)
 
         exec("UPDATE HOUSEHOLD SET isMigrant = 1, migrationStatus = 'Migrant Out' WHERE householdId = 21")
         exec("UPDATE HOUSEHOLD SET isMigrant = 1, migrationStatus = 'Migrant In' WHERE householdId = 22")
@@ -181,8 +181,8 @@ class Migration79To80Test {
 
     @Test
     fun `running twice does not fail and adds no duplicate columns`() {
-        Migration79To80.migrate(db)
-        Migration79To80.migrate(db)
+        Migration81To82.migrate(db)
+        Migration81To82.migrate(db)
         val cols = queryRows("PRAGMA table_info('HOUSEHOLD')").map { it["name"] }
         assertEquals(1, cols.count { it == "totalFamilyMembers" })
         assertFalse(cols.isEmpty())

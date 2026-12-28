@@ -44,6 +44,55 @@ interface AmritApiService {
         @Part meetingImages: List<MultipartBody.Part>
     ): Response<ResponseBody>
 
+    /* ---------- DPDP consent notice download (FLW-1263) ---------- */
+
+    @POST("common-api/customization/consent/fetchConsentConfig")
+    suspend fun fetchConsentConfig(
+        @Body request: ConsentConfigRequest
+    ): Response<ResponseBody>
+
+    @GET("consent-api/consent/v1/notices/active/languages")
+    suspend fun getConsentNoticeLanguages(
+        @Query("context") context: String,
+        @Query("projectId") projectId: Int?
+    ): Response<ResponseBody>
+
+    @GET("consent-api/consent/v1/notices/active")
+    suspend fun getActiveConsentNotice(
+        @Query("context") context: String,
+        @Query("lang") languageCode: String,
+        @Query("projectId") projectId: Int?
+    ): Response<ResponseBody>
+
+    /* ---------- DPDP consent sync (FLW-1263) ---------- */
+    /* These three need the AMRIT session key in Authorization (the interceptor does not add it). */
+
+    /** API 6: one proof file. Reuse [idempotencyKey] when retrying the same file. */
+    @Multipart
+    @POST("consent-api/consent/v1/evidence")
+    suspend fun uploadConsentEvidence(
+        @Header("Authorization") authorization: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Part file: MultipartBody.Part,
+        @Part("type") type: RequestBody,
+        @Part("sha256") sha256: RequestBody,
+        @Part("durationSec") durationSec: RequestBody?,
+    ): Response<ResponseBody>
+
+    /** API 20: a JSON array of 1 to 100 rows. */
+    @POST("consent-api/consent/v1/sync/mobile/saveAll")
+    suspend fun saveAllConsents(
+        @Header("Authorization") authorization: String,
+        @Body rows: RequestBody,
+    ): Response<ResponseBody>
+
+    /** API 21: consent changes for the ASHA's beneficiaries between fromDate and toDate. */
+    @POST("consent-api/consent/v1/sync/mobile/getAll")
+    suspend fun getAllConsents(
+        @Header("Authorization") authorization: String,
+        @Body request: RequestBody,
+    ): Response<ResponseBody>
+
     @POST("flw-api/maa-meetings/getAll")
     suspend fun getMaaMeetings(@Body userDetail: GetDataRequest): Response<ResponseBody>
 

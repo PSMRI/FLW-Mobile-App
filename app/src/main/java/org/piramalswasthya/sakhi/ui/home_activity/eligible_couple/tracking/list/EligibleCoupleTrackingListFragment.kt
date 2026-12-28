@@ -24,12 +24,16 @@ import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.databinding.FragmentDisplaySearchRvButtonBinding
 import org.piramalswasthya.sakhi.ui.asha_supervisor.SupervisorActivity
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
+import org.piramalswasthya.sakhi.ui.home_activity.consent.navigateWithTreatmentConsent
 import org.piramalswasthya.sakhi.ui.home_activity.maternal_health.pnc.list.PncMotherListFragmentArgs
 import org.piramalswasthya.sakhi.utils.RoleConstants
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class EligibleCoupleTrackingListFragment : Fragment() {
+
+    @Inject lateinit var consentRepo: ConsentRepo
 
     @Inject
     lateinit var prefDao: PreferenceDao
@@ -90,10 +94,12 @@ class EligibleCoupleTrackingListFragment : Fragment() {
             ECTrackingListAdapter.ECTrackListClickListener(
                 addNewTrack = { benId, canAdd ->
                         if (canAdd && findNavController().currentDestination?.id == R.id.eligibleCoupleTrackingListFragment)
-                            findNavController().navigate(
+                            navigateWithTreatmentConsent(
+                                consentRepo,
+                                benId,
                                 EligibleCoupleTrackingListFragmentDirections.actionEligibleCoupleTrackingListFragmentToEligibleCoupleTrackingFormFragment(
                                     benId
-                                )
+                                ),
                             ) else
                             Toast.makeText(
                                 requireContext(),

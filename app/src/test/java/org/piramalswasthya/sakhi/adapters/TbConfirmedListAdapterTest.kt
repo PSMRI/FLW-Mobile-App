@@ -81,6 +81,30 @@ class TbConfirmedListAdapterTest {
     }
 
     @Test
+    fun familyMembersClick_passesHouseholdAndBeneficiaryIds() {
+        var captured: Pair<Long, Long>? = null
+        val listener = TbConfirmedListAdapter.ClickListener(
+            clickedFamilyMembers = { hhId, benId -> captured = hhId to benId }
+        )
+
+        listener.onFamilyMembers(item(benId = 5L, hhId = 9L))
+
+        assertEquals(9L to 5L, captured)
+    }
+
+    @Test
+    fun familyMembersClick_ignoresSharedNonHouseholdIdZero() {
+        var invoked = false
+        val listener = TbConfirmedListAdapter.ClickListener(
+            clickedFamilyMembers = { _, _ -> invoked = true }
+        )
+
+        listener.onFamilyMembers(item(benId = 5L, hhId = 0L))
+
+        assertFalse(invoked)
+    }
+
+    @Test
     fun itemCount_isZeroBeforeAnyListSubmitted() {
         mockkStatic(Looper::class)
         every { Looper.getMainLooper() } returns mockk(relaxed = true)

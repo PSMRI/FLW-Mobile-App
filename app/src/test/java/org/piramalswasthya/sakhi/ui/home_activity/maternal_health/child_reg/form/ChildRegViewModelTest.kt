@@ -19,7 +19,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.piramalswasthya.sakhi.base.BaseViewModelTest
@@ -34,6 +36,7 @@ import org.piramalswasthya.sakhi.model.LocationRecord
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.repositories.BenRepo
 import org.piramalswasthya.sakhi.repositories.ChildRegRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.repositories.EcrRepo
 import org.piramalswasthya.sakhi.repositories.HouseholdRepo
 import org.piramalswasthya.sakhi.repositories.InfantRegRepo
@@ -70,6 +73,9 @@ class ChildRegViewModelTest : BaseViewModelTest() {
 
     @MockK
     private lateinit var householdRepo: HouseholdRepo
+
+    @MockK
+    private lateinit var consentRepo: ConsentRepo
 
     private lateinit var user: User
     private lateinit var ben: BenRegCache
@@ -139,6 +145,7 @@ class ChildRegViewModelTest : BaseViewModelTest() {
             infantRegRepo,
             benRepo,
             ecrRepo,
+            consentRepo,
             householdRepo
         )
 
@@ -152,11 +159,55 @@ class ChildRegViewModelTest : BaseViewModelTest() {
         coEvery { infantRegRepo.update(any()) } answers { saves++ }
         val vm = buildVm()
         advanceUntilIdle()
+        assertEquals(HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL, vm.findAddMemberBlock())
         vm.saveForm()
         advanceUntilIdle()
         assertEquals(HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL, vm.addMemberBlock.value)
         assertEquals(ChildRegViewModel.State.IDLE, vm.state.value)
         assertEquals(0, saves)
+    }
+
+    @Test
+    fun `dpdp consent is awaited until a consent id is set`() {
+        val vm = buildVm()
+        assertTrue(vm.isAwaitingDpdpConsent)
+        assertFalse(vm.dpdpConsentRequested)
+        vm.dpdpConsentRequested = true
+        vm.dpdpConsentId = "consent-1"
+        assertFalse(vm.isAwaitingDpdpConsent)
+        assertTrue(vm.dpdpConsentRequested)
+        assertEquals("consent-1", vm.dpdpConsentId)
+    }
+
+    @Test
+    fun `saveForm saves the child together with its guardian consent`() = runTest {
+        coEvery { consentRepo.saveBeneficiaryWithConsent(any(), any(), any()) } coAnswers {
+            thirdArg<suspend () -> Unit>().invoke()
+        }
+        val vm = buildVm()
+        advanceUntilIdle()
+        vm.dpdpConsentId = "consent-1"
+
+        vm.saveForm()
+        advanceUntilIdle()
+
+        coVerify { consentRepo.saveBeneficiaryWithConsent("consent-1", any(), any()) }
+        coVerify { benRepo.persistRecord(any()) }
+        assertEquals(ChildRegViewModel.State.SAVE_SUCCESS, vm.state.value)
+    }
+
+    @Test
+    fun `saveForm without a consent id does not touch consent`() = runTest {
+        var consentUsed = false
+        coEvery { consentRepo.saveBeneficiaryWithConsent(any(), any(), any()) } coAnswers { consentUsed = true }
+        val vm = buildVm()
+        advanceUntilIdle()
+
+        vm.saveForm()
+        advanceUntilIdle()
+
+        assertFalse(consentUsed)
+        assertEquals(ChildRegViewModel.State.SAVE_SUCCESS, vm.state.value)
     }
 
     @Test

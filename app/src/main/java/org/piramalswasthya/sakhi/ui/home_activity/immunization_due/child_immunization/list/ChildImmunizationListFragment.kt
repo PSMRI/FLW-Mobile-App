@@ -18,6 +18,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import com.google.android.material.card.MaterialCardView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -27,12 +28,25 @@ import org.piramalswasthya.sakhi.adapters.ImmunizationBirthDoseCategoryAdapter
 import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.databinding.FragmentChildImmunizationListBinding
+import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
+import org.piramalswasthya.sakhi.model.ConsentAccessReason
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureViewModel
+import org.piramalswasthya.sakhi.ui.home_activity.consent.navigateToTreatmentConsentCapture
 import org.piramalswasthya.sakhi.ui.asha_supervisor.SupervisorActivity
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import javax.inject.Inject
 
+internal fun guardianPrefillFor(householdId: Long, familyHeadRelationPosition: Int): Pair<Long, Int>? =
+    if (householdId > 0L && familyHeadRelationPosition > 0) householdId to familyHeadRelationPosition - 1
+    else null
+
 @AndroidEntryPoint
 class ChildImmunizationListFragment : Fragment(),ImmunizationBirthDoseCategoryAdapter.CategoryClickListener{
+
+    @Inject lateinit var consentRepo: ConsentRepo
+
+    @Inject lateinit var benRepo: BenRepo
 
     private var _binding: FragmentChildImmunizationListBinding? = null
     private val binding: FragmentChildImmunizationListBinding
@@ -40,6 +54,7 @@ class ChildImmunizationListFragment : Fragment(),ImmunizationBirthDoseCategoryAd
 
 
     private val viewModel: ChildImmunizationListViewModel by viewModels()
+    private var pendingConsentBeneficiaryId: Long? = null
 
     private val sttContract = registerForActivityResult(SpeechToTextContract()) { value ->
         _binding?.searchView?.setText(value)
@@ -69,9 +84,7 @@ class ChildImmunizationListFragment : Fragment(),ImmunizationBirthDoseCategoryAd
         binding.rvList.adapter =
             BenChildImmunizationListAdapter(BenChildImmunizationListAdapter.VaccinesClickListener {
                 if (!isBottomSheetShowing) {
-                    isBottomSheetShowing = true
-                    viewModel.updateBottomSheetData(it)
-                    ChildImmunizationVaccineBottomSheetFragment().show(childFragmentManager, "ImM")
+                    openImmunizationForBen(it)
                 }
             })
 
@@ -159,6 +172,48 @@ class ChildImmunizationListFragment : Fragment(),ImmunizationBirthDoseCategoryAd
         }
 
         renderQuickFilterCards()
+    }
+
+    private fun openImmunizationForBen(beneficiaryId: Long) {
+        pendingConsentBeneficiaryId = beneficiaryId
+        viewLifecycleOwner.lifecycleScope.launch {
+            val access = runCatching { consentRepo.checkTreatmentConsent(beneficiaryId) }.getOrNull()
+            if (access?.allowed == true) {
+                pendingConsentBeneficiaryId = null
+                isBottomSheetShowing = true
+                viewModel.updateBottomSheetData(beneficiaryId)
+                ChildImmunizationVaccineBottomSheetFragment().show(childFragmentManager, "ImM")
+            } else {
+                val reason = access?.reason ?: ConsentAccessReason.NOT_FOUND
+                navigateToTreatmentConsentCapture(beneficiaryId, reason, extraArgs = guardianConsentArgs(beneficiaryId))
+            }
+        }
+    }
+
+    private suspend fun guardianConsentArgs(beneficiaryId: Long): Bundle = Bundle().apply {
+        putBoolean(ConsentCaptureViewModel.ARG_GUARDIAN_ONLY, true)
+        val ben = runCatching { benRepo.getBenFromId(beneficiaryId) }.getOrNull() ?: return@apply
+        guardianPrefillFor(ben.householdId, ben.familyHeadRelationPosition)?.let { (hhId, relToHeadId) ->
+            putLong(ConsentCaptureViewModel.ARG_GUARDIAN_HH_ID, hhId)
+            putInt(ConsentCaptureViewModel.ARG_REL_TO_HEAD_ID, relToHeadId)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val beneficiaryId = pendingConsentBeneficiaryId ?: return
+        if (findNavController().currentDestination?.id == R.id.consentCaptureFragment) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val allowed = runCatching { consentRepo.checkTreatmentConsent(beneficiaryId).allowed }.getOrDefault(false)
+            pendingConsentBeneficiaryId = null
+            if (allowed && !isBottomSheetShowing) {
+                isBottomSheetShowing = true
+                viewModel.updateBottomSheetData(beneficiaryId)
+                ChildImmunizationVaccineBottomSheetFragment().show(childFragmentManager, "ImM")
+            } else if (!allowed) {
+                Toast.makeText(requireContext(), R.string.dpdp_access_treatment_must_be_granted, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     /**

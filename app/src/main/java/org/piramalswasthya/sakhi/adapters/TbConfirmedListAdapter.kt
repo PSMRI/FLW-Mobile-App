@@ -109,6 +109,8 @@ ListAdapter<BenWithTbSuspectedDomain, TbConfirmedListAdapter.BenViewHolder>
 
             binding.btnFormTb.setBackgroundColor(binding.root.resources.getColor(if (item.tbConfirmedList == null || item.tbConfirmedList.isEmpty()) android.R.color.holo_red_dark else android.R.color.holo_green_dark))
             binding.btnFamilyMembers.setBackgroundColor(binding.root.resources.getColor(R.color.pending_orange))
+            // Household ID 0 is shared by all non-household beneficiaries and cannot identify a family.
+            binding.btnFamilyMembers.visibility = if (item.ben.hhId == 0L) View.GONE else View.VISIBLE
             binding.clickListener = clickListener
             binding.age.text = getLocalizedAge(binding.root.context, item.ben.dob)
             binding.executePendingBindings()
@@ -146,8 +148,12 @@ ListAdapter<BenWithTbSuspectedDomain, TbConfirmedListAdapter.BenViewHolder>
     ) {
         fun onClickForm(item: BenWithTbSuspectedDomain) =
             clickedForm?.let { it(item.ben.hhId, item.ben.benId) }
-        fun onFamilyMembers(item: BenWithTbSuspectedDomain) =
-            clickedFamilyMembers?.let { it(item.ben.hhId, item.ben.benId) }
+        fun onFamilyMembers(item: BenWithTbSuspectedDomain) {
+            // Household ID 0 is shared by all non-household beneficiaries and cannot identify a family.
+            if (item.ben.hhId != 0L) {
+                clickedFamilyMembers?.invoke(item.ben.hhId, item.ben.benId)
+            }
+        }
     }
 
 }

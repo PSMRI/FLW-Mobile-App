@@ -23,25 +23,35 @@ import org.piramalswasthya.sakhi.model.BenRegGen
 import org.piramalswasthya.sakhi.model.HouseholdCache
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import org.piramalswasthya.sakhi.repositories.UserRepo
 import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
 class NewBenRegG15ViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     @ApplicationContext context: Context,
     private val benRepo: BenRepo,
     preferenceDao: PreferenceDao,
-    userRepo: UserRepo
+    userRepo: UserRepo,
+    private val consentRepo: ConsentRepo
 ) : ViewModel() {
     enum class State {
-        IDLE, SAVING, SAVE_SUCCESS, SAVE_FAILED
+        IDLE, SAVING, SAVE_SUCCESS, SAVE_FAILED, CONSENT_REQUIRED
     }
 
     private val hhId = NewBenRegG15FragmentArgs.fromSavedStateHandle(savedStateHandle).hhId
     private val benIdFromArgs =
         NewBenRegG15FragmentArgs.fromSavedStateHandle(savedStateHandle).benId
+    val isNewBeneficiary: Boolean get() = benIdFromArgs == 0L
+    private val consentLocalIdKey = "dpdp_g15_consent_id"
+    var consentLocalId: String?
+        get() = savedStateHandle[consentLocalIdKey]
+        set(value) { savedStateHandle[consentLocalIdKey] = value }
+    var consentRequested: Boolean
+        get() = savedStateHandle["dpdp_g15_consent_requested"] ?: false
+        set(value) { savedStateHandle["dpdp_g15_consent_requested"] = value }
 
     private val _currentPage = MutableStateFlow(1)
     val currentPage = _currentPage.asStateFlow()
@@ -139,6 +149,10 @@ class NewBenRegG15ViewModel @Inject constructor(
 
     fun saveForm() {
         viewModelScope.launch {
+            if (benIdFromArgs == 0L && consentLocalId == null) {
+                _state.value = State.CONSENT_REQUIRED
+                return@launch
+            }
             withContext(Dispatchers.IO) {
                 try {
                     _state.postValue(State.SAVING)
@@ -160,7 +174,14 @@ class NewBenRegG15ViewModel @Inject constructor(
                         updatedDate = System.currentTimeMillis()
                         updatedBy = user.userName
                     }
-                    benRepo.persistRecord(ben)
+                    val savedConsentId = consentLocalId
+                    if (benIdFromArgs == 0L && savedConsentId != null) {
+                        consentRepo.saveBeneficiaryWithConsent(savedConsentId, ben.beneficiaryId) {
+                            benRepo.persistRecord(ben)
+                        }
+                    } else {
+                        benRepo.persistRecord(ben)
+                    }
                     _state.postValue(State.SAVE_SUCCESS)
                 } catch (e: Exception) {
                     // e.g. persistRecord's "Failed to save beneficiary image" - report, don't crash.

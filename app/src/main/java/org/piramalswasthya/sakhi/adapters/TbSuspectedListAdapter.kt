@@ -14,6 +14,18 @@ import org.piramalswasthya.sakhi.helpers.getLocalizedAge
 import org.piramalswasthya.sakhi.model.BenWithTbSuspectedDomain
 import org.piramalswasthya.sakhi.utils.RoleConstants
 
+internal data class TbSuspectedFollowUpButtonStyle(
+    val textResId: Int,
+    val backgroundColorResId: Int
+)
+
+internal fun tbSuspectedFollowUpButtonStyle(hasExistingRecord: Boolean) =
+    if (hasExistingRecord) {
+        TbSuspectedFollowUpButtonStyle(R.string.add_follow_up, android.R.color.holo_green_dark)
+    } else {
+        TbSuspectedFollowUpButtonStyle(R.string.start_follow_up, android.R.color.holo_red_dark)
+    }
+
 class TbSuspectedListAdapter(
     private val clickListener: ClickListener? = null,
     private val pref: PreferenceDao? = null
@@ -107,11 +119,12 @@ class TbSuspectedListAdapter(
                 )
             }
 
-            binding.btnFormTb.text = binding.root.resources.getString(R.string.tb_suspected_follow_up)
+            val followUpButtonStyle = tbSuspectedFollowUpButtonStyle(item.tbSuspected != null)
+            binding.btnFormTb.text = binding.root.context.getString(followUpButtonStyle.textResId)
             binding.btnFormTb.setBackgroundColor(
                 ContextCompat.getColor(
                     binding.root.context,
-                    if (item.tbSuspected == null) android.R.color.holo_red_dark else android.R.color.holo_green_dark
+                    followUpButtonStyle.backgroundColorResId
                 )
             )
             binding.clickListener = clickListener

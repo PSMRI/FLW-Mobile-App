@@ -31,6 +31,7 @@ import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
 import org.piramalswasthya.sakhi.databinding.FragmentInputFormPageHhBinding
 import org.piramalswasthya.sakhi.helpers.Konstants
 import org.piramalswasthya.sakhi.ui.home_activity.all_ben.new_ben_registration.ben_age_more_15.NewBenRegG15ViewModel.State
+import org.piramalswasthya.sakhi.ui.home_activity.consent.ConsentCaptureFragment
 import org.piramalswasthya.sakhi.work.WorkerUtils
 import timber.log.Timber
 import java.io.File
@@ -160,7 +161,7 @@ class NewBenRegG15Fragment : Fragment() {
             goToNextPage()
         }
         binding.btnSubmitForm.setOnClickListener {
-            submitBenForm()
+            if (gateOnDpdpConsent()) submitBenForm()
         }
 
         viewModel.recordExists.observe(viewLifecycleOwner) { notIt ->
@@ -226,6 +227,12 @@ class NewBenRegG15Fragment : Fragment() {
                     ).show()
                     binding.clContent.visibility = View.VISIBLE
                     binding.rlSaving.visibility = View.GONE
+                }
+
+                State.CONSENT_REQUIRED -> {
+                    binding.clContent.visibility = View.VISIBLE
+                    binding.rlSaving.visibility = View.GONE
+                    gateOnDpdpConsent()
                 }
             }
         }
@@ -295,6 +302,30 @@ class NewBenRegG15Fragment : Fragment() {
     private fun submitBenForm() {
         if (validateCurrentPage()) {
             viewModel.saveForm()
+        }
+    }
+
+    private fun gateOnDpdpConsent(): Boolean {
+        if (!viewModel.isNewBeneficiary || viewModel.consentLocalId != null) return true
+        if (viewModel.consentRequested) return false
+        viewModel.consentRequested = true
+        findNavController().navigate(R.id.action_newBenRegG15Fragment_to_consentCaptureFragment)
+        return false
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (viewModel.isNewBeneficiary && viewModel.consentLocalId == null && !viewModel.consentRequested) {
+            gateOnDpdpConsent()
+        } else if (viewModel.consentRequested) {
+            val result = findNavController().currentBackStackEntry?.savedStateHandle
+                ?.remove<String>(ConsentCaptureFragment.RESULT_CONSENT_ID)
+            viewModel.consentRequested = false
+            if (result != null) {
+                viewModel.consentLocalId = result
+            } else {
+                findNavController().navigateUp()
+            }
         }
     }
 

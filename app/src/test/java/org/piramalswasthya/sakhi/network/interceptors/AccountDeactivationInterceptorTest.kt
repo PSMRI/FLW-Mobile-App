@@ -17,6 +17,7 @@ import org.junit.Before
 import org.junit.Test
 import org.piramalswasthya.sakhi.helpers.AccountDeactivationManager
 import timber.log.Timber
+import java.net.InetAddress
 
 /**
  * Unit tests for AccountDeactivationInterceptor.
@@ -46,7 +47,7 @@ class AccountDeactivationInterceptorTest {
         })
         interceptor = AccountDeactivationInterceptor(deactivationManager)
         server = MockWebServer()
-        server.start()
+        server.start(InetAddress.getByName("127.0.0.1"), 0)
     }
 
     @After

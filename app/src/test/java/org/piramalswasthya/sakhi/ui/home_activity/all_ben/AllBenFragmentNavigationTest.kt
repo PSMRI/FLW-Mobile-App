@@ -16,6 +16,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.piramalswasthya.sakhi.model.AgeUnit
 
 class AllBenFragmentNavigationTest {
 
@@ -33,6 +34,23 @@ class AllBenFragmentNavigationTest {
     }
 
     private fun args() = AllBenFragmentArgs(source = 11)
+
+    @Test
+    fun isMinorForConsent_under18Years_isMinor() {
+        assertTrue(isMinorForConsent(AgeUnit.YEARS, 17))
+    }
+
+    @Test
+    fun isMinorForConsent_18YearsOrMore_isNotMinor() {
+        assertFalse(isMinorForConsent(AgeUnit.YEARS, 18))
+        assertFalse(isMinorForConsent(AgeUnit.YEARS, 45))
+    }
+
+    @Test
+    fun isMinorForConsent_ageInMonthsOrDays_isMinor() {
+        assertTrue(isMinorForConsent(AgeUnit.MONTHS, 11))
+        assertTrue(isMinorForConsent(AgeUnit.DAYS, 20))
+    }
 
     @Test
     fun constructor_exposesEveryArgument() {

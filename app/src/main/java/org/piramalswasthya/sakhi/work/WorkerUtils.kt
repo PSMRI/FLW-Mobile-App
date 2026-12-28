@@ -17,6 +17,8 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkContinuation
 import androidx.work.WorkManager
+import androidx.work.workDataOf
+import timber.log.Timber
 import org.piramalswasthya.sakhi.work.dynamicWoker.AncHomeVisitPushWorker
 import org.piramalswasthya.sakhi.work.dynamicWoker.AncHomeVisitSyncWorker
 import org.piramalswasthya.sakhi.work.dynamicWoker.BenIfaFormSyncWorker
@@ -50,6 +52,8 @@ object WorkerUtils {
     const val pushWorkerUniqueName = "PUSH-TO-AMRIT"
     const val pullWorkerUniqueName = "PULL-FROM-AMRIT"
     const val syncGateUniqueName = "SYNC-GATE"
+    const val consentNoticePullUniqueName = "CONSENT-NOTICE-PULL"
+    const val consentSyncUniqueName = "CONSENT-SYNC"
 
     private val networkOnlyConstraint = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -224,6 +228,9 @@ object WorkerUtils {
             syncRequestBuilder<GeneralCheckupPushWorker>()
                 .addTag("push_group2_screening").build(),
             syncRequestBuilder<GCReferralFollowUpPushWorker>()
+                .addTag("push_group2_screening").build(),
+            // DPDP consent (FLW-1263): needs the beneficiary's benRegId from group 1.
+            syncRequestBuilder<ConsentSyncWorker>()
                 .addTag("push_group2_screening").build(),
         )
 
@@ -663,6 +670,43 @@ object WorkerUtils {
         WorkContinuation.combine(listOf(chainA, chainB, chainC, chainD, chainE, chainF))
             .then(setSyncCompleteWorker)
             .enqueue()
+    }
+
+    /**
+     * DPDP consent (FLW-1263): downloads the consent config and the notice of every language.
+     * Kept apart from the full pull chain, which runs only until the first full pull completes,
+     * so notices are refreshed at every login and on manual sync. Waits for network.
+     */
+    /** [replaceQueued]: restart a download that is queued (e.g. waiting out a retry delay). */
+    fun triggerConsentNoticePullWorker(context: Context, replaceQueued: Boolean = false) {
+        val request = syncRequestBuilder<ConsentNoticeDownsyncWorker>()
+            .addTag(ConsentNoticeDownsyncWorker.name)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            consentNoticePullUniqueName,
+            if (replaceQueued) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    /**
+     * DPDP consent sync outside the push chain: on its own, it may retry with backoff without
+     * holding up the push cycle.
+     * [runNow] (app start, "Sync pending records"): replaces a run that is still waiting, for
+     * example for a retry after an error, so the sync starts now. Otherwise KEEP: a run already
+     * queued or running is enough (used by the push chain's hand-over).
+     */
+    fun triggerConsentSyncWorker(context: Context, runNow: Boolean = false) {
+        val request = syncRequestBuilder<ConsentSyncWorker>()
+            .setInputData(workDataOf(ConsentSyncWorker.KEY_STANDALONE to true))
+            .addTag("consent_sync")
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            consentSyncUniqueName,
+            if (runNow) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+            request
+        )
+        Timber.d("ConsentSyncWorker enqueued (runNow=$runNow)")
     }
 
     fun triggerD2dSyncWorker(context: Context) {

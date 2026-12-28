@@ -684,7 +684,7 @@
                 android:visibility="gone"
                 android:orientation="horizontal"
                 android:layout_marginHorizontal="@dimen/padding_normal"
-                app:layout_constraintTop_toBottomOf="@id/ll_ben_details_4">
+                app:layout_constraintTop_toBottomOf="@id/btn_consent">
                 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_add_children"
@@ -719,6 +719,18 @@
                             app:strokeWidth="1dp"/>
                 </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_consent"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/padding_normal"
+                android:text="@string/dpdp_consent_pending"
+                android:textColor="@android:color/white"
+                app:cornerRadius="@dimen/padding_small"
+                app:layout_constraintTop_toBottomOf="@id/ll_ben_details_4"
+                app:layout_constraintStart_toStartOf="parent"
+                tools:backgroundTint="@android:color/holo_red_dark" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.cardview.widget.CardView>
 </layout>

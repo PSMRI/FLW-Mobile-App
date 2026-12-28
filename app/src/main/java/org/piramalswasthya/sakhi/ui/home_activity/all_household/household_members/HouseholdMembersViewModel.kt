@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.piramalswasthya.sakhi.database.room.SyncState
@@ -15,6 +16,7 @@ import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.model.HouseholdMembers
 import org.piramalswasthya.sakhi.repositories.BenRepo
 import org.piramalswasthya.sakhi.repositories.HouseholdRepo
+import org.piramalswasthya.sakhi.repositories.ConsentRepo
 import javax.inject.Inject
 
 
@@ -23,6 +25,7 @@ class HouseholdMembersViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val benRepo: BenRepo,
     private val householdRepo: HouseholdRepo,
+    consentRepo: ConsentRepo,
     ) : ViewModel() {
 
     /** FLW-1250: why a member cannot be added to this household right now, or null. */
@@ -99,6 +102,10 @@ class HouseholdMembersViewModel @Inject constructor(
 
                     ben.copy(noOfChildren = count)
                 }
+            }
+            .combine(consentRepo.observeBeneficiaryIdsWithConsent()) { list, consentedIds ->
+                val consented = consentedIds.toSet()
+                list.map { it.copy(hasDpdpConsent = it.benId in consented) }
             }
     private val _abha = MutableLiveData<String?>()
     val abha: LiveData<String?>
