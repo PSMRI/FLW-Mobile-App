@@ -4,6 +4,7 @@ import android.content.res.Resources
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import org.piramalswasthya.sakhi.BuildConfig
 import org.piramalswasthya.sakhi.R
+import org.piramalswasthya.sakhi.ui.home_activity.all_household.AllHouseholdListType
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.model.Icon
 import org.piramalswasthya.sakhi.repositories.AdolescentHealthRepo
@@ -498,10 +499,20 @@ class IconDataset @Inject constructor(
             recordsRepo.hhListCount,
             HouseholdFragmentDirections.actionHouseholdFragmentToAllHouseholdFragment()
         ), Icon(
-            R.drawable.ic__ben,
+            // FLW-1250: Non-household icon of the TBMJA app
+//            R.drawable.ic__ben,
+            R.drawable.ic_non_household_tile,
             resources.getString(R.string.icon_title_non_households),
             recordsRepo.nonHouseholdBenListCount,
             HouseholdFragmentDirections.actionHouseholdFragmentToNonHouseholdFragment()
+        ), Icon(
+            // FLW-1250: count = active (Migrant In) migrant households
+            R.drawable.ic_home_import_outline,
+            resources.getString(R.string.icon_title_migrant_households),
+            recordsRepo.migrantInHhCount,
+            HouseholdFragmentDirections.actionHouseholdFragmentToAllHouseholdFragment(
+                listType = AllHouseholdListType.MIGRANT
+            )
         )
     ).apply {
         forEachIndexed { index, icon ->

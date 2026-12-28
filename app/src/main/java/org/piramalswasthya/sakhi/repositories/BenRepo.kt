@@ -5,6 +5,7 @@ import android.net.Uri
 import android.widget.Toast
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -544,11 +545,15 @@ class BenRepo @Inject constructor(
             // failed batch can't block the rest.
             var totalSucceeded = 0
             var totalFailed = 0
+            // FLW-1250: households whose migration log is already in a batch of this run, so
+            // the same log is not sent twice when a household's members span batches.
+            val migrationLogAttached = mutableSetOf<Long>()
             updateBenList.chunked(BEN_SYNC_BATCH_SIZE).forEach { chunk ->
-                val (succeeded, failed) = uploadBenBatch(chunk, user)
+                val (succeeded, failed) = uploadBenBatch(chunk, user, migrationLogAttached)
                 totalSucceeded += succeeded
                 totalFailed += failed
             }
+            pushMemberlessMigrantHouseholds(user)
             // The worker still returns true (failed records are marked via
             // benSyncWithServerFailed and retry on the next cycle).
             Timber.d("Beneficiary sync complete: $totalSucceeded succeeded, $totalFailed failed out of ${updateBenList.size}")
@@ -565,8 +570,11 @@ class BenRepo @Inject constructor(
     private suspend fun uploadBenBatch(
         benCacheList: List<BenRegCache>,
         user: User,
+        migrationLogAttached: MutableSet<Long> = mutableSetOf(),
     ): Pair<Int, Int> {
         if (benCacheList.isEmpty()) return 0 to 0
+        val attachedHere = mutableSetOf<Long>()
+        val migrationLogIds = mutableListOf<Long>()
 
         val benNetworkPostList = mutableSetOf<BenPost>()
         val householdNetworkPostList = mutableSetOf<HouseholdNetwork>()
@@ -575,9 +583,17 @@ class BenRepo @Inject constructor(
         benCacheList.forEach {
             benDao.setSyncState(it.householdId, it.beneficiaryId, SyncState.SYNCING)
             benNetworkPostList.add(it.asNetworkPostModel(context, user))
-            if (it.householdId != 0L) householdDao.getHousehold(it.householdId)?.let { household ->
-                householdNetworkPostList.add(household.asNetworkModel(user))
-            }
+            if (it.householdId != 0L && householdNetworkPostList.none { h -> h.householdId == it.householdId.toString() })
+                householdDao.getHousehold(it.householdId)?.let { household ->
+                    // FLW-1250: the household's unsynced migration status changes go out once per run
+                    val history = householdDao.getMigrationLog(household.householdId)
+                    val log = if (migrationLogAttached.add(household.householdId)) {
+                        attachedHere.add(household.householdId)
+                        history.filter { l -> l.syncState == SyncState.UNSYNCED }
+                            .also { logs -> migrationLogIds.addAll(logs.map { l -> l.id }) }
+                    } else emptyList()
+                    householdNetworkPostList.add(household.asNetworkModel(user, log, history))
+                }
             try {
                 if (it.ageUnitId != 3 || it.age < 15) kidNetworkPostList.add(
                     it.asKidNetworkModel(user)
@@ -593,11 +609,14 @@ class BenRepo @Inject constructor(
             benNetworkPostList, householdNetworkPostList, kidNetworkPostList
         )) {
             UploadResult.SUCCESS -> {
+                if (migrationLogIds.isNotEmpty()) householdDao.markMigrationLogSynced(migrationLogIds)
                 Timber.d("Beneficiary batch push succeeded: ${benNetworkPostList.size} ben records, ${householdNetworkPostList.size} household records")
                 benNetworkPostList.size to 0
             }
 
             UploadResult.FAILED -> {
+                // Logs stay unsynced; let a later batch of this run carry them.
+                migrationLogAttached.removeAll(attachedHere)
                 if (benIds.isNotEmpty()) benDao.benSyncWithServerFailed(*benIds)
                 Timber.e("Beneficiary batch push FAILED: ${benNetworkPostList.size} ben records, ${householdNetworkPostList.size} household records")
                 0 to benNetworkPostList.size
@@ -605,6 +624,7 @@ class BenRepo @Inject constructor(
 
             UploadResult.PAYLOAD_TOO_LARGE -> {
                 if (benCacheList.size <= 1) {
+                    migrationLogAttached.removeAll(attachedHere)
                     // Cannot split further — a single record exceeds the limit.
                     if (benIds.isNotEmpty()) benDao.benSyncWithServerFailed(*benIds)
                     Timber.e("Beneficiary push FAILED: single record exceeds server payload limit (HTTP 413), benIds=${benIds.toList()}")
@@ -612,9 +632,34 @@ class BenRepo @Inject constructor(
                 }
                 val mid = benCacheList.size / 2
                 Timber.w("Beneficiary batch too large (HTTP 413), splitting ${benCacheList.size} -> ${mid} + ${benCacheList.size - mid}")
-                val (s1, f1) = uploadBenBatch(benCacheList.subList(0, mid), user)
-                val (s2, f2) = uploadBenBatch(benCacheList.subList(mid, benCacheList.size), user)
+                migrationLogAttached.removeAll(attachedHere)
+                val (s1, f1) = uploadBenBatch(benCacheList.subList(0, mid), user, migrationLogAttached)
+                val (s2, f2) = uploadBenBatch(benCacheList.subList(mid, benCacheList.size), user, migrationLogAttached)
                 (s1 + s2) to (f1 + f2)
+            }
+        }
+    }
+
+    /**
+     * FLW-1250: a migrant household with no registered member (or whose members are not
+     * being pushed) never goes out with the beneficiary push. Send it on its own, with
+     * an empty beneficiary list, together with its unsynced migration status changes.
+     */
+    private suspend fun pushMemberlessMigrantHouseholds(user: User) {
+        val households = householdDao.getMemberlessMigrantHouseholdsToPush()
+        households.chunked(BEN_SYNC_BATCH_SIZE).forEach { chunk ->
+            val logIds = mutableListOf<Long>()
+            val networkSet = chunk.map { household ->
+                val history = householdDao.getMigrationLog(household.householdId)
+                val log = history.filter { it.syncState == SyncState.UNSYNCED }
+                logIds.addAll(log.map { it.id })
+                household.asNetworkModel(user, log, history)
+            }.toMutableSet()
+            val result = postDataToAmritServer(mutableSetOf(), networkSet, mutableSetOf())
+            if (result == UploadResult.SUCCESS) {
+                if (logIds.isNotEmpty()) householdDao.markMigrationLogSynced(logIds)
+            } else {
+                Timber.e("Memberless migrant household push failed: $result, hhIds=${chunk.map { it.householdId }}")
             }
         }
     }
@@ -863,6 +908,8 @@ class BenRepo @Inject constructor(
                                 val benCacheList = getBenCacheFromServerResponse(responseString)
 
                                 benDao.upsert(*benCacheList.toTypedArray())
+                                // FLW-1250: registered members never exceed the total
+                                householdDao.raiseTotalsToRegisteredCount()
 
                                 Timber.d("GeTBenDataList: $pageSize")
                                 return@withContext pageSize
@@ -1032,6 +1079,8 @@ class BenRepo @Inject constructor(
                                 }
                                 val benCacheList = getBenCacheFromServerResponse(responseString)
                                 benDao.upsert(*benCacheList.toTypedArray())
+                                // FLW-1250: registered members never exceed the total
+                                householdDao.raiseTotalsToRegisteredCount()
 
                                 benDataList.sortByDescending { it.lifoMillis() }
                                 Timber.d("GeTBenDataList: $pageSize $benDataList")
@@ -1144,6 +1193,42 @@ class BenRepo @Inject constructor(
         val entityList = networkList.map { it.asGeneralCacheModel() }
         generalOpdDao.insertAll(entityList)
 
+    }
+
+    /** FLW-1250: migrant fields of a pulled household; null when the server did not send them. */
+    private data class ServerMigration(
+        val totalFamilyMembers: Int,
+        val isMigrant: Boolean,
+        val status: String?,
+        val date: Long?,
+    )
+
+    private fun parseServerMigration(houseDataObj: JSONObject): ServerMigration? {
+        if (houseDataObj.isNull("isMigrantHousehold")) return null // missing or null
+        val isMigrant = houseDataObj.optBoolean("isMigrantHousehold", false)
+        val status = if (!isMigrant) null
+        else MigrationStatus.fromServer(houseDataObj.optString("migrationStatus", "")) ?: MigrationStatus.IN
+        val dateKey = if (status == MigrationStatus.OUT) "migrantOutDate" else "migrantInDate"
+        val date = if (isMigrant && !houseDataObj.isNull(dateKey))
+            parseServerDate(houseDataObj.getString(dateKey)) else null
+        return ServerMigration(
+            totalFamilyMembers = houseDataObj.optInt("totalHhMembers", 0).coerceAtLeast(0),
+            isMigrant = isMigrant,
+            status = status,
+            date = date,
+        )
+    }
+
+    /** Server dates come as "MMM dd, yyyy HH:mm:ss a" (as createdDate) or as ISO. */
+    private fun parseServerDate(value: String): Long? {
+        listOf("MMM dd, yyyy HH:mm:ss a", "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd")
+            .forEach { pattern ->
+                try {
+                    SimpleDateFormat(pattern, Locale.ENGLISH).parse(value)?.let { return it.time }
+                } catch (_: java.text.ParseException) {
+                }
+            }
+        return null
     }
 
     private fun getLongFromDate(date: String): Long {
@@ -1592,6 +1677,195 @@ class BenRepo @Inject constructor(
         return result
     }
 
+    /** Builds the local household from the server's household JSON (both pull APIs use it). */
+    private fun buildServerHousehold(
+        hhId: Long,
+        ashaId: Int,
+        benId: Long?,
+        houseDataObj: JSONObject,
+        location: LocationRecord,
+        serverMigration: ServerMigration?,
+    ): HouseholdCache =
+        HouseholdCache(
+            householdId = hhId,
+            ashaId = ashaId,
+            benId = benId,
+            family = HouseholdFamily(
+                familyHeadName = houseDataObj.getString("familyHeadName"),
+                familyName = if (houseDataObj.has("familyName")) houseDataObj.getString(
+                    "familyName"
+                ) else null,
+                familyHeadPhoneNo = houseDataObj.getString("familyHeadPhoneNo")
+                    .toLong(),
+                houseNo = if (houseDataObj.has("houseno")) houseDataObj.getString(
+                    "houseno"
+                )
+                    .let { if (it == "null") null else it } else null,
+                wardNo = if (houseDataObj.has("wardNo")) houseDataObj.getString(
+                    "wardNo"
+                )
+                    .let { if (it == "null") null else it } else null,
+                wardName = if (houseDataObj.has("wardName")) houseDataObj.getString(
+                    "wardName"
+                )
+                    .let { if (it == "null") null else it } else null,
+                mohallaName = if (houseDataObj.has("mohallaName")) houseDataObj.getString(
+                    "mohallaName"
+                )
+                    .let { if (it == "null") null else it } else null,
+//                                rationCardDetails = houseDataObj.getString("rationCardDetails"),
+                povertyLine = houseDataObj.getString("type_bpl_apl"),
+                povertyLineId = houseDataObj.getInt("bpl_aplId"),
+            ),
+            details = HouseholdDetails(
+                residentialArea = houseDataObj.getString("residentialArea")
+                    .let { if (it == "null") null else it },
+                residentialAreaId = houseDataObj.getInt("residentialAreaId"),
+                otherResidentialArea = houseDataObj.getString("other_residentialArea"),
+                houseType = houseDataObj.getString("houseType"),
+                houseTypeId = houseDataObj.getInt("houseTypeId"),
+                otherHouseType = houseDataObj.getString("other_houseType"),
+                isHouseOwned = houseDataObj.getString("houseOwnerShip"),
+                isHouseOwnedId = houseDataObj.getInt("houseOwnerShipId"),
+                ),
+            amenities = HouseholdAmenities(
+                separateKitchen = houseDataObj.getString("seperateKitchen"),
+                separateKitchenId = houseDataObj.getInt("seperateKitchenId"),
+                fuelUsed = houseDataObj.getString("fuelUsed"),
+                fuelUsedId = houseDataObj.getInt("fuelUsedId"),
+                otherFuelUsed = houseDataObj.getString("other_fuelUsed"),
+                sourceOfDrinkingWater = houseDataObj.getString("sourceofDrinkingWater"),
+                sourceOfDrinkingWaterId = houseDataObj.getInt("sourceofDrinkingWaterId"),
+                otherSourceOfDrinkingWater = houseDataObj.getString("other_sourceofDrinkingWater"),
+                availabilityOfElectricity = houseDataObj.getString("avalabilityofElectricity"),
+                availabilityOfElectricityId = houseDataObj.getInt("avalabilityofElectricityId"),
+                otherAvailabilityOfElectricity = houseDataObj.getString("other_avalabilityofElectricity"),
+                availabilityOfToilet = houseDataObj.getString("availabilityofToilet"),
+                availabilityOfToiletId = houseDataObj.getInt("availabilityofToiletId"),
+                otherAvailabilityOfToilet = houseDataObj.getString("other_availabilityofToilet"),
+            ),
+            registrationType = if (houseDataObj.has("registrationType")) houseDataObj.getString(
+                "registrationType"
+            ) else null,
+            locationRecord = location,
+            serverUpdatedStatus = houseDataObj.getInt("serverUpdatedStatus"),
+            createdBy = houseDataObj.getString("createdBy"),
+            createdTimeStamp = getLongFromDate(houseDataObj.getString("createdDate")),
+//                            updatedBy = houseDataObj.getString("other_houseType"),
+//                            updatedTimeStamp = houseDataObj.getString("other_houseType"),
+            processed = "P",
+            isDraft = false,
+            isDeactivate =  if (houseDataObj.has("isDeactivate")) houseDataObj.getBoolean(
+                "isDeactivate"
+            ) else false
+        ).apply {
+            // FLW-1250 (totals of old households are raised to the
+            // registered count after the page is saved)
+            serverMigration?.let { m ->
+                totalFamilyMembers = m.totalFamilyMembers
+                isMigrant = m.isMigrant
+                migrationStatus = m.status
+                migrationStatusDate = m.date
+            }
+        }
+
+    /**
+     * FLW-1250: pulls the ASHA's households themselves. getBeneficiaryData returns a household
+     * only through one of its members, so a migrant household at 0/4 would be lost after a
+     * reinstall or on a new device. Run it after the beneficiary pull.
+     *
+     * It never fails the sync: a server that does not have this API yet only means that
+     * member-less households are not restored.
+     */
+    suspend fun pullHouseholdsFromServer() = withContext(Dispatchers.IO) {
+        try {
+            val user = preferenceDao.getLoggedInUser() ?: return@withContext
+            val fromDate = getCurrentDate(preferenceDao.getLastSyncedTimeStamp())
+            var page = 0
+            var totalPages: Int
+            do {
+                val response = tmcNetworkApiService.getHouseholds(
+                    GetDataPaginatedRequest(user.userId, page, fromDate, getCurrentDate())
+                )
+                val body = response.body()?.string()
+                if (response.code() != 200 || body == null) {
+                    Timber.w("Household pull stopped at page $page: httpStatus=${response.code()}")
+                    break
+                }
+                val jsonObj = JSONObject(body)
+                if (jsonObj.getInt("statusCode") != 200) {
+                    // 5000 "No record found" also ends here
+                    Timber.d("Household pull stopped at page $page: ${jsonObj.optString("errorMessage")}")
+                    break
+                }
+                val data = jsonObj.getJSONObject("data")
+                totalPages = data.optInt("totalPage", 0)
+                val households = data.optJSONArray("data") ?: break
+                if (households.length() == 0) break
+                for (i in 0 until households.length()) saveServerHousehold(households.getJSONObject(i), user)
+                page++
+            } while (page <= totalPages)
+            householdDao.raiseTotalsToRegisteredCount()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Household pull failed")
+        }
+    }
+
+    /** One item of getHouseholdData: the household, or a wrapper with it in householdDetails. */
+    private suspend fun saveServerHousehold(item: JSONObject, user: User) {
+        val house = item.optJSONObject("householdDetails") ?: item
+        val hhId = house.optLong("houseoldId", item.optLong("houseoldId", 0L))
+        if (hhId == 0L) return // 0 is the shared parent row of non-household beneficiaries
+        try {
+            val migration = parseServerMigration(house)
+            if (householdDao.getHousehold(hhId) != null) {
+                migration?.let {
+                    householdDao.updateMigrationFromServer(
+                        hhId, it.totalFamilyMembers, it.isMigrant, it.status, it.date
+                    )
+                }
+                return
+            }
+            val saved = preferenceDao.getLocationRecord()
+            householdDao.upsert(
+                buildServerHousehold(
+                    hhId = hhId,
+                    ashaId = house.optInt("ashaid", user.userId),
+                    benId = null,
+                    houseDataObj = house,
+                    location = householdLocation(house, user, saved?.country ?: LocationEntity(1, "India")),
+                    serverMigration = migration,
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // One bad record must not stop the others.
+            Timber.e("Household skipped: $hhId with error $e")
+        }
+    }
+
+    /** Location from the household's own ids; names it does not carry come from the user. */
+    private fun householdLocation(house: JSONObject, user: User, country: LocationEntity): LocationRecord {
+        fun entity(idKey: String, nameKey: String, fallback: LocationEntity): LocationEntity {
+            val id = house.optInt(idKey, 0).takeIf { it != 0 } ?: return fallback
+            val name = if (house.isNull(nameKey)) "" else house.optString(nameKey)
+            return LocationEntity(id, name.ifEmpty { if (id == fallback.id) fallback.name else "" })
+        }
+
+        val villageId = house.optInt("villageid", 0)
+        val userVillage = user.villages.firstOrNull { it.id == villageId } ?: user.villages.first()
+        return LocationRecord(
+            country = country,
+            state = entity("stateid", "state", user.state),
+            district = entity("districtid", "districtname", user.district),
+            block = entity("blockid", "block", user.block),
+            village = entity("villageid", "villages", userVillage),
+        )
+    }
+
     private suspend fun getHouseholdCacheFromServerResponse(response: String): MutableList<HouseholdCache> {
         val jsonObj = JSONObject(response)
         val result = mutableListOf<HouseholdCache>()
@@ -1616,75 +1890,30 @@ class BenRepo @Inject constructor(
                         householdDao.getHousehold(hhId) != null || result.map { it.householdId }
                             .contains(hhId)
 
+                    val serverMigration = parseServerMigration(houseDataObj)
                     if (hhExists) {
+                        // FLW-1250: take the server's migrant fields for a household that has
+                        // no unsynced local change (the query only touches processed = 'P').
+                        if (serverMigration != null && result.none { it.householdId == hhId }) {
+                            householdDao.updateMigrationFromServer(
+                                hhId,
+                                serverMigration.totalFamilyMembers,
+                                serverMigration.isMigrant,
+                                serverMigration.status,
+                                serverMigration.date
+                            )
+                        }
                         continue
                     }
                     Timber.d("HouseHoldList $result")
                     try {
                         result.add(
-                            HouseholdCache(
-                                householdId = jsonObject.getLong("houseoldId"),
+                            buildServerHousehold(
+                                hhId = jsonObject.getLong("houseoldId"),
                                 ashaId = jsonObject.getInt("ashaId"),
                                 benId = jsonObject.getLong("benficieryid"),
-                                family = HouseholdFamily(
-                                    familyHeadName = houseDataObj.getString("familyHeadName"),
-                                    familyName = if (houseDataObj.has("familyName")) houseDataObj.getString(
-                                        "familyName"
-                                    ) else null,
-                                    familyHeadPhoneNo = houseDataObj.getString("familyHeadPhoneNo")
-                                        .toLong(),
-                                    houseNo = if (houseDataObj.has("houseno")) houseDataObj.getString(
-                                        "houseno"
-                                    )
-                                        .let { if (it == "null") null else it } else null,
-                                    wardNo = if (houseDataObj.has("wardNo")) houseDataObj.getString(
-                                        "wardNo"
-                                    )
-                                        .let { if (it == "null") null else it } else null,
-                                    wardName = if (houseDataObj.has("wardName")) houseDataObj.getString(
-                                        "wardName"
-                                    )
-                                        .let { if (it == "null") null else it } else null,
-                                    mohallaName = if (houseDataObj.has("mohallaName")) houseDataObj.getString(
-                                        "mohallaName"
-                                    )
-                                        .let { if (it == "null") null else it } else null,
-//                                rationCardDetails = houseDataObj.getString("rationCardDetails"),
-                                    povertyLine = houseDataObj.getString("type_bpl_apl"),
-                                    povertyLineId = houseDataObj.getInt("bpl_aplId"),
-                                ),
-                                details = HouseholdDetails(
-                                    residentialArea = houseDataObj.getString("residentialArea")
-                                        .let { if (it == "null") null else it },
-                                    residentialAreaId = houseDataObj.getInt("residentialAreaId"),
-                                    otherResidentialArea = houseDataObj.getString("other_residentialArea"),
-                                    houseType = houseDataObj.getString("houseType"),
-                                    houseTypeId = houseDataObj.getInt("houseTypeId"),
-                                    otherHouseType = houseDataObj.getString("other_houseType"),
-                                    isHouseOwned = houseDataObj.getString("houseOwnerShip"),
-                                    isHouseOwnedId = houseDataObj.getInt("houseOwnerShipId"),
-
-                                    ),
-                                amenities = HouseholdAmenities(
-                                    separateKitchen = houseDataObj.getString("seperateKitchen"),
-                                    separateKitchenId = houseDataObj.getInt("seperateKitchenId"),
-                                    fuelUsed = houseDataObj.getString("fuelUsed"),
-                                    fuelUsedId = houseDataObj.getInt("fuelUsedId"),
-                                    otherFuelUsed = houseDataObj.getString("other_fuelUsed"),
-                                    sourceOfDrinkingWater = houseDataObj.getString("sourceofDrinkingWater"),
-                                    sourceOfDrinkingWaterId = houseDataObj.getInt("sourceofDrinkingWaterId"),
-                                    otherSourceOfDrinkingWater = houseDataObj.getString("other_sourceofDrinkingWater"),
-                                    availabilityOfElectricity = houseDataObj.getString("avalabilityofElectricity"),
-                                    availabilityOfElectricityId = houseDataObj.getInt("avalabilityofElectricityId"),
-                                    otherAvailabilityOfElectricity = houseDataObj.getString("other_avalabilityofElectricity"),
-                                    availabilityOfToilet = houseDataObj.getString("availabilityofToilet"),
-                                    availabilityOfToiletId = houseDataObj.getInt("availabilityofToiletId"),
-                                    otherAvailabilityOfToilet = houseDataObj.getString("other_availabilityofToilet"),
-                                ),
-                                registrationType = if (houseDataObj.has("registrationType")) houseDataObj.getString(
-                                    "registrationType"
-                                ) else null,
-                                locationRecord = LocationRecord(
+                                houseDataObj = houseDataObj,
+                                location = LocationRecord(
                                     country = preferenceDao.getLocationRecord()!!.country,
                                     state = LocationEntity(
                                         benDataObj.getInt("stateId"),
@@ -1703,16 +1932,7 @@ class BenRepo @Inject constructor(
                                         benDataObj.getString("villageName"),
                                     ),
                                 ),
-                                serverUpdatedStatus = houseDataObj.getInt("serverUpdatedStatus"),
-                                createdBy = houseDataObj.getString("createdBy"),
-                                createdTimeStamp = getLongFromDate(houseDataObj.getString("createdDate")),
-//                            updatedBy = houseDataObj.getString("other_houseType"),
-//                            updatedTimeStamp = houseDataObj.getString("other_houseType"),
-                                processed = "P",
-                                isDraft = false,
-                                isDeactivate =  if (houseDataObj.has("isDeactivate")) houseDataObj.getBoolean(
-                                    "isDeactivate"
-                                ) else false
+                                serverMigration = serverMigration,
                             )
                         )
                     } catch (e: JSONException) {

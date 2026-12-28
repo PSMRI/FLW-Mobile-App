@@ -1833,4 +1833,25 @@
     <string name="search_household_hint">Search by name or ID...</string>
     <string name="select_relationship_to_hof">Select Relationship to HOF</string>
     <string name="beneficiary_linked_successfully">Beneficiary linked successfully</string>
+
+    <!-- FLW-1250 Migrant Household -->
+    <string name="nhhr_total_family_members">Total no. of family members</string>
+    <string name="nhhr_is_migrant_household">Is this a Migrant Household?</string>
+    <string name="nhhr_migration_status">Migration Status</string>
+    <string name="migrant_in">Migrant In</string>
+    <string name="migrant_out">Migrant Out</string>
+    <string name="migrant_household">Migrant Household</string>
+    <string name="date_of_moving_out">Date of moving out</string>
+    <string name="hh_members_registered">%1$d/%2$d Members Registered</string>
+    <string name="migrant_out_on_date">Migrant Out · %1$s</string>
+    <string name="icon_title_migrant_households">Migrant Households</string>
+    <string name="migrant_out_saved">Household marked Migrant Out. Its members stay in All Beneficiaries.</string>
+    <string name="migrant_in_saved">Household marked Migrant In.</string>
+    <string name="cannot_add_member">Cannot add member</string>
+    <string name="hh_full_add_member_msg">All members of this household are registered. To add another member, edit the household and increase Total no. of family members.</string>
+    <string name="hh_migrant_out_add_member_msg">This household has migrated out. Mark it Migrant In to add a member.</string>
+    <string name="migrant_tab_active">Active</string>
+    <string name="migrant_tab_migrated_out">Migrated Out</string>
+    <string name="no_migrant_households">No active migrant households</string>
+    <string name="no_migrated_out_households">No migrated out households</string>
 </resources>

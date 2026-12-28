@@ -28,12 +28,14 @@ import org.piramalswasthya.sakhi.helpers.Languages
 import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.model.DeliveryOutcomeCache
 import org.piramalswasthya.sakhi.model.EligibleCoupleRegCache
+import org.piramalswasthya.sakhi.model.HouseholdMembers
 import org.piramalswasthya.sakhi.model.InfantRegCache
 import org.piramalswasthya.sakhi.model.LocationRecord
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.repositories.BenRepo
 import org.piramalswasthya.sakhi.repositories.ChildRegRepo
 import org.piramalswasthya.sakhi.repositories.EcrRepo
+import org.piramalswasthya.sakhi.repositories.HouseholdRepo
 import org.piramalswasthya.sakhi.repositories.InfantRegRepo
 import org.piramalswasthya.sakhi.utils.HelperUtil
 
@@ -65,6 +67,9 @@ class ChildRegViewModelTest : BaseViewModelTest() {
 
     @MockK
     private lateinit var ecrRepo: EcrRepo
+
+    @MockK
+    private lateinit var householdRepo: HouseholdRepo
 
     private lateinit var user: User
     private lateinit var ben: BenRegCache
@@ -122,6 +127,7 @@ class ChildRegViewModelTest : BaseViewModelTest() {
         coEvery { infantRegRepo.update(any()) } returns Unit
         coEvery { ecrRepo.getSavedRecord(any()) } returns null
         coEvery { ecrRepo.persistRecord(any()) } returns Unit
+        coEvery { householdRepo.getAddMemberBlock(any(), any()) } returns null
     }
 
     private fun buildVm(motherBenId: Long = 2L, babyIndex: Int = 1): ChildRegViewModel =
@@ -132,8 +138,26 @@ class ChildRegViewModelTest : BaseViewModelTest() {
             childRegRepo,
             infantRegRepo,
             benRepo,
-            ecrRepo
+            ecrRepo,
+            householdRepo
         )
+
+    @Test
+    fun `a newborn is not registered into a full household`() = runTest {
+        coEvery { householdRepo.getAddMemberBlock(any(), any()) } returns HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL
+        // Counted by hand: with Dispatchers mocked, coVerify(exactly = 0) matches Dispatchers calls.
+        var saves = 0
+        coEvery { benRepo.persistRecord(any()) } answers { saves++ }
+        coEvery { benRepo.substituteBenIdForDraft(any()) } answers { saves++ }
+        coEvery { infantRegRepo.update(any()) } answers { saves++ }
+        val vm = buildVm()
+        advanceUntilIdle()
+        vm.saveForm()
+        advanceUntilIdle()
+        assertEquals(HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL, vm.addMemberBlock.value)
+        assertEquals(ChildRegViewModel.State.IDLE, vm.state.value)
+        assertEquals(0, saves)
+    }
 
     @Test
     fun `navigation arguments are exposed`() {

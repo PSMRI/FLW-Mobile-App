@@ -22,7 +22,7 @@ interface TBReferralFollowUpDao {
 
     @Transaction
     @Query(
-        "SELECT b.* FROM BEN_BASIC_CACHE AS b " +
+        "SELECT b.* FROM BEN_DUE_CACHE AS b " +
                 "WHERE EXISTS (" +
                 "SELECT 1 FROM tb_referral_follow_up AS t " +
                 "WHERE t.benId = b.benId AND t.followUpStatus = :status " +

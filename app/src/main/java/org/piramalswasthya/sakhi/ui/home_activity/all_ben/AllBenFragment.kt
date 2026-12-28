@@ -8,6 +8,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
+import androidx.core.content.ContextCompat
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.Toast
@@ -137,6 +138,10 @@ class AllBenFragment : Fragment() {
         binding.btnNextPage.visibility = if (isNonHousehold) View.VISIBLE else View.GONE
         if (isNonHousehold) {
             binding.btnNextPage.text = getString(R.string.add_beneficiary)
+            // FLW-1250: green "Add Beneficiary" (set here; the layout is shared)
+            binding.btnNextPage.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(), android.R.color.holo_green_dark)
+            )
         }
 
         viewModelEyeSurgery.loadAllBenIds()

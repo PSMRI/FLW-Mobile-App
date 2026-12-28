@@ -17,9 +17,14 @@ import org.piramalswasthya.sakhi.model.InputType.BUTTON
 import org.piramalswasthya.sakhi.model.InputType.DROPDOWN
 import org.piramalswasthya.sakhi.model.InputType.EDIT_TEXT
 import org.piramalswasthya.sakhi.model.InputType.HEADLINE
+import org.piramalswasthya.sakhi.model.InputType.DATE_PICKER
+import org.piramalswasthya.sakhi.model.InputType.NUMBER_PICKER
 import org.piramalswasthya.sakhi.model.InputType.RADIO
+import org.piramalswasthya.sakhi.model.InputType.SWITCH
 import org.piramalswasthya.sakhi.model.InputType.TEXT_VIEW
+import org.piramalswasthya.sakhi.model.HouseholdMembers
 import org.piramalswasthya.sakhi.model.LocationEntity
+import org.piramalswasthya.sakhi.model.MigrationStatus
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -144,6 +149,86 @@ class HouseholdFormDataset(context: Context, language: Languages,var preferenceD
 
     private val isMitaninVariant = BuildConfig.FLAVOR.contains("mitanin", ignoreCase = true)
 
+    // ---------------- FLW-1250 Migrant Household ----------------
+
+    private val totalFamilyMembers = FormElement(
+        id = 30,
+        inputType = NUMBER_PICKER,
+        title = resources.getString(R.string.nhhr_total_family_members),
+        required = true,
+        min = HouseholdMembers.MIN_TOTAL.toLong(),
+        max = HouseholdMembers.MAX_TOTAL.toLong(),
+        value = HouseholdMembers.MIN_TOTAL.toString(),
+    )
+
+    /** entries = [No, Yes] */
+    private val isMigrantHousehold = FormElement(
+        id = 31,
+        inputType = SWITCH,
+        title = resources.getString(R.string.nhhr_is_migrant_household),
+        entries = arrayOf(resources.getString(R.string.no), resources.getString(R.string.yes)),
+        required = true,
+        hasDependants = true,
+    )
+
+    /** Edit only, for a household that is already migrant. entries = [Migrant In, Migrant Out] */
+    private val migrationStatus = FormElement(
+        id = 32,
+        inputType = RADIO,
+        title = resources.getString(R.string.nhhr_migration_status),
+        entries = arrayOf(resources.getString(R.string.migrant_in), resources.getString(R.string.migrant_out)),
+        required = true,
+        hasDependants = true,
+    )
+
+    private val dateOfMovingOut = FormElement(
+        id = 33,
+        inputType = DATE_PICKER,
+        title = resources.getString(R.string.date_of_moving_out),
+        required = true,
+        max = System.currentTimeMillis(),
+    )
+
+    /** Migration status of the saved household when the form was opened (null = not migrant). */
+    private var savedMigrationStatus: String? = null
+
+    private fun isMigrantSelected() =
+        isMigrantHousehold.entries!!.indexOf(isMigrantHousehold.value) == 1
+
+    /** Migration Status chosen in Edit, or null when that field is not on the form. */
+    fun requestedMigrationStatus(): String? =
+        if (!formElements.contains(migrationStatus)) null
+        else when (migrationStatus.entries!!.indexOf(migrationStatus.value)) {
+            1 -> MigrationStatus.OUT
+            0 -> MigrationStatus.IN
+            else -> null
+        }
+
+    fun movingOutDate(): Long? =
+        dateOfMovingOut.value?.takeIf { formElements.contains(dateOfMovingOut) }
+            ?.let { getLongFromDate(it) }?.takeIf { it > 0L }
+
+    /** Shows "Date of moving out" only for a new In -> Out change. */
+    private fun updateMovingOutDateVisibility(): Int {
+        val needsDate = formElements.contains(migrationStatus) &&
+                migrationStatus.entries!!.indexOf(migrationStatus.value) == 1 &&
+                savedMigrationStatus != MigrationStatus.OUT
+        return when {
+            needsDate && !formElements.contains(dateOfMovingOut) -> {
+                dateOfMovingOut.max = System.currentTimeMillis()
+                if (dateOfMovingOut.value == null) dateOfMovingOut.value = getDateFromLong(System.currentTimeMillis())
+                addElementAfter(migrationStatus, dateOfMovingOut)
+                getIndexOfElement(migrationStatus)
+            }
+            !needsDate && formElements.contains(dateOfMovingOut) -> {
+                removeElements(dateOfMovingOut)
+                getIndexOfElement(migrationStatus)
+            }
+            else -> -1
+        }
+    }
+
+
     private val abhaIdCheck = FormElement(
         id = 9100,
         inputType = RADIO,
@@ -200,13 +285,19 @@ class HouseholdFormDataset(context: Context, language: Languages,var preferenceD
         required = true
     )
 
-    suspend fun setupPage(hh: HouseholdCache?) {
+    /**
+     * @param registeredMembers members already registered in [hh]. In Edit, the total cannot
+     * go below this number (FLW-1250).
+     */
+    suspend fun setupPage(hh: HouseholdCache?, registeredMembers: Int = 0) {
 
         val list = mutableListOf<FormElement>()
         val firstPage by lazy {
             listOf(
                 familyHeading,
                 villageDropdown,
+                totalFamilyMembers,
+                isMigrantHousehold,
                 firstNameHeadOfFamily,
                 lastNameHeadOfFamily,
                 mobileNoHeadOfFamily,
@@ -230,6 +321,21 @@ class HouseholdFormDataset(context: Context, language: Languages,var preferenceD
                     villageDropdown.value = loc.village.name
                 }
             }
+        }
+        // FLW-1250: total members, migrant flag, and Migration Status in Edit
+        val minimumTotal = HouseholdMembers.minimumTotal(registeredMembers)
+        totalFamilyMembers.min = minimumTotal.toLong()
+        // An old household can already have more than 30 members; keep min <= max.
+        totalFamilyMembers.max = maxOf(HouseholdMembers.MAX_TOTAL, minimumTotal).toLong()
+        totalFamilyMembers.value = maxOf(hh?.totalFamilyMembers ?: 0, minimumTotal).toString()
+        isMigrantHousehold.value = isMigrantHousehold.entries!![if (hh?.isMigrant == true) 1 else 0]
+        savedMigrationStatus = hh?.migrationStatus?.takeIf { hh.isMigrant }
+        if (hh != null && !hh.isDraft && savedMigrationStatus != null) {
+            migrationStatus.value =
+                migrationStatus.entries!![if (savedMigrationStatus == MigrationStatus.OUT) 1 else 0]
+            list.add(list.indexOf(isMigrantHousehold) + 1, migrationStatus)
+            // Moving out cannot be dated before the household was registered.
+            dateOfMovingOut.min = hh.createdTimeStamp
         }
         hh?.family?.let { saved ->
             firstNameHeadOfFamily.value = saved.familyHeadName
@@ -525,6 +631,21 @@ class HouseholdFormDataset(context: Context, language: Languages,var preferenceD
 
     override suspend fun handleListOnValueChanged(formId: Int, index: Int): Int {
         return when (formId) {
+            isMigrantHousehold.id -> {
+                // Migration Status is only offered in Edit for a household that was migrant.
+                if (savedMigrationStatus == null) -1
+                else if (index == 1 && !formElements.contains(migrationStatus)) {
+                    addElementAfter(isMigrantHousehold, migrationStatus)
+                    updateMovingOutDateVisibility()
+                    getIndexOfElement(isMigrantHousehold)
+                } else if (index == 0 && formElements.contains(migrationStatus)) {
+                    removeElements(migrationStatus, dateOfMovingOut)
+                    getIndexOfElement(isMigrantHousehold)
+                } else -1
+            }
+
+            migrationStatus.id -> updateMovingOutDateVisibility()
+
             firstNameHeadOfFamily.id -> {
                 validateEmptyOnEditText(firstNameHeadOfFamily)
                  //  validateAllCapsOrSpaceOnEditText(firstNameHeadOfFamily)
@@ -686,6 +807,9 @@ class HouseholdFormDataset(context: Context, language: Languages,var preferenceD
         }
         val household = cacheModel as HouseholdCache
         household.family = family
+        household.totalFamilyMembers = totalFamilyMembers.value?.toIntOrNull()
+            ?: HouseholdMembers.MIN_TOTAL
+        household.isMigrant = isMigrantSelected()
 
         val selectedVillageName = villageDropdown.value
         if (!selectedVillageName.isNullOrEmpty()) {

@@ -1594,4 +1594,25 @@
     <string name="add_follow_up">फॉलो-अप जोड़ें</string>
     <string name="view_details">विवरण देखें</string>
     <string name="speech_to_text_unavailable">इस डिवाइस पर वॉइस इनपुट उपलब्ध नहीं है</string>
+
+    <!-- FLW-1250 Migrant Household -->
+    <string name="nhhr_total_family_members">परिवार के कुल सदस्यों की संख्या</string>
+    <string name="nhhr_is_migrant_household">क्या यह प्रवासी परिवार है?</string>
+    <string name="nhhr_migration_status">प्रवास स्थिति</string>
+    <string name="migrant_in">प्रवासी आगमन</string>
+    <string name="migrant_out">प्रवासी प्रस्थान</string>
+    <string name="migrant_household">प्रवासी परिवार</string>
+    <string name="date_of_moving_out">बाहर जाने की तिथि</string>
+    <string name="hh_members_registered">%1$d/%2$d सदस्य पंजीकृत</string>
+    <string name="migrant_out_on_date">प्रवासी प्रस्थान · %1$s</string>
+    <string name="icon_title_migrant_households">प्रवासी परिवार</string>
+    <string name="migrant_out_saved">परिवार को प्रवासी प्रस्थान चिह्नित किया गया। इसके सदस्य सभी लाभार्थी में बने रहेंगे।</string>
+    <string name="migrant_in_saved">परिवार को प्रवासी आगमन चिह्नित किया गया।</string>
+    <string name="cannot_add_member">सदस्य नहीं जोड़ा जा सकता</string>
+    <string name="hh_full_add_member_msg">इस परिवार के सभी सदस्य पंजीकृत हैं। एक और सदस्य जोड़ने के लिए परिवार संपादित करें और परिवार के कुल सदस्यों की संख्या बढ़ाएँ।</string>
+    <string name="hh_migrant_out_add_member_msg">यह परिवार बाहर चला गया है। सदस्य जोड़ने के लिए इसे प्रवासी आगमन चिह्नित करें।</string>
+    <string name="migrant_tab_active">सक्रिय</string>
+    <string name="migrant_tab_migrated_out">बाहर गए</string>
+    <string name="no_migrant_households">कोई सक्रिय प्रवासी परिवार नहीं</string>
+    <string name="no_migrated_out_households">कोई बाहर गया परिवार नहीं</string>
 </resources>

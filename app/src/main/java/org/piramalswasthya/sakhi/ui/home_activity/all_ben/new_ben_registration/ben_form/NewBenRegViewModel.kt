@@ -26,6 +26,7 @@ import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.helpers.HofAbhaPrefillCache
 import org.piramalswasthya.sakhi.model.BenRegCache
+import org.piramalswasthya.sakhi.model.HouseholdMembers
 import org.piramalswasthya.sakhi.model.BenRegGen
 import org.piramalswasthya.sakhi.model.BenRegKid
 import org.piramalswasthya.sakhi.model.EligibleCoupleRegCache
@@ -129,9 +130,19 @@ class NewBenRegViewModel @Inject constructor(
         }
     }
 
-    suspend fun getLinkHouseholds() = householdRepo.getAllHouseholds(
+    // FLW-1250: only households that are not Migrant Out and not full can take a linked member
+    suspend fun getLinkHouseholds() = householdRepo.getHouseholdsAcceptingMembers(
         preferenceDao.getLocationRecord()?.village?.id ?: 0
     )
+
+    private val _addMemberBlock = MutableLiveData<HouseholdMembers.AddMemberBlock?>(null)
+    /** FLW-1250: set when a new member cannot be added to [hhId]; the screen then closes. */
+    val addMemberBlock: LiveData<HouseholdMembers.AddMemberBlock?>
+        get() = _addMemberBlock
+
+    /** FLW-1250: false once the household is full or Migrant Out (skip "add spouse/child"). */
+    suspend fun canAddMoreMembers(): Boolean =
+        hhId == 0L || householdRepo.getAddMemberBlock(hhId) == null
 
     suspend fun linkToHousehold(householdId: Long, relation: String, relationPosition: Int) {
         benRepo.linkBeneficiaryToHousehold(benIdFromArgs, householdId, relation, relationPosition)
@@ -207,6 +218,13 @@ class NewBenRegViewModel @Inject constructor(
                     Timber.e("Household not found: hhId=$hhId")
                     _state.postValue(State.SAVE_FAILED)
                     return@withContext
+                }
+                // FLW-1250: no new member in a full or Migrant Out household
+                if (benIdFromArgs == 0L && hhId != 0L) {
+                    householdRepo.getAddMemberBlock(hhId)?.let { block ->
+                        _addMemberBlock.postValue(block)
+                        return@withContext
+                    }
                 }
                 locationRecord = household.locationRecord
 

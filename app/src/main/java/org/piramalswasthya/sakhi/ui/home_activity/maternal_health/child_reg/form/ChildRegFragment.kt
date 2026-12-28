@@ -20,6 +20,7 @@ import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import org.piramalswasthya.sakhi.ui.home_activity.all_household.showAddMemberBlockedDialog
 import org.piramalswasthya.sakhi.BuildConfig
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.adapters.FormInputAdapter
@@ -224,6 +225,12 @@ class ChildRegFragment : Fragment() {
         }
         binding.btnSubmit.setOnClickListener {
             submitInfantRegForm()
+        }
+
+        viewModel.addMemberBlock.observe(viewLifecycleOwner) { block ->
+            block ?: return@observe
+            viewModel.addMemberBlockShown()
+            showAddMemberBlockedDialog(requireContext(), block)
         }
 
         viewModel.state.observe(viewLifecycleOwner) {

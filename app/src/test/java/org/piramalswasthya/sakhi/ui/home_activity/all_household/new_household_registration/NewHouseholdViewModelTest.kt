@@ -115,6 +115,8 @@ class NewHouseholdViewModelTest : BaseViewModelTest() {
         coEvery { householdRepo.substituteHouseholdIdForDraft(any()) } returns Unit
         coEvery { householdRepo.persistRecord(any(), any()) } returns Unit
         coEvery { householdRepo.getAllBenOfHousehold(any()) } returns emptyList()
+        coEvery { householdRepo.getRegisteredMemberCount(any()) } returns 0
+        coEvery { householdRepo.logMigrationChange(any(), any(), any(), any(), any()) } returns Unit
         coEvery { benRepo.updateBenToSync(any(), any()) } returns Unit
     }
 

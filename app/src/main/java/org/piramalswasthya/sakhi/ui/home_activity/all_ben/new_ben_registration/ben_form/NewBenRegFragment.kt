@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.piramalswasthya.sakhi.BuildConfig
 import org.piramalswasthya.sakhi.R
+import org.piramalswasthya.sakhi.ui.home_activity.all_household.showAddMemberBlockedDialog
 import org.piramalswasthya.sakhi.adapters.FormInputAdapter
 import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
 import org.piramalswasthya.sakhi.databinding.AlertConsentBinding
@@ -786,6 +787,13 @@ class NewBenRegFragment : Fragment() {
 
 
 
+        viewModel.addMemberBlock.observe(viewLifecycleOwner) { block ->
+            block ?: return@observe
+            showAddMemberBlockedDialog(requireContext(), block) {
+                if (isAdded) findNavController().navigateUp()
+            }
+        }
+
         viewModel.state.observe(viewLifecycleOwner) { state ->
             when (state!!) {
                 State.IDLE -> {
@@ -812,6 +820,12 @@ class NewBenRegFragment : Fragment() {
 
                     lifecycleScope.launch {
                         viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                            // FLW-1250: household full / Migrant Out -> no "add spouse/child" prompt
+                            if (!viewModel.canAddMoreMembers()) {
+                                navigateBackFromRegistration()
+                                return@repeatOnLifecycle
+                            }
 
                             if (viewModel.isHoFMarried() && !viewModel.isBenMarried) {
                                 showAddSpouseAlert()

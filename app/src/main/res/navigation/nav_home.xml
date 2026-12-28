@@ -122,6 +122,11 @@
         android:name="org.piramalswasthya.sakhi.ui.home_activity.all_household.AllHouseholdFragment"
         android:label="@string/icon_title_household"
         tools:layout="@layout/fragment_display_search_rv_button">
+        <!-- FLW-1250: 0 = all households, 1 = Migrant Households (see AllHouseholdListType) -->
+        <argument
+            android:name="listType"
+            app:argType="integer"
+            android:defaultValue="0" />
         <action
             android:id="@+id/action_allHouseholdFragment_to_newHouseholdFragment"
             app:destination="@id/newHouseholdFragment" />

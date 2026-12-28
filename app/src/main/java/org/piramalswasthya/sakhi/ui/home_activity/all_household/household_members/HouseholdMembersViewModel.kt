@@ -12,7 +12,9 @@ import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.model.BenBasicDomain
 import org.piramalswasthya.sakhi.model.BenHealthIdDetails
 import org.piramalswasthya.sakhi.model.BenRegCache
+import org.piramalswasthya.sakhi.model.HouseholdMembers
 import org.piramalswasthya.sakhi.repositories.BenRepo
+import org.piramalswasthya.sakhi.repositories.HouseholdRepo
 import javax.inject.Inject
 
 
@@ -20,7 +22,12 @@ import javax.inject.Inject
 class HouseholdMembersViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val benRepo: BenRepo,
+    private val householdRepo: HouseholdRepo,
     ) : ViewModel() {
+
+    /** FLW-1250: why a member cannot be added to this household right now, or null. */
+    suspend fun getAddMemberBlock(): HouseholdMembers.AddMemberBlock? =
+        householdRepo.getAddMemberBlock(hhId)
 
     val hhId = HouseholdMembersFragmentArgs.fromSavedStateHandle(savedStateHandle).hhId
 

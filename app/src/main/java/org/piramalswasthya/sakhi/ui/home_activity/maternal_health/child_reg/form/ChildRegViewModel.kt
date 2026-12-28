@@ -12,6 +12,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.piramalswasthya.sakhi.model.HouseholdMembers
+import org.piramalswasthya.sakhi.repositories.HouseholdRepo
 import org.piramalswasthya.sakhi.configuration.ChildRegistrationDataset
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
@@ -33,7 +35,8 @@ class ChildRegViewModel @Inject constructor(
     private val childRegRepo: ChildRegRepo,
     private val infantRegRepo: InfantRegRepo,
     private val benRepo: BenRepo,
-    private val ecrRepo: EcrRepo
+    private val ecrRepo: EcrRepo,
+    private val householdRepo: HouseholdRepo
 ) : ViewModel() {
     val motherBenId =
         ChildRegFragmentArgs.fromSavedStateHandle(savedStateHandle).motherBenId
@@ -48,6 +51,12 @@ class ChildRegViewModel @Inject constructor(
     private val _state = MutableLiveData(State.IDLE)
     val state: LiveData<State>
         get() = _state
+
+    private val _addMemberBlock = MutableLiveData<HouseholdMembers.AddMemberBlock?>(null)
+    /** FLW-1250: set when the household is full or Migrant Out, so nothing was saved. */
+    val addMemberBlock: LiveData<HouseholdMembers.AddMemberBlock?>
+        get() = _addMemberBlock
+    fun addMemberBlockShown() { _addMemberBlock.value = null }
 
     private val _recordExists = MutableLiveData(false)
     val recordExists: LiveData<Boolean>
@@ -106,6 +115,12 @@ class ChildRegViewModel @Inject constructor(
                 try {
                     _state.postValue(State.SAVING)
                     val motherBen = benRepo.getBenFromId(motherBenId)!!
+                    // FLW-1250: the newborn is a new member; raise the total in Edit Household first
+                    householdRepo.getAddMemberBlock(motherBen.householdId)?.let { block ->
+                        _addMemberBlock.postValue(block)
+                        _state.postValue(State.IDLE)
+                        return@withContext
+                    }
                     val childBen = dataset.mapAsBeneficiary(
                         motherBen,
                         preferenceDao.getLoggedInUser()!!,

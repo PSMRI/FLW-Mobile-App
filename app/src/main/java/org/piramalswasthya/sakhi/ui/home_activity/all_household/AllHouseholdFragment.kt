@@ -192,7 +192,10 @@ class AllHouseholdFragment : Fragment() {
             } else {
                 (it as HomeActivity).updateActionBar(
                     R.drawable.ic__hh,
-                    getString(R.string.icon_title_household)
+                    getString(
+                        if (viewModel.isMigrantList) R.string.icon_title_migrant_households
+                        else R.string.icon_title_household
+                    )
                 )
             }
         }
@@ -202,6 +205,10 @@ class AllHouseholdFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         buildAddBenDialog()
         binding.btnNextPage.text = resources.getString(R.string.btn_text_frag_home_nhhr)
+        // FLW-1250: green "New Household Registration" (set here; the layout is shared)
+        binding.btnNextPage.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            ContextCompat.getColor(requireContext(), android.R.color.holo_green_dark)
+        )
         if (prefDao.getLoggedInUser()?.role.equals(RoleConstants.ROLE_ASHA_SUPERVISOR, true)) {
             binding.btnNextPage.visibility = View.GONE
         } else {
@@ -229,6 +236,12 @@ class AllHouseholdFragment : Fragment() {
 
         }, {
             if (prefDao.getLoggedInUser()?.role.equals("asha", true) && findNavController().currentDestination?.id == R.id.allHouseholdFragment) {
+              viewLifecycleOwner.lifecycleScope.launch {
+                // FLW-1250: no new member once the household is full or Migrant Out
+                val block = viewModel.getAddMemberBlock(it.hhId)
+                if (block != null) {
+                    showAddMemberBlockedDialog(requireContext(), block)
+                } else
                 if (it.numMembers == 0 && !it.isDeactivate) {
                         findNavController().navigate(
                             AllHouseholdFragmentDirections.actionAllHouseholdFragmentToNewBenRegFragment(
@@ -244,6 +257,7 @@ class AllHouseholdFragment : Fragment() {
                       }
                   }
                 }
+              }
             }
 
         },
@@ -252,10 +266,43 @@ class AllHouseholdFragment : Fragment() {
 
         }, {
             showSoftDeleteDialog(it)
+        }, { hh ->
+            // FLW-1250: Migrant In -> Out asks for the date of moving out; Out -> In does not.
+            if (hh.isMigrantIn) {
+                showMovingOutDateDialog(requireContext(), hh.createdTimeStamp) { date ->
+                    viewModel.markMigrantOut(hh, date)
+                }
+            } else if (hh.isMigrantOut) {
+                viewModel.markMigrantIn(hh)
+            }
         }
-            ), gateNewBenOnInternet = isMitaninFlavor)
+            ), gateNewBenOnInternet = isMitaninFlavor,
+            showMigrantToggle = prefDao.getLoggedInUser()?.role.equals("asha", true))
         this.householdAdapter = householdAdapter
         binding.rvAny.adapter = householdAdapter
+
+        // FLW-1250: Migrant Households list = Active / Migrated Out tabs
+        if (viewModel.isMigrantList) {
+            binding.cgMigrantTabs.visibility = View.VISIBLE
+            binding.cgMigrantTabs.check(
+                if (viewModel.isShowingMigratedOut) R.id.chip_migrated_out else R.id.chip_migrant_active
+            )
+            binding.tvEmptyContent.text = getString(
+                if (viewModel.isShowingMigratedOut) R.string.no_migrated_out_households else R.string.no_migrant_households
+            )
+            binding.cgMigrantTabs.setOnCheckedStateChangeListener { _, checkedIds ->
+                val out = checkedIds.firstOrNull() == R.id.chip_migrated_out
+                binding.tvEmptyContent.text = getString(
+                    if (out) R.string.no_migrated_out_households else R.string.no_migrant_households
+                )
+                viewModel.showMigratedOut(out)
+            }
+        }
+        viewModel.migrationMessage.observe(viewLifecycleOwner) { msg ->
+            msg ?: return@observe
+            android.widget.Toast.makeText(requireContext(), msg, android.widget.Toast.LENGTH_SHORT).show()
+            viewModel.migrationMessageShown()
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

@@ -20,6 +20,7 @@ import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import org.piramalswasthya.sakhi.ui.home_activity.all_household.showAddMemberBlockedDialog
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.adapters.FormInputAdapter
 import org.piramalswasthya.sakhi.contracts.SpeechToTextContract
@@ -192,9 +193,20 @@ class NewChildAsBenRegistrationFragment : Fragment() {
 
 
 
+        viewModel.addMemberBlock.observe(viewLifecycleOwner) { block ->
+            block ?: return@observe
+            viewModel.addMemberBlockShown()
+            showAddMemberBlockedDialog(requireContext(), block) {
+                if (viewModel.isBlockedOnOpen && isAdded) findNavController().navigateUp()
+            }
+        }
+
         viewModel.state.observe(viewLifecycleOwner) { state ->
             when (state!!) {
                 NewChildBenViewModel.State.IDLE -> {
+                    // FLW-1250: back to the form when the save was blocked
+                    binding.llContent.visibility = View.VISIBLE
+                    binding.pbForm.visibility = View.GONE
                 }
 
                 NewChildBenViewModel.State.SAVING -> {

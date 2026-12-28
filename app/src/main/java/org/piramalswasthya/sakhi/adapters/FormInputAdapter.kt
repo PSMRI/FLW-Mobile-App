@@ -54,6 +54,7 @@ import org.piramalswasthya.sakhi.databinding.RvItemFormEditTextV2Binding
 import org.piramalswasthya.sakhi.databinding.RvItemFormHeadlineV2Binding
 import org.piramalswasthya.sakhi.databinding.RvItemFormImageViewV2Binding
 import org.piramalswasthya.sakhi.databinding.RvItemFormNumberPickerBinding
+import org.piramalswasthya.sakhi.databinding.RvItemFormSwitchBinding
 import org.piramalswasthya.sakhi.databinding.RvItemFormRadioV2Binding
 import org.piramalswasthya.sakhi.databinding.RvItemFormTextViewV2Binding
 import org.piramalswasthya.sakhi.databinding.RvItemFormTimepickerV2Binding
@@ -1301,6 +1302,49 @@ class FormInputAdapter(
         }
 
     }
+    /**
+     * FLW-1250: Yes/No toggle switch. [FormElement.entries] holds the labels [No, Yes]; the
+     * element's value is one of them. The listener gets index 0 (off) or 1 (on) when the
+     * element has dependants.
+     */
+    class SwitchInputViewHolder private constructor(
+        private val binding: RvItemFormSwitchBinding
+    ) : ViewHolder(binding.root) {
+
+        companion object {
+            fun from(parent: ViewGroup): ViewHolder {
+                val layoutInflater = LayoutInflater.from(parent.context)
+                val binding = RvItemFormSwitchBinding.inflate(layoutInflater, parent, false)
+                return SwitchInputViewHolder(binding)
+            }
+        }
+
+        fun bind(item: FormElement, isEnabled: Boolean, formValueListener: FormValueListener?) {
+            binding.form = item
+            val entries = item.entries
+            // Detach before setting the state, or a recycled view fires the old listener.
+            binding.swValue.setOnCheckedChangeListener(null)
+            if (item.value.isNullOrEmpty() && entries != null && entries.isNotEmpty()) {
+                item.value = entries[0]
+            }
+            binding.swValue.isChecked = entries != null && entries.indexOf(item.value) == 1
+            binding.swValue.isEnabled = isEnabled && item.isEnabled
+            binding.swValue.setOnCheckedChangeListener { _, checked ->
+                val index = if (checked) 1 else 0
+                item.value = entries?.getOrNull(index)
+                item.errorText = null
+                binding.tvValue.text = item.value
+                binding.llContent.setBackgroundResource(0)
+                if (item.hasDependants || item.hasAlertError) {
+                    formValueListener?.onValueChanged(item, index)
+                }
+            }
+            if (item.errorText != null) binding.llContent.setBackgroundResource(R.drawable.state_errored)
+            else binding.llContent.setBackgroundResource(0)
+            binding.executePendingBindings()
+        }
+    }
+
     class NumberPickerInputViewHolder private constructor(
         private val binding: RvItemFormNumberPickerBinding
     ) : ViewHolder(binding.root) {
@@ -1483,6 +1527,7 @@ class FormInputAdapter(
             InputType.BUTTON -> ButtonInputViewHolder.from(parent)
             InputType.FILE_UPLOAD -> FileUploadInputViewHolder.from(parent)
             InputType.NUMBER_PICKER -> NumberPickerInputViewHolder.from(parent)
+            InputType.SWITCH -> SwitchInputViewHolder.from(parent)
             InputType.MULTIFILE_UPLOAD -> MultiFileUploadInputViewHolder.from(parent)
         }
     }
@@ -1616,6 +1661,9 @@ class FormInputAdapter(
                 InputType.MULTIFILE_UPLOAD -> (holder as MultiFileUploadInputViewHolder).bind(item,selectImageClickListener,viewDocumentListner,isEnabled = !disableUpload,fileList)
 
                 InputType.NUMBER_PICKER -> (holder as NumberPickerInputViewHolder).bind(
+                    item, isEnabled, formValueListener
+                )
+                InputType.SWITCH -> (holder as SwitchInputViewHolder).bind(
                     item, isEnabled, formValueListener
                 )
             }

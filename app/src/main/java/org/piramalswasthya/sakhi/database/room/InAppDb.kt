@@ -85,6 +85,7 @@ import org.piramalswasthya.sakhi.model.AHDCache
 import org.piramalswasthya.sakhi.model.AESScreeningCache
 import org.piramalswasthya.sakhi.model.AdolescentHealthCache
 import org.piramalswasthya.sakhi.model.BenBasicCache
+import org.piramalswasthya.sakhi.model.BenDueCache
 import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.model.CDRCache
 import org.piramalswasthya.sakhi.model.CbacCache
@@ -104,6 +105,7 @@ import org.piramalswasthya.sakhi.model.HRPNonPregnantTrackCache
 import org.piramalswasthya.sakhi.model.HRPPregnantAssessCache
 import org.piramalswasthya.sakhi.model.HRPPregnantTrackCache
 import org.piramalswasthya.sakhi.model.HouseholdCache
+import org.piramalswasthya.sakhi.model.HouseholdMigrationLog
 import org.piramalswasthya.sakhi.model.IRSRoundScreening
 import org.piramalswasthya.sakhi.model.ImmunizationCache
 import org.piramalswasthya.sakhi.model.IncentiveActivityCache
@@ -155,6 +157,7 @@ import org.piramalswasthya.sakhi.model.dynamicEntity.mosquitonetEntity.MosquitoN
 @Database(
     entities = [
         HouseholdCache::class,
+        HouseholdMigrationLog::class,
         BenRegCache::class,
         BeneficiaryIdsAvail::class,
         CbacCache::class,
@@ -240,8 +243,8 @@ import org.piramalswasthya.sakhi.model.dynamicEntity.mosquitonetEntity.MosquitoN
         //Monthly Recap (Recap LLD §3)
         MonthlyRecapCache::class
     ],
-    views = [BenBasicCache::class],
-    version = 79, exportSchema = true
+    views = [BenBasicCache::class, BenDueCache::class],
+    version = 80, exportSchema = true
 )
 
 @TypeConverters(

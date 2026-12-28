@@ -69,8 +69,10 @@ class PullFromAmritWorker @AssistedInject constructor(
                         numPages = benRepo.getBeneficiariesFromServerForWorker(startPage)
                     } while (numPages == -2)
                     trace?.putMetric("pages", numPages.toLong())
-                    if (numPages == 0)
+                    if (numPages == 0) {
+                        benRepo.pullHouseholdsFromServer()
                         return@withContext Result.success()
+                    }
                     val result1 =
                         awaitAll(
                             async { getBenForPage(numPages, 0, startPage) },
@@ -83,6 +85,8 @@ class PullFromAmritWorker @AssistedInject constructor(
                     Timber.d("Full load took $timeTaken seconds for $numPages pages  $result1")
 
                     if (result1.all { it }) {
+                        // FLW-1250: households without members do not come with the beneficiaries
+                        benRepo.pullHouseholdsFromServer()
                         return@withContext Result.success()
                     }
                     return@withContext Result.failure(workDataOf("worker_name" to "PullFromAmritWorker", "error" to "Pull operation returned incomplete results"))

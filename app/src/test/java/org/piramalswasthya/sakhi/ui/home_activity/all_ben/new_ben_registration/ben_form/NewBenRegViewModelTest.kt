@@ -168,6 +168,7 @@ class NewBenRegViewModelTest : BaseViewModelTest() {
         coEvery { ecrRepo.persistRecord(any()) } returns Unit
         coEvery { ecrRepo.getBenFromId(any()) } returns null
         every { hofAbhaPrefillCache.consume(any()) } returns null
+        coEvery { householdRepo.getAddMemberBlock(any()) } returns null
     }
 
     private fun buildVm(

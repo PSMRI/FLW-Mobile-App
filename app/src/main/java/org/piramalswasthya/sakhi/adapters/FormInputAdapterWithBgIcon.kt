@@ -1153,6 +1153,7 @@ class FormInputAdapterWithBgIcon (
             DATE_PICKER -> DatePickerInputViewHolder.from(parent)
             TEXT_VIEW -> TextViewInputViewHolder.from(parent)
             InputType.TEXT_VIEW_PAIR -> TextViewPairInputViewHolder.from(parent)
+            InputType.SWITCH -> RadioInputViewHolder.from(parent) // FLW-1250: Yes/No shown as radio here
             IMAGE_VIEW -> ImageViewInputViewHolder.from(parent)
             CHECKBOXES -> CheckBoxesInputViewHolder.from(parent)
             TIME_PICKER -> TimePickerInputViewHolder.from(parent)
@@ -1183,6 +1184,7 @@ class FormInputAdapterWithBgIcon (
 
             TEXT_VIEW -> (holder as TextViewInputViewHolder).bind(item)
             InputType.TEXT_VIEW_PAIR -> (holder as TextViewPairInputViewHolder).bind(item)
+            InputType.SWITCH -> (holder as RadioInputViewHolder).bind(item, isEnabled, formValueListener)
             IMAGE_VIEW -> (holder as ImageViewInputViewHolder).bind(
                 item, imageClickListener, isEnabled
             )

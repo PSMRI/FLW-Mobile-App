@@ -21,6 +21,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.piramalswasthya.sakhi.R
+import org.piramalswasthya.sakhi.ui.home_activity.all_household.showAddMemberBlockedDialog
 import org.piramalswasthya.sakhi.adapters.BenListAdapter
 import org.piramalswasthya.sakhi.configuration.IconDataset
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
@@ -347,7 +348,12 @@ class HouseholdMembersFragment : Fragment() {
 
         binding.fabAddMember.setOnClickListener {
             if (householdMembersLoaded) {
-                addBenAlert?.show()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    // FLW-1250: no new member in a full or Migrant Out household
+                    val block = viewModel.getAddMemberBlock()
+                    if (block != null) showAddMemberBlockedDialog(requireContext(), block)
+                    else addBenAlert?.show()
+                }
             }
         }
 

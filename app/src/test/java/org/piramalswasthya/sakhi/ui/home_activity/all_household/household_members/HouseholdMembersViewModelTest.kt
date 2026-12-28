@@ -42,7 +42,7 @@ class HouseholdMembersViewModelTest : BaseViewModelTest() {
     override fun setUp() {
         super.setUp()
         every { benRepo.getBenBasicListFromHousehold(any()) } returns flowOf(emptyList())
-        viewModel = HouseholdMembersViewModel(savedStateHandle, benRepo)
+        viewModel = HouseholdMembersViewModel(savedStateHandle, benRepo, mockk(relaxed = true))
     }
 
     // =====================================================

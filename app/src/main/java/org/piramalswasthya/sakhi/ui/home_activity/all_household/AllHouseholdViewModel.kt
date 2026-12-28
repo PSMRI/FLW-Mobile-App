@@ -1,6 +1,13 @@
 package org.piramalswasthya.sakhi.ui.home_activity.all_household
 
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import org.piramalswasthya.sakhi.R
+import org.piramalswasthya.sakhi.model.HouseholdMembers
+import org.piramalswasthya.sakhi.model.MigrationStatus
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,12 +28,30 @@ import org.piramalswasthya.sakhi.repositories.RecordsRepo
 import timber.log.Timber
 import javax.inject.Inject
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AllHouseholdViewModel @Inject constructor(
     private val householdRepo: HouseholdRepo, recordsRepo: RecordsRepo, private val benRepo: BenRepo,
     private val preferenceDao: PreferenceDao,
-
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ) : ViewModel() {
+
+    /** FLW-1250: [AllHouseholdListType.ALL] or [AllHouseholdListType.MIGRANT] (nav arg "listType"). */
+    val listType: Int = savedStateHandle.get<Int>("listType") ?: AllHouseholdListType.ALL
+    val isMigrantList: Boolean get() = listType == AllHouseholdListType.MIGRANT
+
+    /** Migrant list tab: false = Active (Migrant In), true = Migrated Out. */
+    private val showMigratedOut = MutableStateFlow(false)
+    val isShowingMigratedOut: Boolean get() = showMigratedOut.value
+
+    fun showMigratedOut(show: Boolean) {
+        showMigratedOut.value = show
+    }
+
+    private val _migrationMessage = MutableLiveData<Int?>(null)
+    /** One-off string resource to show after a Migrant In/Out change. */
+    val migrationMessage: LiveData<Int?> get() = _migrationMessage
+    fun migrationMessageShown() { _migrationMessage.value = null }
 
     private val _hasDraft = MutableLiveData(false)
     val hasDraft: LiveData<Boolean>
@@ -38,7 +63,14 @@ class AllHouseholdViewModel @Inject constructor(
     val navigateToNewHouseholdRegistration: LiveData<Boolean>
         get() = _navigateToNewHouseholdRegistration
 
-    val householdList = recordsRepo.hhList.combine(filter) { list, filter ->
+    private val sourceList: Flow<List<HouseHoldBasicDomain>> =
+        if (listType == AllHouseholdListType.MIGRANT) {
+            showMigratedOut.flatMapLatest { out ->
+                if (out) recordsRepo.migrantOutHhList else recordsRepo.migrantInHhList
+            }
+        } else recordsRepo.hhList
+
+    val householdList = sourceList.combine(filter) { list, filter ->
         filterHH(list, filter)
     }
     private var _selectedHouseholdId: Long = 0
@@ -96,6 +128,8 @@ class AllHouseholdViewModel @Inject constructor(
             }
         }
 
+        // FLW-1250: Migrated Out keeps the query order (latest moving-out date first).
+        if (isMigrantList && showMigratedOut.value) return filteredList
         return filteredList.sortedWith(
             compareBy<HouseHoldBasicDomain> { it.isDeactivate }
                 .thenByDescending { maxOf(it.updatedTimeStamp ?: 0L, it.createdTimeStamp ?: 0L) }
@@ -155,6 +189,31 @@ class AllHouseholdViewModel @Inject constructor(
                 benRepo.deactivateHouseHold(benList, houseHoldCache.asNetworkModel(user))
             } catch (e: Exception) {
                 Timber.d("error : $e")
+            }
+        }
+    }
+
+    // ---------------- FLW-1250 Migrant Household ----------------
+
+    /** Why Add Member is not allowed for [hhId] (fresh from the database), or null. */
+    suspend fun getAddMemberBlock(hhId: Long): HouseholdMembers.AddMemberBlock? =
+        householdRepo.getAddMemberBlock(hhId)
+
+    /** Card switch to Migrant Out; [movingOutDate] comes from the dialog. */
+    fun markMigrantOut(hh: HouseHoldBasicDomain, movingOutDate: Long) =
+        changeMigrationStatus(hh, MigrationStatus.OUT, movingOutDate)
+
+    /** Card switch back to Migrant In; dated today, no dialog. */
+    fun markMigrantIn(hh: HouseHoldBasicDomain) =
+        changeMigrationStatus(hh, MigrationStatus.IN, System.currentTimeMillis())
+
+    private fun changeMigrationStatus(hh: HouseHoldBasicDomain, status: String, date: Long) {
+        viewModelScope.launch {
+            val user = preferenceDao.getLoggedInUser() ?: return@launch
+            val changed = householdRepo.changeMigrationStatus(hh.hhId, status, date, user.userName)
+            if (changed) {
+                _migrationMessage.value =
+                    if (status == MigrationStatus.OUT) R.string.migrant_out_saved else R.string.migrant_in_saved
             }
         }
     }
