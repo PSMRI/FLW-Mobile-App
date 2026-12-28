@@ -199,7 +199,7 @@ class BenListAdapter(
             when {
                 item.gender == "MALE" && !item.isSpouseAdded && item.isMarried -> {
                     binding.btnAddSpouse.visibility = View.VISIBLE
-                    binding.btnAddChildren.visibility = View.INVISIBLE
+                    binding.btnAddChildren.visibility = View.GONE
                     binding.llAddSpouseBtn.visibility = View.VISIBLE
                     binding.btnAddSpouse.text = context.getString(R.string.add_wife)
                     binding.btnAddSpouse.setOnClickListener {
@@ -210,7 +210,7 @@ class BenListAdapter(
                 // FEMALE + married + no spouse: show Add Husband only
                 item.gender == "FEMALE" && !item.isSpouseAdded && item.isMarried -> {
                     binding.btnAddSpouse.visibility = View.VISIBLE
-                    binding.btnAddChildren.visibility = View.INVISIBLE
+                    binding.btnAddChildren.visibility = View.GONE
                     binding.llAddSpouseBtn.visibility = View.VISIBLE
                     binding.btnAddSpouse.text = context.getString(R.string.add_husband)
                     binding.btnAddSpouse.setOnClickListener {
