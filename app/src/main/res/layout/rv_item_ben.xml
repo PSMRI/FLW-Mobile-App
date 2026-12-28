@@ -81,6 +81,7 @@
                         android:id="@+id/ll_title_bar_ll"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:paddingEnd="6dp"
                         android:orientation="horizontal">
 
                         <ImageView
@@ -214,6 +215,7 @@
                 android:baselineAligned="false"
                 android:layout_marginHorizontal="@dimen/padding_normal"
                 android:layout_marginTop="@dimen/margin_normal"
+                android:paddingHorizontal="@dimen/padding_small"
                 android:visibility="gone"
                 app:layout_constraintTop_toBottomOf="@+id/ll_title_bar">
 
@@ -396,9 +398,8 @@
                         </LinearLayout>
                     <LinearLayout
                         android:id="@+id/delete_ben"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:orientation="vertical"
                         android:padding="@dimen/padding_small">
 
@@ -586,18 +587,13 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_abha"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
+                                style="@style/Widget.Sakhi.BenCardButton"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/margin_small"
-                                android:backgroundTint="@android:color/holo_green_dark"
+                                android:layout_marginHorizontal="@dimen/margin_small"
                                 android:onClick="@{()-> clickListener.onClickABHA(ben)}"
                                 android:text="@string/abha"
-                                android:visibility="@{ben.isDeath == true ? View.INVISIBLE : View.VISIBLE}"
-                                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                                android:textColor="?attr/colorOnPrimary"
-                                app:cornerRadius="@dimen/padding_normal"
-                                app:strokeColor="?attr/colorPrimary" />
+                                android:visibility="@{ben.isDeath == true ? View.INVISIBLE : View.VISIBLE}" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -654,25 +650,32 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:weightSum="3"
+                android:weightSum="2"
                 android:layout_marginHorizontal="@dimen/padding_normal"
                 android:layout_marginBottom="0dp"
                 app:layout_constraintTop_toBottomOf="@id/ll_ben_details_3">
 
-                        <Button
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:id="@+id/btn_above_30"
-                            android:layout_width="wrap_content"
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_consent"
+                            style="@style/Widget.Sakhi.BenCardButton"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/margin_small"
-                            android:backgroundTint="@android:color/holo_green_dark"
+                            android:layout_marginHorizontal="@dimen/margin_small"
+                            android:layout_weight="1"
+                            android:text="@string/dpdp_consent_pending"
+                            tools:backgroundTint="@android:color/holo_red_dark" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_above_30"
+                            style="@style/Widget.Sakhi.BenCardButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="@dimen/margin_small"
+                            android:layout_weight="1"
                             android:onClick="@{()-> clickListener.clickedAddAllBenBtn(ben,isMatched,false)}"
                             android:text="@string/add_eye_surgery"
-                            app:cornerRadius="@dimen/padding_normal"
                             app:visibleIfAgeAbove30AndAliveAge="@{ben.ageInt}"
                             app:isDeath="@{ben.isDeathValue}"
-                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                            android:textColor="?attr/colorOnPrimary"
                             tools:ignore="NestedWeights"/>
 
                     </LinearLayout>
@@ -680,57 +683,33 @@
                 android:id="@+id/ll_add_spouse_btn"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
+                android:gravity="start"
                 android:visibility="gone"
                 android:orientation="horizontal"
+                android:weightSum="2"
                 android:layout_marginHorizontal="@dimen/padding_normal"
-                app:layout_constraintTop_toBottomOf="@id/btn_consent">
-                
+                app:layout_constraintTop_toBottomOf="@id/ll_ben_details_4">
+
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_add_children"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            style="@style/Widget.Sakhi.BenCardButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="@dimen/margin_small"
                             android:layout_weight="1"
                             android:text="@string/add_children"
-                            android:visibility="gone"
-                            android:layout_marginEnd="5dp"
-                            android:backgroundTint="@android:color/holo_green_dark"
-                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                            android:textColor="?attr/colorOnPrimary"
-                            app:cornerRadius="@dimen/padding_small"
-                            app:strokeColor="?attr/colorPrimary"
-                            app:strokeWidth="1dp"/>
+                            android:visibility="gone" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_add_spouse"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            style="@style/Widget.Sakhi.BenCardButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="@dimen/margin_small"
                             android:layout_weight="1"
-                            android:layout_marginStart="5dp"
-                            android:visibility="gone"
                             android:text="@string/add_wife"
-                            android:backgroundTint="@android:color/holo_green_dark"
-                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                            android:textColor="?attr/colorOnPrimary"
-                            app:cornerRadius="@dimen/padding_small"
-                            app:strokeColor="?attr/colorPrimary"
-                            app:strokeWidth="1dp"/>
+                            android:visibility="gone" />
                 </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_consent"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/padding_normal"
-                android:text="@string/dpdp_consent_pending"
-                android:textColor="@android:color/white"
-                app:cornerRadius="@dimen/padding_small"
-                app:layout_constraintTop_toBottomOf="@id/ll_ben_details_4"
-                app:layout_constraintStart_toStartOf="parent"
-                tools:backgroundTint="@android:color/holo_red_dark" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.cardview.widget.CardView>
 </layout>
