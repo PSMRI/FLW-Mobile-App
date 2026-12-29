@@ -19,6 +19,7 @@ import org.piramalswasthya.sakhi.helpers.getLocalizedAge
 import org.piramalswasthya.sakhi.helpers.getPatientTypeByAge
 import org.piramalswasthya.sakhi.model.BenBasicDomain
 import org.piramalswasthya.sakhi.model.Gender
+import org.piramalswasthya.sakhi.utils.RoleConstants
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -75,8 +76,10 @@ class BenListAdapter(
             showActionButtons: Boolean = true
         ) {
 
+            val isSupervisor =
+                pref?.getLoggedInUser()?.role.equals(RoleConstants.ROLE_ASHA_SUPERVISOR, true)
             binding.btnAbha.visibility =
-                if (showAbha && item.abhaId.isNullOrEmpty() && !item.isDeath) View.VISIBLE else View.GONE
+                if (showAbha && item.abhaId.isNullOrEmpty() && !item.isDeath && !isSupervisor) View.VISIBLE else View.GONE
             if (!showSyncIcon) item.syncState = null
             binding.ben = item
             binding.clickListener = clickListener
