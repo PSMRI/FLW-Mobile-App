@@ -2,7 +2,10 @@ package org.piramalswasthya.sakhi.ui.asha_supervisor.profile
 
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.mockkStatic
 import io.mockk.verify
+import io.mockk.verifyOrder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -12,6 +15,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.piramalswasthya.sakhi.base.BaseViewModelTest
+import org.piramalswasthya.sakhi.database.room.InAppDb
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.helpers.Konstants
 import org.piramalswasthya.sakhi.model.LocationEntity
@@ -21,13 +25,16 @@ import org.piramalswasthya.sakhi.model.User
 class SupervisorProfileViewModelTest : BaseViewModelTest() {
 
     @MockK private lateinit var preferenceDao: PreferenceDao
+    @MockK private lateinit var database: InAppDb
 
     private lateinit var viewModel: SupervisorProfileViewModel
 
     @Before
     override fun setUp() {
         super.setUp()
-        viewModel = SupervisorProfileViewModel(preferenceDao)
+        mockkStatic(Dispatchers::class)
+        every { Dispatchers.IO } returns testDispatcher
+        viewModel = SupervisorProfileViewModel(preferenceDao, database)
     }
 
     @Test
@@ -136,7 +143,10 @@ class SupervisorProfileViewModelTest : BaseViewModelTest() {
         advanceUntilIdle()
         viewModel.logout()
         advanceUntilIdle()
-        verify(exactly = 1) { preferenceDao.deleteForLogout() }
+        verifyOrder {
+            database.clearAllTables()
+            preferenceDao.deleteForLogout()
+        }
         verify(exactly = 1) { preferenceDao.setLastSyncedTimeStamp(Konstants.defaultTimeStamp) }
         assertEquals(true, viewModel.navigateToLoginPage.value)
     }
