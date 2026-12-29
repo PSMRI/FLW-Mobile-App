@@ -22,6 +22,8 @@ import org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerifica
 import org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerification.viewModel.BeneficiaryDetailViewModel
 import org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerification.viewModel.BeneficiaryRecordUI
 import org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerification.viewModel.BeneficiaryUiState
+import org.piramalswasthya.sakhi.ui.claim_documents.ClaimDocumentsDialog
+import org.piramalswasthya.sakhi.utils.isUtpreronaBuild
 import java.util.Calendar
 
 @AndroidEntryPoint
@@ -92,7 +94,15 @@ class BeneficiaryDetailFragment : Fragment() {
             activityName = activityName,
             onApprove = { record -> onApproveRow(record) },
             onReject = { record -> onRejectRow(record) },
-            showActions = { showRowActions }
+            showActions = { showRowActions },
+            onViewDocuments = if (!isUtpreronaBuild()) null else { record ->
+                ClaimDocumentsDialog.show(
+                    childFragmentManager,
+                    record.documents.orEmpty(),
+                    record.name.takeIf { record.benId > 0L },
+                    BeneficiaryAdapter.formatClaimDate(record.startDate)
+                )
+            }
         )
         binding.rvBeneficiaries.layoutManager = LinearLayoutManager(requireContext())
         binding.rvBeneficiaries.adapter = adapter
@@ -106,7 +116,10 @@ class BeneficiaryDetailFragment : Fragment() {
         }
 
         observeViewModel()
+        loadClaims()
+    }
 
+    private fun loadClaims() {
         viewModel.fetchBeneficiaries(
             userId = userId,
             month = selectedMonth,
@@ -212,9 +225,14 @@ class BeneficiaryDetailFragment : Fragment() {
                 is BeneficiaryUiState.Loading -> {
                     binding.progressBar.visibility = View.VISIBLE
                     binding.rvBeneficiaries.visibility = View.GONE
+                    binding.infoBanner.visibility = visibleIf(showRowActions)
+                    binding.tvEmptyState.visibility = View.GONE
                 }
                 is BeneficiaryUiState.Success -> {
                     binding.progressBar.visibility = View.GONE
+                    binding.tvEmptyState.setText(R.string.no_beneficiaries_found)
+                    binding.tvEmptyState.setOnClickListener(null)
+                    binding.tvEmptyState.isClickable = false
                     currentRecords = state.records
                     adapter.submitList(state.records)
 
@@ -232,8 +250,15 @@ class BeneficiaryDetailFragment : Fragment() {
                 }
                 is BeneficiaryUiState.Error -> {
                     binding.progressBar.visibility = View.GONE
-                    binding.rvBeneficiaries.visibility = View.VISIBLE
-                    Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+//                    binding.rvBeneficiaries.visibility = View.VISIBLE
+//                    Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                    // A toast disappears and leaves a blank screen, so keep the message and a retry.
+                    binding.cardClaims.visibility = View.GONE
+                    binding.infoBanner.visibility = View.GONE
+                    binding.tvSummary.visibility = View.GONE
+                    binding.tvEmptyState.setText(R.string.claims_load_failed)
+                    binding.tvEmptyState.setOnClickListener { loadClaims() }
+                    binding.tvEmptyState.visibility = View.VISIBLE
                 }
             }
         }

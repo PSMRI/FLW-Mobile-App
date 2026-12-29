@@ -1,7 +1,9 @@
 package org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerification.viewModel
 
+import android.content.Context
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -19,7 +21,9 @@ import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.model.LocationEntity
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.network.AmritApiService
+import org.piramalswasthya.sakhi.repositories.IncentiveClaimRepo
 import retrofit2.Response
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BeneficiaryDetailViewModelTest : BaseViewModelTest() {
@@ -49,7 +53,12 @@ class BeneficiaryDetailViewModelTest : BaseViewModelTest() {
     @Before
     override fun setUp() {
         super.setUp()
-        viewModel = BeneficiaryDetailViewModel(apiService, preferenceDao)
+        val context = mockk<Context> {
+            every { cacheDir } returns File(System.getProperty("java.io.tmpdir"), "flw_reviewer_test")
+        }
+        viewModel = BeneficiaryDetailViewModel(
+            apiService, preferenceDao, IncentiveClaimRepo(apiService, context, testDispatcher)
+        )
     }
 
     @Test
@@ -112,6 +121,26 @@ class BeneficiaryDetailViewModelTest : BaseViewModelTest() {
         assertEquals(2, records.size)
         assertEquals(true, records.first { it.id == 1L }.isApproved)
         assertEquals(false, records.first { it.id == 2L }.isApproved)
+    }
+
+    @Test
+    fun `fetchBeneficiaries tells no documents from documents not sent`() = runTest {
+        every { preferenceDao.getLoggedInUser() } returns user
+        val body = """
+            {"statusCode":200,"data":[
+              {"id":2,"name":"A","isEligible":false,"documents":[]},
+              {"id":1,"name":"B"}
+            ]}
+        """.trimIndent()
+        coEvery { apiService.getActivityDetailRecords(any()) } returns Response.success(jsonBody(body))
+
+        viewModel.fetchBeneficiaries(1, 1, 2026, 1, filterApprovalStatus = 102)
+        advanceUntilIdle()
+
+        val records = (viewModel.uiState.value as BeneficiaryUiState.Success).records
+        assertEquals(emptyList<Any>(), records[0].documents)
+        assertEquals(false, records[0].isEligible)
+        assertNull(records[1].documents)
     }
 
     @Test

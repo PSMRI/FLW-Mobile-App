@@ -12,5 +12,7 @@ data class UploadResponse(
 
 @JsonClass(generateAdapter = true)
 data class UploadData(
-    val response: String
+    // Sent by older servers only; FLW-1311 replies with the saved document details instead.
+    val response: String? = null,
+    val documentsSaved: Int? = null
 )

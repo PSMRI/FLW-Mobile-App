@@ -444,14 +444,37 @@ class IncentivesViewModelTest : BaseViewModelTest() {
     // =====================================================
 
     @Test
-    fun `init pulls activities and records for a logged in user`() = runTest {
+    fun `incentives are pulled once per screen visit and not on creation`() = runTest {
         every { pref.getLoggedInUser() } returns loggedInUser()
         val vm = buildVm()
         advanceUntilIdle()
 
         assertNotNull(vm.currentUser)
-        coVerify { incentiveRepo.pullAndSaveAllIncentiveActivities(any()) }
-        coVerify { incentiveRepo.pullAndSaveAllIncentiveRecords(any()) }
+        coVerify(exactly = 0) { incentiveRepo.pullAndSaveAllIncentiveRecords(any()) }
+
+        vm.pullIncentivesOnce()
+        vm.pullIncentivesOnce()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { incentiveRepo.pullAndSaveAllIncentiveActivities(any()) }
+        coVerify(exactly = 1) { incentiveRepo.pullAndSaveAllIncentiveRecords(any()) }
+    }
+
+    @Test
+    fun `a second tap while uploading does not upload again`() = runTest {
+        every { pref.getLoggedInUser() } returns loggedInUser()
+        coEvery {
+            incentiveRepo.uploadIncentiveFiles(any(), any(), any(), any(), any())
+        } returns Result.failure(RuntimeException("x"))
+        val vm = buildVm()
+
+        vm.uploadIncentiveDocuments(uploadItem())
+        vm.uploadIncentiveDocuments(uploadItem())
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            incentiveRepo.uploadIncentiveFiles(any(), any(), any(), any(), any())
+        }
     }
 
     @Test

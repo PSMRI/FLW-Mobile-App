@@ -65,4 +65,19 @@
     <string name="permission_required_message">PDF ডাউনলোড কৰিবলৈ ষ্টোৰেজ অনুমতি প্ৰয়োজন। অনুগ্ৰহ কৰি ছেটিংছৰ পৰা সক্ষম কৰক।</string>
     <string name="permission_open_settings">ছেটিংছ খোলক</string>
     <string name="permission_cancel">বাতিল কৰক</string>
+
+    <!-- FLW-1311: proof documents of a claim -->
+    <string name="claim_document_count">%1$d খন নথি</string>
+    <string name="no_document_uploaded">কোনো নথি আপলোড কৰা হোৱা নাই</string>
+    <string name="claim_documents_title">প্ৰমাণ নথি</string>
+    <string name="claim_document_number">নথি %1$d</string>
+    <string name="claim_document_uploaded_later">পিছত আপলোড কৰা হৈছে</string>
+    <string name="claim_documents_loading">নথিসমূহ লোড হৈ আছে…</string>
+    <string name="claims_load_failed">দাবীসমূহ লোড কৰিব পৰা নগ\'ল। আপোনাৰ ইণ্টাৰনেট সংযোগ পৰীক্ষা কৰক আৰু পুনৰ চেষ্টা কৰিবলৈ টেপ কৰক।</string>
+    <string name="claim_documents_load_failed">নথিসমূহ লোড কৰিব পৰা নগ\'ল। আপোনাৰ ইণ্টাৰনেট সংযোগ পৰীক্ষা কৰক আৰু পুনৰ চেষ্টা কৰিবলৈ টেপ কৰক।</string>
+    <string name="claim_document_open_failed">এই ফাইলটো খুলিব পৰা নগ\'ল</string>
+    <string name="claim_document_no_app">এই ফাইলটো খুলিবলৈ কোনো এপ পোৱা নগ\'ল</string>
+    <string name="documents_not_saved">নথিসমূহ সংৰক্ষণ নহ\'ল। অনুগ্ৰহ কৰি পিছত পুনৰ চেষ্টা কৰক।</string>
+    <string name="claim_document_date">তাৰিখ: %1$s</string>
+    <string name="claim_documents_close">বন্ধ কৰক</string>
 </resources>

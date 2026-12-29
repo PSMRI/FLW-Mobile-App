@@ -4,20 +4,20 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
-import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.network.AmritApiService
+import org.piramalswasthya.sakhi.repositories.IncentiveClaimRepo
 import javax.inject.Inject
 
 @HiltViewModel
 class WorkerDetailViewModel @Inject constructor(
     private val apiService: AmritApiService,
     private val preferenceDao: PreferenceDao,
+    private val claimRepo: IncentiveClaimRepo,
 ) : ViewModel() {
 
     private val _uiState = MutableLiveData<WorkerDetailUiState>()
@@ -64,39 +64,13 @@ class WorkerDetailViewModel @Inject constructor(
                     "approvalStatus" to filterApprovalStatus
                 )
 
-                val response = apiService.getClaimedIncentiveByUser(requestBody = requestBody)
+                val reply = claimRepo.getClaimedActivities(requestBody)
 
-                if (response.isSuccessful) {
-                    val json = response.body()?.string()
-                    if (json.isNullOrEmpty()) {
-                        _uiState.value = WorkerDetailUiState.Error("Empty response")
-                        return@launch
-                    }
-
-                    val jsonObj = JSONObject(json)
-                    val statusCode = jsonObj.getInt("statusCode")
-
-                    when (statusCode) {
-                        200 -> {
-                            val dataArray = jsonObj.getJSONArray("data")
-                            val type = object : TypeToken<List<ClaimedIncentiveUI>>() {}.type
-                            val records: List<ClaimedIncentiveUI> = Gson().fromJson(
-                                dataArray.toString(), type
-                            )
-                            android.util.Log.d("WorkerDetailVM", "Records fetched: ${records.size}")
-                            _uiState.value = WorkerDetailUiState.Success(records)
-                        }
-                        5000 -> {
-                            _uiState.value = WorkerDetailUiState.Success(emptyList())
-                        }
-                        else -> {
-                            _uiState.value = WorkerDetailUiState.Error(
-                                jsonObj.optString("errorMessage", "Unknown error")
-                            )
-                        }
-                    }
-                } else {
-                    _uiState.value = WorkerDetailUiState.Error("Server error: ${response.code()}")
+                android.util.Log.d("WorkerDetailVM", "Records fetched: ${reply.data.size}")
+                _uiState.value = when (reply.statusCode) {
+                    200 -> WorkerDetailUiState.Success(reply.data)
+                    5000 -> WorkerDetailUiState.Success(emptyList())
+                    else -> WorkerDetailUiState.Error(reply.errorMessage ?: "Unknown error")
                 }
             } catch (e: Exception) {
                 android.util.Log.e("WorkerDetailVM", "Error: ${e.message}", e)
@@ -196,7 +170,8 @@ data class ClaimedIncentiveUI(
     @SerializedName("approvalStatus") val approvalStatus: Int,
     /** Server-side flag on claimedIncentiveByUser; false when the field is absent. */
     @SerializedName("isApproved") val isApproved: Boolean = false,
-
+    /** Proof documents of all the claims in this row (FLW-1311); 0 when the field is absent. */
+    @SerializedName("documentCount") val documentCount: Int = 0,
 )
 
 /**

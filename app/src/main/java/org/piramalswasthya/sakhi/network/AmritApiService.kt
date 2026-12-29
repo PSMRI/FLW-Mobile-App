@@ -414,6 +414,7 @@ interface AmritApiService {
     @GET("/flw-api/asha/getProfile")
     suspend fun getAshaProfileData(@Query("employeeId") userId: Int): Response<ResponseBody>
 
+    @Streaming // can carry proof files: read it off the main thread
     @POST("flw-api/incentive/fetchUserData")
     suspend fun getAllIncentiveRecords(@Body requestBody: IncentiveRecordListRequest): Response<ResponseBody>
 
@@ -579,11 +580,13 @@ interface AmritApiService {
         @Body body: Map<String, @JvmSuppressWildcards Any>
     ): Response<ResponseBody>
 
+    @Streaming // can carry proof files: read it off the main thread
     @POST("flw-api/incentive/claimedIncentiveByUser")
     suspend fun getClaimedIncentiveByUser(
         @Body requestBody: Map<String, @JvmSuppressWildcards Any>
     ): Response<ResponseBody>
 
+    @Streaming // can carry proof files: read it off the main thread
     @POST("flw-api/incentive/AllIncentiveByActivityId")
     suspend fun getActivityDetailRecords(
         @Body requestBody: Map<String, @JvmSuppressWildcards Any>): Response<ResponseBody>

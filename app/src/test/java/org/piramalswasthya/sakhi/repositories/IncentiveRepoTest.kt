@@ -23,12 +23,15 @@ import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.helpers.Languages
 import org.piramalswasthya.sakhi.model.IncentiveActivityWithRecords
 import org.piramalswasthya.sakhi.model.IncentiveCache
+import org.piramalswasthya.sakhi.R
+import org.piramalswasthya.sakhi.model.UploadData
 import org.piramalswasthya.sakhi.model.UploadResponse
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.network.AmritApiService
 import retrofit2.Response
 import java.io.File
 import java.io.InputStream
+import java.net.UnknownHostException
 import java.nio.file.Files
 
 /**
@@ -60,6 +63,7 @@ class IncentiveRepoTest : BaseRepositoryTest() {
     private fun jsonResponse(body: String, code: Int = 200): Response<ResponseBody> {
         val responseBody = mockk<ResponseBody>(relaxed = true)
         every { responseBody.string() } returns body
+        every { responseBody.charStream() } returns body.reader()
         val response = mockk<Response<ResponseBody>>(relaxed = true)
         every { response.code() } returns code
         every { response.body() } returns responseBody
@@ -284,7 +288,49 @@ class IncentiveRepoTest : BaseRepositoryTest() {
         every { resolver.getType(uri) } returns mimeType
     }
 
-    private fun successfulUploadResponse(uploadResponse: UploadResponse = mockk(relaxed = true)): Response<UploadResponse> {
+    private fun savedReply() =
+        UploadResponse(UploadData(documentsSaved = 1), 200, "", "Success")
+
+    private suspend fun uploadAnswering(reply: UploadResponse): Result<UploadResponse> {
+        val uri = stubUploadUri("/storage/emulated/0/photo.jpg")
+        every { context.cacheDir } returns cacheDir
+        every { context.getString(R.string.documents_not_saved) } returns "not saved"
+        stubResolver(uri, "hello".byteInputStream(), "image/jpeg")
+        coEvery {
+            amritApiService.uploadIncentiveDocuments(any(), any(), any(), any(), any())
+        } returns successfulUploadResponse(reply)
+        return repo.uploadIncentiveFiles(1L, 2L, "module", "activity", listOf("file:///photo.jpg"))
+    }
+
+    @Test
+    fun `uploadIncentiveFiles reports the reason when the server refuses with http 200`() = runTest {
+        val result = uploadAnswering(UploadResponse(null, 400, "File too large", "Failed"))
+        assertEquals("File too large", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `uploadIncentiveFiles fails when an older server stores nothing`() = runTest {
+        val result = uploadAnswering(
+            UploadResponse(UploadData(response = "Updated successfully"), 200, "", "Success")
+        )
+        assertEquals("not saved", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `uploadIncentiveFiles says there is no internet when offline`() = runTest {
+        val uri = stubUploadUri("/storage/emulated/0/photo.jpg")
+        every { context.cacheDir } returns cacheDir
+        every { context.getString(R.string.no_internet_connection) } returns "no internet"
+        stubResolver(uri, "hello".byteInputStream(), "image/jpeg")
+        coEvery {
+            amritApiService.uploadIncentiveDocuments(any(), any(), any(), any(), any())
+        } throws UnknownHostException("Unable to resolve host")
+
+        val result = repo.uploadIncentiveFiles(1L, 2L, "module", "activity", listOf("file:///photo.jpg"))
+        assertEquals("no internet", result.exceptionOrNull()?.message)
+    }
+
+    private fun successfulUploadResponse(uploadResponse: UploadResponse = savedReply()): Response<UploadResponse> {
         val response = mockk<Response<UploadResponse>>(relaxed = true)
         every { response.isSuccessful } returns true
         every { response.body() } returns uploadResponse
@@ -296,7 +342,7 @@ class IncentiveRepoTest : BaseRepositoryTest() {
         val uri = stubUploadUri("/storage/emulated/0/photo.jpg")
         every { context.cacheDir } returns cacheDir
         stubResolver(uri, "hello".byteInputStream(), "image/jpeg")
-        val uploadResponse = mockk<UploadResponse>(relaxed = true)
+        val uploadResponse = savedReply()
         coEvery {
             amritApiService.uploadIncentiveDocuments(any(), any(), any(), any(), any())
         } returns successfulUploadResponse(uploadResponse)

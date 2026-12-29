@@ -18,6 +18,9 @@
         <variable
             name="isMitanin"
             type="Boolean" />
+        <variable
+            name="hideBeneficiary"
+            type="Boolean" />
 
     </data>
 
@@ -58,6 +61,7 @@
                 android:layout_height="match_parent"
                 android:padding="@dimen/padding_small"
                 android:text="@{@string/incentive_ben_details(item.record.benId, item.record.name)}"
+                android:visibility="@{hideBeneficiary ? View.GONE : View.VISIBLE}"
                 android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
                 tools:text="HEllo" />
 
@@ -75,6 +79,7 @@
                 android:layout_height="match_parent"
                 android:padding="@dimen/padding_small"
                 android:text="@{@string/incentive_rch_id_details(item.ben.rchId)}"
+                android:visibility="@{hideBeneficiary ? View.GONE : View.VISIBLE}"
                 android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
 
             <TextView
@@ -82,9 +87,39 @@
                 android:layout_height="match_parent"
                 android:padding="@dimen/padding_small"
                 android:text="@{@string/incentive_abha_id_details(item.ben.abhaId)}"
+                android:visibility="@{hideBeneficiary ? View.GONE : View.VISIBLE}"
                 android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
 
                 />
+
+            <TextView
+                android:id="@+id/tv_claim_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/padding_small"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                android:visibility="gone"
+                tools:text="Date: 29 Dec 2026"
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/tv_document_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/padding_small"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                android:visibility="gone"
+                tools:text="2 document(s)"
+                tools:visibility="visible" />
+
+            <Button
+                android:id="@+id/btn_view_documents"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/view"
+                android:visibility="gone"
+                tools:visibility="visible" />
 
 
         </LinearLayout>
