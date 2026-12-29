@@ -208,38 +208,86 @@
                 </androidx.cardview.widget.CardView>
 
             <LinearLayout
-                android:id="@+id/ll_hof"
+                android:id="@+id/ll_card_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:baselineAligned="false"
+                android:gravity="end"
                 android:layout_marginHorizontal="@dimen/padding_normal"
-                android:layout_marginTop="@dimen/margin_normal"
-                android:paddingHorizontal="@dimen/padding_small"
-                android:visibility="gone"
                 app:layout_constraintTop_toBottomOf="@+id/ll_title_bar">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:id="@+id/ll_hof"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/head_of_family"
-                    android:gravity="center_vertical"
-                    android:layout_gravity="center_vertical"
-                    android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                    android:textColor="?attr/colorOnPrimary" />
+                    android:layout_weight="1"
+                    android:minHeight="24dp"
+                    android:orientation="horizontal"
+                    android:baselineAligned="false"
+                    android:layout_marginTop="@dimen/margin_normal"
+                    android:paddingHorizontal="@dimen/padding_small"
+                    android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/tv_hof_name"
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/head_of_family"
+                        android:gravity="center_vertical"
+                        android:layout_gravity="center_vertical"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+                        android:textColor="?attr/colorOnPrimary" />
+
+                    <TextView
+                        android:id="@+id/tv_hof_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@{ben.familyHeadName}"
+                        android:textAllCaps="true"
+                        android:layout_marginStart="4dp"
+                        android:gravity="center_vertical"
+                        android:layout_gravity="center_vertical"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                        android:textColor="?attr/colorOnPrimary"
+                        tools:text="Surendra" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/HOF"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="@{ben.familyHeadName}"
-                    android:textAllCaps="true"
-                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
                     android:gravity="center_vertical"
-                    android:layout_gravity="center_vertical"
-                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                    android:textColor="?attr/colorOnPrimary"
-                    tools:text="Surendra" />
+                    android:orientation="horizontal"
+                    android:layout_marginTop="@dimen/margin_normal"
+                    android:paddingHorizontal="@dimen/padding_small">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_icon_head_of_family" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:text="@string/hof"
+                        android:textStyle="bold"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                        android:textColor="?attr/colorOnPrimary" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/ivSoftDelete"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="@dimen/padding_small"
+                    android:layout_marginTop="@dimen/margin_normal"
+                    android:layout_marginEnd="10dp"
+                    android:contentDescription="@string/str_duplicate_record"
+                    android:onClick="@{()->clickListener.onClickSoftDeleteBen(ben)}"
+                    android:src="@drawable/ic_delete" />
             </LinearLayout>
 
                 <LinearLayout
@@ -250,7 +298,7 @@
                     android:orientation="horizontal"
                     android:layout_marginHorizontal="@dimen/padding_normal"
                     android:layout_marginTop="@dimen/margin_normal"
-                    app:layout_constraintTop_toBottomOf="@+id/ll_hof">
+                    app:layout_constraintTop_toBottomOf="@+id/ll_card_header">
 
                         <LinearLayout
                             android:id="@+id/ncd_husband_name"
@@ -328,6 +376,7 @@
                         </LinearLayout>
 
                         <LinearLayout
+                            android:id="@+id/age_column"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -352,6 +401,7 @@
                         </LinearLayout>
 
                         <LinearLayout
+                            android:id="@+id/gender_column"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -375,53 +425,6 @@
                                 tools:text="Female" />
 <!--                            android:text="@{ben.gender}"-->
                         </LinearLayout>
-                        <LinearLayout
-                            android:id="@+id/HOF"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:padding="@dimen/padding_small">
-
-                           <ImageView
-                               android:layout_width="wrap_content"
-                               android:layout_height="wrap_content"
-                               android:src="@drawable/ic_icon_head_of_family" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/hof"
-                                android:textStyle="bold"
-                                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                                android:textColor="?attr/colorOnPrimary" />
-                        </LinearLayout>
-                    <LinearLayout
-                        android:id="@+id/delete_ben"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/padding_small">
-
-                        <ImageView
-                            android:id="@+id/ivSoftDelete"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_delete"
-                            android:layout_gravity="center_vertical|end"
-                            android:contentDescription="@string/str_duplicate_record"
-                            android:layout_marginHorizontal="@dimen/padding_small"
-                            android:onClick="@{()->clickListener.onClickSoftDeleteBen(ben)}" />
-
-<!--                        <TextView-->
-<!--                            android:layout_width="wrap_content"-->
-<!--                            android:layout_height="wrap_content"-->
-<!--                            android:text="@string/hof"-->
-<!--                            android:textStyle="bold"-->
-<!--                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"-->
-<!--                            android:textColor="?attr/colorOnPrimary" />-->
-                    </LinearLayout>
-
                     </LinearLayout>
 
                 <LinearLayout
@@ -504,13 +507,20 @@
                                 android:textColor="?attr/colorOnPrimary"
                                 tools:text="0123456789" />
                             <ImageView
-                                android:layout_width="30dp"
-                                android:layout_height="30dp"
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
                                 android:src="@{ben.isConsent ? @drawable/verified : @drawable/not_verified}"
                                 android:visibility="@{BuildConfig.FLAVOR.contains(&quot;mitanin&quot;) ? View.GONE : View.VISIBLE}"
                                 android:layout_toRightOf="@+id/mob"
                                 android:layout_marginStart="5dp" />
                         </RelativeLayout>
+
+                        <View
+                            android:id="@+id/last_column_spacer"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:visibility="gone" />
 
                     </LinearLayout>
 
@@ -526,7 +536,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            rchId="@{ben}"
+                            showLayout="@{ben.rchId != null &amp;&amp; !ben.rchId.isEmpty()}"
                             android:orientation="vertical"
                             android:padding="@dimen/padding_small">
 
@@ -571,30 +581,11 @@
 
                         <LinearLayout
                             android:id="@+id/blank_space"
-                            showLayout="@{showAbha? !hasAbha : showAbha}"
+                            showLayout="@{showAbha ? !hasAbha : true}"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:padding="@dimen/padding_small"/>
-
-                        <LinearLayout
-                            showLayout="@{showAbha? !hasAbha : showAbha}"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btn_abha"
-                                style="@style/Widget.Sakhi.BenCardButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="@dimen/margin_small"
-                                android:onClick="@{()-> clickListener.onClickABHA(ben)}"
-                                android:text="@string/abha"
-                                android:visibility="@{ben.isDeath == true ? View.INVISIBLE : View.VISIBLE}" />
-                        </LinearLayout>
+                            android:orientation="vertical" />
 
                         <LinearLayout
                             showLayout="@{showAbha? hasAbha: showAbha}"
@@ -677,6 +668,17 @@
                             app:visibleIfAgeAbove30AndAliveAge="@{ben.ageInt}"
                             app:isDeath="@{ben.isDeathValue}"
                             tools:ignore="NestedWeights"/>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_abha"
+                            style="@style/Widget.Sakhi.BenCardButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="@dimen/margin_small"
+                            android:layout_weight="1"
+                            android:onClick="@{()-> clickListener.onClickABHA(ben)}"
+                            android:text="@string/abha"
+                            android:visibility="gone" />
 
                     </LinearLayout>
             <LinearLayout

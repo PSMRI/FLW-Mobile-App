@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.children
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -75,20 +76,15 @@ class BenListAdapter(
             showActionButtons: Boolean = true
         ) {
 
-            if (pref?.getLoggedInUser()?.role.equals(RoleConstants.ROLE_ASHA_SUPERVISOR, true)) {
-                binding.btnAbha.visibility = View.GONE
-            } else {
-                binding.btnAbha.visibility = View.VISIBLE
-            }
+            val isSupervisor =
+                pref?.getLoggedInUser()?.role.equals(RoleConstants.ROLE_ASHA_SUPERVISOR, true)
+            binding.btnAbha.visibility =
+                if (showAbha && item.abhaId.isNullOrEmpty() && !item.isDeath && !isSupervisor) View.VISIBLE else View.GONE
             if (!showSyncIcon) item.syncState = null
             binding.ben = item
             binding.clickListener = clickListener
             binding.showAbha = showAbha
             binding.showRegistrationDate = showRegistrationDate
-            binding.registrationDate.visibility =
-                if (showRegistrationDate) View.VISIBLE else View.INVISIBLE
-            binding.blankSpace.visibility =
-                if (showRegistrationDate) View.VISIBLE else View.INVISIBLE
             binding.hasAbha = !item.abhaId.isNullOrEmpty()
             binding.role = role
 
@@ -251,7 +247,7 @@ class BenListAdapter(
 
                 else -> {
                     binding.btnAddSpouse.visibility = View.GONE
-                    binding.btnAddChildren.visibility = View.INVISIBLE
+                    binding.btnAddChildren.visibility = View.GONE
                     binding.llAddSpouseBtn.visibility = View.GONE
                 }
             }
@@ -305,8 +301,8 @@ class BenListAdapter(
                 )
                 binding.ivCall.visibility = View.GONE
                 binding.ivSyncState.visibility = View.GONE
-                binding.llAddSpouseBtn.visibility = View.GONE
-                binding.btnAbha.visibility = View.GONE
+                binding.btnAddSpouse.visibility = View.GONE
+                binding.btnAddChildren.visibility = View.GONE
                 binding.ivSoftDelete.visibility = View.GONE
             } else {
                 binding.contentLayout.setBackgroundColor(
@@ -329,7 +325,7 @@ class BenListAdapter(
                     )
                     binding.ivSoftDelete.visibility = View.GONE
 
-                    binding.btnAbha.visibility = View.INVISIBLE
+                    binding.btnAbha.visibility = View.GONE
                     binding.tvTitleDuplicaterecord.visibility = View.VISIBLE
                     binding.ivCall.visibility = View.INVISIBLE
                     binding.ivSyncState.visibility = View.INVISIBLE
@@ -347,7 +343,6 @@ class BenListAdapter(
                             )
                         )
 
-                        binding.btnAbha.visibility = View.VISIBLE
                         binding.tvTitleDuplicaterecord.visibility = View.GONE
                         binding.llBenDetails4.visibility = View.VISIBLE
                         binding.ivCall.visibility = View.VISIBLE
@@ -365,6 +360,63 @@ class BenListAdapter(
 
 
             binding.executePendingBindings()
+            alignDetailColumns(showRegistrationDate)
+            arrangeButtons(isSoftDeleteEnabled && item.isDeactivate)
+        }
+
+        private fun alignDetailColumns(showRegistrationDate: Boolean) {
+            val hasNameColumn =
+                binding.father == true || binding.husband == true || binding.spouse == true
+            val showDateInFirstRow = showRegistrationDate && !hasNameColumn
+            val dateRow = if (showDateInFirstRow) binding.llBenDetails else binding.llBenDetails2
+            if (binding.registrationDate.parent !== dateRow) {
+                (binding.registrationDate.parent as ViewGroup).removeView(binding.registrationDate)
+                dateRow.addView(binding.registrationDate, 0)
+            }
+            val firstRow = binding.llBenDetails
+            val lastColumn = if (showDateInFirstRow) binding.ageColumn else binding.genderColumn
+            if (firstRow.getChildAt(firstRow.childCount - 1) !== lastColumn) {
+                firstRow.removeView(lastColumn)
+                firstRow.addView(lastColumn)
+            }
+            binding.lastColumnSpacer.visibility =
+                if (showDateInFirstRow) View.INVISIBLE else View.GONE
+            binding.registrationDate.visibility = when {
+                showRegistrationDate -> View.VISIBLE
+                hasNameColumn -> View.INVISIBLE
+                else -> View.GONE
+            }
+        }
+
+        private fun arrangeButtons(isDuplicateRecord: Boolean) {
+            val buttons = listOf<View>(
+                binding.btnConsent,
+                binding.btnAbha,
+                binding.btnAbove30,
+                binding.btnAddChildren,
+                binding.btnAddSpouse
+            )
+            val visibleButtons = buttons.filter { it.visibility == View.VISIBLE }
+            val showChildrenBelowConsent = binding.btnConsent.visibility == View.VISIBLE &&
+                    binding.btnAddChildren.visibility == View.VISIBLE
+            val secondRowButtons = if (showChildrenBelowConsent) {
+                listOf<View>(binding.btnAddChildren) +
+                        visibleButtons.filter { it !== binding.btnAddChildren }.drop(2)
+            } else {
+                visibleButtons.drop(2)
+            }
+            placeButtons(binding.llBenDetails4, buttons - secondRowButtons.toSet())
+            placeButtons(binding.llAddSpouseBtn, secondRowButtons)
+            binding.llAddSpouseBtn.visibility =
+                if (secondRowButtons.isNotEmpty() && !isDuplicateRecord) View.VISIBLE else View.GONE
+        }
+
+        private fun placeButtons(row: ViewGroup, buttons: List<View>) {
+            if (row.children.toList() == buttons) return
+            buttons.forEach { button ->
+                (button.parent as? ViewGroup)?.removeView(button)
+                row.addView(button)
+            }
         }
     }
 
