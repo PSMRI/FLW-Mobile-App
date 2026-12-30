@@ -162,7 +162,9 @@ data class BeneficiaryRecordUI(
     @SerializedName("isApproved") val isApproved: Boolean? = null,
     @SerializedName("isEligible") val isEligible: Boolean? = null,
     /** Proof documents of the claim (FLW-1311); null when the server does not send them. */
-    @SerializedName("documents") val documents: List<ClaimDocument>? = null
+    @SerializedName("documents") val documents: List<ClaimDocument>? = null,
+    /** Attendance of a meeting claim (FLW-1296); null for other claims and older servers. */
+    @SerializedName("participants") val participants: Int? = null
 )
 
 sealed class BeneficiaryUiState {

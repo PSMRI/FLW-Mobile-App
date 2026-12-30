@@ -22,6 +22,7 @@ import org.piramalswasthya.sakhi.model.IncentiveGrouped
 import org.piramalswasthya.sakhi.model.LocationRecord
 import org.piramalswasthya.sakhi.model.getDateStrFromLong
 import org.piramalswasthya.sakhi.repositories.IncentiveRepo
+import org.piramalswasthya.sakhi.repositories.MeetingParticipantsRepo
 import java.util.Calendar
 import javax.inject.Inject
 import org.piramalswasthya.sakhi.model.IncentiveActivityDomain
@@ -36,7 +37,8 @@ class
 IncentivesViewModel @Inject constructor(
     pref: PreferenceDao,
     incentiveRepo: IncentiveRepo,
-    var apiService: AmritApiService
+    var apiService: AmritApiService,
+    private val meetingParticipantsRepo: MeetingParticipantsRepo
 ) : ViewModel() {
 
     companion object {
@@ -255,6 +257,15 @@ IncentivesViewModel @Inject constructor(
                 .filter { it.activity.id == activityId && it.record.createdDate in from..to }
                 .map { it.asDomainModel() }
                 .sortedBy { it.record.createdDate }
+        }.map { addParticipants(it) }
+    }
+
+    /** [claims] are all of one activity. */
+    private suspend fun addParticipants(claims: List<IncentiveDomain>): List<IncentiveDomain> {
+        val activityName = claims.firstOrNull { it.record.benId == 0L }?.activity?.name ?: return claims
+        val participantsByDay = meetingParticipantsRepo.getParticipantsByDay(activityName)
+        return claims.map {
+            it.copy(participants = participantsByDay[MeetingParticipantsRepo.dayOf(it.record.startDate)])
         }
     }
 

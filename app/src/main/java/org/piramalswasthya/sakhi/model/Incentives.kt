@@ -247,7 +247,9 @@ data class IncentiveDomain(
     var fileCount: Int = 0,
     var isSubmitted: Boolean = false,
     var submittedAt: Long = 0L,
-    var serverFileUrls: List<String> = emptyList()
+    var serverFileUrls: List<String> = emptyList(),
+    /** Attendance of the meeting this claim came from (FLW-1296); null when not known. */
+    val participants: Int? = null
 ) : Parcelable
 
 @Parcelize

@@ -1,5 +1,6 @@
 package org.piramalswasthya.sakhi.ui.claim_documents
 
+import android.content.Context
 import android.view.View
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -46,6 +47,17 @@ fun bindClaimDocuments(
         ClaimDocumentStatus.Hidden -> ""
     }
     viewButton.setOnClickListener { onView() }
+}
+
+/**
+ * Date line of a claim. A meeting claim has no beneficiary, so it says "Meeting Date" and, when
+ * known, the number of participants (FLW-1296).
+ */
+fun claimDateText(context: Context, date: String, isMeeting: Boolean, participants: Int?): String {
+    if (!isMeeting) return context.getString(R.string.claim_document_date, date)
+    val meetingDate = "${context.getString(R.string.meeting_date)}: $date"
+    return if (participants == null) meetingDate
+    else "$meetingDate\n${context.getString(R.string.participants)}: $participants"
 }
 
 /** Claim date for display, or an empty string when there is none. */

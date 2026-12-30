@@ -124,6 +124,24 @@ class BeneficiaryDetailViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun `fetchBeneficiaries reads participants only when the server sends them`() = runTest {
+        every { preferenceDao.getLoggedInUser() } returns user
+        val body = """
+            {"statusCode":200,"data":[
+              {"id":2,"activityId":1,"ashaId":1,"benId":0,"amount":100,"participants":20},
+              {"id":1,"activityId":1,"ashaId":1,"benId":0,"amount":100}
+            ]}
+        """.trimIndent()
+        coEvery { apiService.getActivityDetailRecords(any()) } returns Response.success(jsonBody(body))
+
+        viewModel.fetchBeneficiaries(1, 1, 2026, 1, filterApprovalStatus = 102)
+        advanceUntilIdle()
+
+        val records = (viewModel.uiState.value as BeneficiaryUiState.Success).records
+        assertEquals(listOf(20, null), records.map { it.participants })
+    }
+
+    @Test
     fun `fetchBeneficiaries tells no documents from documents not sent`() = runTest {
         every { preferenceDao.getLoggedInUser() } returns user
         val body = """
