@@ -45,4 +45,10 @@ class BeneficiaryAdapterDateTest {
         // Better to show the reviewer what the server sent than to hide the date entirely.
         assertEquals("06/07/2026", BeneficiaryAdapter.formatClaimDate("06/07/2026"))
     }
+
+    @Test
+    fun `formats the date the server's Gson sends`() {
+        assertEquals("06 Jul 2026", BeneficiaryAdapter.formatClaimDate("Jul 6, 2026 10:15:30 AM"))
+        assertEquals("06 Jul 2026", BeneficiaryAdapter.formatClaimDate("Jul 6, 2026, 10:15:30\u202FAM".replace("2026,", "2026")))
+    }
 }

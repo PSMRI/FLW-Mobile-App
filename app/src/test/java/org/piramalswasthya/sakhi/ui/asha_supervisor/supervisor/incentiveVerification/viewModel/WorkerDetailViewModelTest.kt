@@ -4,6 +4,7 @@ import android.util.Log
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -20,6 +21,7 @@ import org.piramalswasthya.sakhi.base.BaseViewModelTest
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.network.AmritApiService
+import org.piramalswasthya.sakhi.repositories.IncentiveClaimRepo
 import retrofit2.Response
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,7 +63,9 @@ class WorkerDetailViewModelTest : BaseViewModelTest() {
         every { Log.d(any(), any()) } returns 0
         every { Log.e(any(), any()) } returns 0
         every { Log.e(any(), any(), any()) } returns 0
-        viewModel = WorkerDetailViewModel(apiService, preferenceDao)
+        viewModel = WorkerDetailViewModel(
+            apiService, preferenceDao, IncentiveClaimRepo(apiService, mockk(relaxed = true), testDispatcher)
+        )
     }
 
     @Test
@@ -168,6 +172,20 @@ class WorkerDetailViewModelTest : BaseViewModelTest() {
 
         val records = (viewModel.uiState.value as WorkerDetailUiState.Success).records
         assertFalse(records[0].isApproved)
+    }
+
+    @Test
+    fun `init reads the document count and skips the documents`() = runTest {
+        every { preferenceDao.getLoggedInUser() } returns user
+        val body = """{"statusCode":200,"data":[
+            {"activityId":1,"documentCount":3,"documents":[{"id":1,"doc":"AAAA"}]},{"activityId":2}]}"""
+        coEvery { apiService.getClaimedIncentiveByUser(any()) } returns Response.success(jsonBody(body))
+
+        viewModel.init(1, 1, 2026, 102)
+        advanceUntilIdle()
+
+        val records = (viewModel.uiState.value as WorkerDetailUiState.Success).records
+        assertEquals(listOf(3, 0), records.map { it.documentCount })
     }
 
     @Test

@@ -94,6 +94,18 @@ IncentivesViewModel @Inject constructor(
     init {
         val user = pref.getLoggedInUser()
         _isStateChhattisgarh.value = user?.state?.id == 8
+//        pullIncentives()
+    }
+
+    private var isInitialPullDone = false
+
+    /**
+     * Refreshes the incentives once per visit to the incentive screen. Not done in init, because
+     * the claim list of an activity has its own instance and would download everything again.
+     */
+    fun pullIncentivesOnce() {
+        if (isInitialPullDone) return
+        isInitialPullDone = true
         pullIncentives()
     }
 
@@ -247,9 +259,11 @@ IncentivesViewModel @Inject constructor(
     }
 
     fun uploadIncentiveDocuments(item: IncentiveDomain) {
+        // A second tap would store the same files twice.
+        if (_uploadState.value is UploadState.Loading) return
+        _uploadState.value = UploadState.Loading
         viewModelScope.launch {
 
-            _uploadState.value = UploadState.Loading
             val user = _pref.getLoggedInUser()
 
             if (user == null) {

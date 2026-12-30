@@ -183,6 +183,11 @@ class SupervisorViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch {
+            // The login screen cannot clear this user's data later, because the user is forgotten
+            // below. Without this the next user sees the previous one's incentives.
+            withContext(Dispatchers.IO) {
+                database.clearAllTables()
+            }
             pref.deleteForLogout()
             pref.setLastSyncedTimeStamp(Konstants.defaultTimeStamp)
             _navigateToLoginPage.value = true

@@ -5,6 +5,7 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -128,6 +129,10 @@ class SupervisorViewModelTest : BaseViewModelTest() {
         viewModel.logout()
         advanceUntilIdle()
         assertEquals(true, viewModel.navigateToLoginPage.value)
+        verifyOrder {
+            database.clearAllTables()
+            pref.deleteForLogout()
+        }
     }
 
     // =====================================================

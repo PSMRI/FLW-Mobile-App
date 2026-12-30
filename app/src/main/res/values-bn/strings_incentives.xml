@@ -76,4 +76,19 @@
     <string name="permission_required_message">PDF ডাউনলোড করতে স্টোরেজ অনুমতি প্রয়োজন। অনুগ্রহ করে সেটিংস থেকে এটি সক্ষম করুন।</string>
     <string name="permission_open_settings">সেটিংস খুলুন</string>
     <string name="permission_cancel">বাতিল করুন</string>
+
+    <!-- FLW-1311: proof documents of a claim -->
+    <string name="claim_document_count">%1$dটি নথি</string>
+    <string name="no_document_uploaded">কোনো নথি আপলোড করা হয়নি</string>
+    <string name="claim_documents_title">প্রমাণ নথি</string>
+    <string name="claim_document_number">নথি %1$d</string>
+    <string name="claim_document_uploaded_later">পরে আপলোড করা হয়েছে</string>
+    <string name="claim_documents_loading">নথি লোড হচ্ছে…</string>
+    <string name="claims_load_failed">দাবিগুলি লোড করা যায়নি। আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করতে ট্যাপ করুন।</string>
+    <string name="claim_documents_load_failed">নথি লোড করা যায়নি। আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করতে ট্যাপ করুন।</string>
+    <string name="claim_document_open_failed">এই ফাইলটি খোলা যায়নি</string>
+    <string name="claim_document_no_app">এই ফাইলটি খোলার জন্য কোনো অ্যাপ পাওয়া যায়নি</string>
+    <string name="documents_not_saved">নথি সংরক্ষণ করা হয়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।</string>
+    <string name="claim_document_date">তারিখ: %1$s</string>
+    <string name="claim_documents_close">বন্ধ করুন</string>
 </resources>

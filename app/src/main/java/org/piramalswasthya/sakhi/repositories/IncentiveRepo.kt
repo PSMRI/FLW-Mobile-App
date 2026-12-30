@@ -10,6 +10,7 @@ import okhttp3.MultipartBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.asRequestBody
 import org.json.JSONObject
+import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.database.room.dao.IncentiveDao
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.helpers.Konstants
@@ -27,7 +28,9 @@ import org.piramalswasthya.sakhi.utils.HelperUtil.toRequestBody
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
+import java.net.ConnectException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -143,18 +146,18 @@ class IncentiveRepo @Inject constructor(
                 val response = amritApiService.getAllIncentiveRecords(requestBody = requestBody)
                 val statusCode = response.code()
                 if (statusCode == 200) {
-                    val responseString = response.body()?.string()
-                    if (responseString != null) {
-                        val jsonObj = JSONObject(responseString)
-
-                        val errorMessage = jsonObj.getString("errorMessage")
-                        val responseStatusCode = jsonObj.getInt("statusCode")
+                    val responseBody = response.body()
+                    if (responseBody != null) {
+                        val reply = responseBody.use {
+                            readIncentiveReply(it.charStream(), IncentiveRecordNetwork::class.java)
+                        }
+                        val errorMessage = reply.errorMessage
+                        val responseStatusCode = reply.statusCode
                         Timber.d("Pull from amrit incentives data : $responseStatusCode")
                         when (responseStatusCode) {
                             200 -> {
                                 try {
-                                    val dataObj = jsonObj.getString("data")
-                                    saveIncentiveRecordsData(dataObj)
+                                    saveIncentiveRecordsData(reply.data)
                                 } catch (e: Exception) {
                                     Timber.d("Incentive master data not synced $e")
                                     return@withContext false
@@ -193,8 +196,7 @@ class IncentiveRepo @Inject constructor(
         }
     }
 
-    private suspend fun saveIncentiveRecordsData(dataObj: String) {
-        val records = Gson().fromJson(dataObj, Array<IncentiveRecordNetwork>::class.java).toList()
+    private suspend fun saveIncentiveRecordsData(records: List<IncentiveRecordNetwork>) {
         val recordList = records.map { it.asCacheModel() }
         incentiveDao.insert(*recordList.toTypedArray())
 
@@ -283,7 +285,7 @@ class IncentiveRepo @Inject constructor(
                     )
 
                     val part = MultipartBody.Part.createFormData(
-                        "images[]",
+                        "images",
                         file.name,
                         requestFile
                     )
@@ -304,17 +306,27 @@ class IncentiveRepo @Inject constructor(
                 images = fileParts
             )
 
-            if (response.isSuccessful && response.body() != null) {
-                Result.success(response.body()!!)
-            } else {
-                Result.failure(
+            val body = if (response.isSuccessful) response.body() else null
+            when {
+                body == null -> Result.failure(
                     Exception("Upload failed: ${response.code()} ${response.message()}")
                 )
+                // The server answers HTTP 200 for a refused upload and puts the reason in the body.
+                body.statusCode != 200 -> Result.failure(Exception(body.errorMessage))
+                // A server without FLW-1311 answers 200 but stores nothing, so do not call it saved.
+                (body.data?.documentsSaved ?: 0) <= 0 -> Result.failure(
+                    Exception(context.getString(R.string.documents_not_saved))
+                )
+                else -> Result.success(body)
             }
 
         } catch (e: Exception) {
             Timber.e(e, "Error uploading files")
-            Result.failure(e)
+            if (e is UnknownHostException || e is ConnectException) {
+                Result.failure(Exception(context.getString(R.string.no_internet_connection), e))
+            } else {
+                Result.failure(e)
+            }
         }
         finally {
             tempFiles.forEach { file ->

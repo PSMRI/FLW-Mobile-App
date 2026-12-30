@@ -4,13 +4,19 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.piramalswasthya.sakhi.database.room.InAppDb
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.helpers.Konstants
 import javax.inject.Inject
 
 @HiltViewModel
-class SupervisorProfileViewModel @Inject constructor(var preferenceDao: PreferenceDao) : ViewModel() {
+class SupervisorProfileViewModel @Inject constructor(
+    var preferenceDao: PreferenceDao,
+    private val database: InAppDb
+) : ViewModel() {
 
     fun getUserGender(): String? = preferenceDao.getUserGender()
 
@@ -33,6 +39,11 @@ class SupervisorProfileViewModel @Inject constructor(var preferenceDao: Preferen
 
     fun logout() {
         viewModelScope.launch {
+            // The login screen cannot clear this user's data later, because the user is forgotten
+            // below. Without this the next user sees the previous one's incentives.
+            withContext(Dispatchers.IO) {
+                database.clearAllTables()
+            }
             preferenceDao.deleteForLogout()
             preferenceDao.setLastSyncedTimeStamp(Konstants.defaultTimeStamp)
             _navigateToLoginPage.value = true

@@ -81,6 +81,35 @@
             android:textSize="12sp"
             tools:text="ABHA Number: null" />
 
+        <TextView
+            android:id="@+id/tvClaimDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#333333"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="Date: 29 Dec 2026"
+            tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/tvDocumentStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#333333"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="2 document(s)"
+            tools:visibility="visible" />
+
+        <Button
+            android:id="@+id/btnViewDocuments"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/view"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
     </LinearLayout>
 
     <TextView

@@ -78,4 +78,19 @@
     <string name="permission_required_message">Storage permission required to download PDF. Please enable it from Settings.</string>
     <string name="permission_open_settings">Open Settings</string>
     <string name="permission_cancel">Cancel</string>
+
+    <!-- FLW-1311: proof documents of a claim -->
+    <string name="claim_document_count">%1$d document(s)</string>
+    <string name="no_document_uploaded">No document uploaded</string>
+    <string name="claim_documents_title">Proof documents</string>
+    <string name="claim_document_number">Document %1$d</string>
+    <string name="claim_document_uploaded_later">Uploaded later</string>
+    <string name="claim_documents_loading">Loading documents…</string>
+    <string name="claims_load_failed">Could not load the claims. Check your internet connection and tap to try again.</string>
+    <string name="claim_documents_load_failed">Could not load the documents. Check your internet connection and tap to try again.</string>
+    <string name="claim_document_open_failed">Unable to open this file</string>
+    <string name="claim_document_no_app">No app found to open this file</string>
+    <string name="documents_not_saved">The documents were not saved. Please try again later.</string>
+    <string name="claim_document_date">Date: %1$s</string>
+    <string name="claim_documents_close">Close</string>
 </resources>

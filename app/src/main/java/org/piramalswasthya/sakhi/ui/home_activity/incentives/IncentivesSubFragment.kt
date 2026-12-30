@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
+import androidx.core.view.isVisible
 import androidx.fragment.app.setFragmentResultListener
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -30,9 +31,12 @@ import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.adapters.IncentiveListAdapter
 import org.piramalswasthya.sakhi.databinding.FragmentIncentivesSubBinding
 import org.piramalswasthya.sakhi.model.IncentiveDomain
+import org.piramalswasthya.sakhi.ui.claim_documents.ClaimDocumentsDialog
+import org.piramalswasthya.sakhi.ui.claim_documents.formatClaimDate
 import org.piramalswasthya.sakhi.ui.home_activity.HomeActivity
 import org.piramalswasthya.sakhi.utils.FileViewerDialog
 import org.piramalswasthya.sakhi.utils.UploadSourceDialog
+import org.piramalswasthya.sakhi.utils.isUtpreronaBuild
 import org.piramalswasthya.sakhi.work.WorkerUtils
 import timber.log.Timber
 import java.io.File
@@ -48,6 +52,9 @@ class IncentivesSubFragment : Fragment() {
     private val binding: FragmentIncentivesSubBinding get() = _binding!!
 
     private val viewModel: IncentivesViewModel by viewModels()
+
+    // Only created in Utprerona builds (FLW-1311).
+    private val documentsViewModel: ClaimDocumentsViewModel by viewModels()
 
     private lateinit var adapter: IncentiveListAdapter
 
@@ -134,13 +141,47 @@ class IncentivesSubFragment : Fragment() {
                         }
                         is IncentivesViewModel.UploadState.Error -> {
                             binding.progressBar?.visibility = View.GONE
-                            Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), state.message, Toast.LENGTH_LONG).show()
                             viewModel.resetUploadState()
+                            // The files may have been saved before a timeout, so show the current
+                            // count before the ASHA tries again.
+                            loadDocuments(adapter.currentList)
                         }
                         is IncentivesViewModel.UploadState.Idle -> {
                             binding.progressBar?.visibility = View.GONE
                         }
                     }
+                }
+            }
+        }
+        if (isUtpreronaBuild()) observeDocuments()
+    }
+
+    private fun loadDocuments(items: List<IncentiveDomain>) {
+        if (isUtpreronaBuild() && items.isNotEmpty()) {
+            documentsViewModel.load(items.map { it.record })
+        }
+    }
+
+    private fun observeDocuments() {
+        binding.tvDocumentsMessage.setOnClickListener {
+            if (documentsViewModel.state.value is ClaimDocumentsViewModel.State.Failed) {
+                loadDocuments(adapter.currentList)
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                documentsViewModel.state.collect { state ->
+                    val loaded = state as? ClaimDocumentsViewModel.State.Loaded
+                    adapter.setDocuments(loaded?.documents.orEmpty())
+                    binding.tvDocumentsMessage.isVisible = loaded == null
+                    binding.tvDocumentsMessage.setText(
+                        if (state is ClaimDocumentsViewModel.State.Failed) {
+                            R.string.claim_documents_load_failed
+                        } else {
+                            R.string.claim_documents_loading
+                        }
+                    )
                 }
             }
         }
@@ -167,7 +208,15 @@ class IncentivesSubFragment : Fragment() {
                 onSubmit = { item ->
                     showSubmitConfirmationDialog(item)
                 }
-            )
+            ),
+            onViewDocuments = if (!isUtpreronaBuild()) null else { item, documents ->
+                ClaimDocumentsDialog.show(
+                    childFragmentManager,
+                    documents,
+                    item.record.name.takeIf { item.record.benId != 0L },
+                    formatClaimDate(item.record.startDate)
+                )
+            }
         )
 
         binding.rvSubIncentive.adapter = adapter
@@ -183,6 +232,7 @@ class IncentivesSubFragment : Fragment() {
 
             binding.activityName = activityName
             adapter.submitList(records)
+            loadDocuments(records)
         }
     }
 
@@ -651,6 +701,10 @@ class IncentivesSubFragment : Fragment() {
     }
 
     private fun submitDocumentsToServer(item: IncentiveDomain) {
+        // The result arrives through uploadState, which reports success or the reason it failed.
+        viewModel.uploadIncentiveDocuments(item)
+        /* FLW-1311: this ran before the upload had finished, so it said "submitted" even when the
+           upload failed, and then blocked a retry.
         lifecycleScope.launch {
             try {
                 val result = viewModel.uploadIncentiveDocuments(item)
@@ -684,6 +738,7 @@ class IncentivesSubFragment : Fragment() {
                 }
             }
         }
+        */
     }
 
     private fun setupFileDeleteListener() {

@@ -64,4 +64,19 @@
     <string name="permission_required_message">PDF डाउनलोड करने के लिए स्टोरेज की अनुमति आवश्यक है। कृपया सेटिंग्स से इसे सक्षम करें।</string>
     <string name="permission_open_settings">सेटिंग्स खोलें</string>
     <string name="permission_cancel">रद्द करें</string>
+
+    <!-- FLW-1311: proof documents of a claim -->
+    <string name="claim_document_count">%1$d दस्तावेज़</string>
+    <string name="no_document_uploaded">कोई दस्तावेज़ अपलोड नहीं किया गया</string>
+    <string name="claim_documents_title">प्रमाण दस्तावेज़</string>
+    <string name="claim_document_number">दस्तावेज़ %1$d</string>
+    <string name="claim_document_uploaded_later">बाद में अपलोड किया गया</string>
+    <string name="claim_documents_loading">दस्तावेज़ लोड हो रहे हैं…</string>
+    <string name="claims_load_failed">दावे लोड नहीं हो सके। अपना इंटरनेट कनेक्शन जांचें और फिर से प्रयास करने के लिए टैप करें।</string>
+    <string name="claim_documents_load_failed">दस्तावेज़ लोड नहीं हो सके। अपना इंटरनेट कनेक्शन जांचें और फिर से प्रयास करने के लिए टैप करें।</string>
+    <string name="claim_document_open_failed">यह फ़ाइल नहीं खुल सकी</string>
+    <string name="claim_document_no_app">इस फ़ाइल को खोलने के लिए कोई ऐप नहीं मिला</string>
+    <string name="documents_not_saved">दस्तावेज़ सहेजे नहीं गए। कृपया बाद में फिर से प्रयास करें।</string>
+    <string name="claim_document_date">दिनांक: %1$s</string>
+    <string name="claim_documents_close">बंद करें</string>
 </resources>

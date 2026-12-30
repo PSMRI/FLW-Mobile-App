@@ -71,8 +71,24 @@ import java.util.Locale
 import java.util.Objects
 import java.util.Timer
 import kotlin.math.max
+import org.piramalswasthya.sakhi.utils.isUtpreronaBuild
 import org.piramalswasthya.sakhi.utils.safeNavigate
 
+/** Activities the server claims by itself every month. */
+private val FIXED_MONTHLY_ACTIVITIES =
+    setOf("MOBILE_BILL_REIMB", "ADDITIONAL_ASHA_INCENTIVE", "ASHA_MONTHLY_ROUTINE")
+
+/** Whether tapping an activity opens its claim list. */
+internal fun canOpenClaims(
+    records: List<IncentiveDomain>, isMitanin: Boolean, isUtprerona: Boolean
+): Boolean {
+    val hasValidBen = records.any { it.record.benId != 0L }
+    val hasNotEligible = records.any { !it.record.isEligible } && !isMitanin
+    // FLW-1311: eligible meeting claims have no beneficiary but do have documents to view. The
+    // fixed monthly incentives have neither.
+    val hasMeeting = isUtprerona && records.any { it.activity.name !in FIXED_MONTHLY_ACTIVITIES }
+    return hasValidBen || hasNotEligible || hasMeeting
+}
 
 @AndroidEntryPoint
 class IncentivesFragment : Fragment() {
@@ -182,6 +198,7 @@ class IncentivesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        viewModel.pullIncentivesOnce()
 
         val calendar = Calendar.getInstance()
 
@@ -255,10 +272,11 @@ class IncentivesFragment : Fragment() {
             viewLifecycleOwner.lifecycleScope.launch {
                 viewModel.getRecordsForActivity(activityId).collect { records ->
 
-                    val hasValidBen = records.any { it.record.benId != 0L }
-                    val allNotEligible = records.any { it.record.isEligible == false } && !isMitaninVariant
+//                    val hasValidBen = records.any { it.record.benId != 0L }
+//                    val allNotEligible = records.any { it.record.isEligible == false } && !isMitaninVariant
 
-                    if (hasValidBen || allNotEligible) {
+//                    if (hasValidBen || allNotEligible) {
+                    if (canOpenClaims(records, isMitaninVariant, isUtpreronaBuild())) {
 
                         val bundle = bundleOf(
                             "records" to ArrayList(records),

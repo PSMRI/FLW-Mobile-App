@@ -4,20 +4,23 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
-import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
+import org.piramalswasthya.sakhi.model.ClaimDocument
 import org.piramalswasthya.sakhi.network.AmritApiService
+import org.piramalswasthya.sakhi.repositories.IncentiveClaimRepo
+import org.piramalswasthya.sakhi.utils.isUtpreronaBuild
 import javax.inject.Inject
 
 @HiltViewModel
 class BeneficiaryDetailViewModel @Inject constructor(
     private val apiService: AmritApiService,
-    private val preferenceDao: PreferenceDao
+    private val preferenceDao: PreferenceDao,
+    private val claimRepo: IncentiveClaimRepo
 ) : ViewModel() {
 
     private val _uiState = MutableLiveData<BeneficiaryUiState>()
@@ -41,47 +44,36 @@ class BeneficiaryDetailViewModel @Inject constructor(
                     return@launch
                 }
 
-                val response = apiService.getActivityDetailRecords(
-                    requestBody = mapOf(
+                val reply = claimRepo.getClaims(
+                    mapOf(
                         "userId"     to userId,
                         "month"      to month,
                         "year"       to year,
                         "villageID"  to user.state.id,
                         "activityId" to activityId,
                         "approvalStatus" to filterApprovalStatus
-                    )
+                    ),
+                    withDocuments = isUtpreronaBuild()
                 )
 
-                if (response.isSuccessful) {
-                    val json = response.body()?.string()
-                    if (json.isNullOrEmpty()) {
-                        _uiState.value = BeneficiaryUiState.Error("Empty response")
-                        return@launch
-                    }
-
-                    val jsonObj = JSONObject(json)
-                    when (jsonObj.getInt("statusCode")) {
-                        200 -> {
-                            val type = object : TypeToken<List<BeneficiaryRecordUI>>() {}.type
-                            val records: List<BeneficiaryRecordUI> = Gson().fromJson(
-                                jsonObj.getJSONArray("data").toString(), type
-                            )
-                            _uiState.value = BeneficiaryUiState.Success(
-                                records.sortedByDescending { it.id }
-                            )
-                        }
-                        5000 -> _uiState.value = BeneficiaryUiState.Success(emptyList())
-                        else -> _uiState.value = BeneficiaryUiState.Error(
-                            jsonObj.optString("errorMessage", "Unknown error")
-                        )
-                    }
-                } else {
-                    _uiState.value = BeneficiaryUiState.Error("Server error: ${response.code()}")
+                _uiState.value = when (reply.statusCode) {
+                    200 -> BeneficiaryUiState.Success(reply.data.sortedByDescending { it.id })
+                    5000 -> BeneficiaryUiState.Success(emptyList())
+                    else -> BeneficiaryUiState.Error(reply.errorMessage ?: "Unknown error")
                 }
+            } catch (e: CancellationException) {
+                // The screen may have closed while a reply was still being written to the cache.
+                claimRepo.clearDocuments()
+                throw e
             } catch (e: Exception) {
                 _uiState.value = BeneficiaryUiState.Error(e.message ?: "Unknown error")
             }
         }
+    }
+
+    override fun onCleared() {
+        claimRepo.clearDocuments()
+        super.onCleared()
     }
 
     fun verifyBeneficiaries(ashaId: Int, incentiveIds: List<Long>) {
@@ -167,7 +159,10 @@ data class BeneficiaryRecordUI(
     @SerializedName("isClaimed") val isClaimed: Boolean?,
     @SerializedName("verifiedByUserName") val verifiedByUserName: String?,
     /** Server-side flag on AllIncentiveByActivityId; null when the field is absent. */
-    @SerializedName("isApproved") val isApproved: Boolean? = null
+    @SerializedName("isApproved") val isApproved: Boolean? = null,
+    @SerializedName("isEligible") val isEligible: Boolean? = null,
+    /** Proof documents of the claim (FLW-1311); null when the server does not send them. */
+    @SerializedName("documents") val documents: List<ClaimDocument>? = null
 )
 
 sealed class BeneficiaryUiState {

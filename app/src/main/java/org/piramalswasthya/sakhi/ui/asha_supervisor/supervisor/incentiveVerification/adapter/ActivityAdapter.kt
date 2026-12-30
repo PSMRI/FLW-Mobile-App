@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerification.viewModel.ClaimedIncentiveUI
+import org.piramalswasthya.sakhi.utils.isUtpreronaBuild
 import java.text.NumberFormat
 import java.util.*
 
@@ -81,7 +82,14 @@ class ActivityAdapter(
             }
             tvSerialNo.text = serialNo.toString()
             tvActivityName.text = item.groupName ?: "Activity : ${item.activityId}"
-            tvActivityDesc.text = item.activityDec ?: ""
+//            tvActivityDesc.text = item.activityDec ?: ""
+            tvActivityDesc.text = if (isUtpreronaBuild() && item.documentCount > 0) {
+                val count =
+                    itemView.context.getString(R.string.claim_document_count, item.documentCount)
+                "${item.activityDec.orEmpty()}\n$count".trim()
+            } else {
+                item.activityDec ?: ""
+            }
             tvClaimCount.text = item.claimCount.toString()
             tvActivityAmount.text = formatAmount(item.totalAmount)
             tvAmount?.text = formatAmount(item.totalAmount)

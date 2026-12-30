@@ -12,6 +12,8 @@ import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.databinding.ItemBeneficiaryBinding
 import org.piramalswasthya.sakhi.databinding.LayoutMtInnerBinding
 import org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerification.viewModel.BeneficiaryRecordUI
+import org.piramalswasthya.sakhi.ui.claim_documents.bindClaimDocuments
+import org.piramalswasthya.sakhi.ui.claim_documents.claimDocumentStatus
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -25,7 +27,9 @@ class BeneficiaryAdapter(
     var activityName: String,
     private val onApprove: (BeneficiaryRecordUI) -> Unit = {},
     private val onReject: (BeneficiaryRecordUI) -> Unit = {},
-    private val showActions: () -> Boolean = { false }
+    private val showActions: () -> Boolean = { false },
+    /** FLW-1311: opens a claim's proof documents. Null hides the date, count and View (non-Utprerona). */
+    private val onViewDocuments: ((BeneficiaryRecordUI) -> Unit)? = null
 ) : ListAdapter<BeneficiaryRecordUI, BeneficiaryAdapter.ViewHolder>(DiffCallback()) {
 
     inner class ViewHolder(private val binding: ViewBinding) :
@@ -42,6 +46,7 @@ class BeneficiaryAdapter(
                     binding.tvRchId.text = "RCH ID: ${item.rchId ?: "N/A"}"
                     binding.tvAbhaNumber.text = "ABHA Number: ${item.abhaNumber ?: "N/A"}"
                     binding.tvAmount.text = "₹ ${item.amount}"
+                    onViewDocuments?.let { bindDocuments(binding, item, it) }
                 }
 
                 is LayoutMtInnerBinding -> {
@@ -89,6 +94,29 @@ class BeneficiaryAdapter(
             }
         }
 
+        private fun bindDocuments(
+            binding: ItemBeneficiaryBinding,
+            item: BeneficiaryRecordUI,
+            onView: (BeneficiaryRecordUI) -> Unit
+        ) {
+            // A meeting claim has no beneficiary, so its date is what identifies it.
+            val hasBeneficiary = item.benId > 0L
+            binding.tvBenId.visibility = visibleIf(hasBeneficiary)
+            binding.tvName.visibility = visibleIf(hasBeneficiary)
+            binding.tvRchId.visibility = visibleIf(hasBeneficiary)
+            binding.tvAbhaNumber.visibility = visibleIf(hasBeneficiary)
+
+            val date = formatClaimDate(item.startDate)
+            binding.tvClaimDate.visibility = visibleIf(date.isNotBlank())
+            binding.tvClaimDate.text =
+                binding.root.context.getString(R.string.claim_document_date, date)
+            bindClaimDocuments(
+                binding.tvDocumentStatus,
+                binding.btnViewDocuments,
+                claimDocumentStatus(item.documents, item.isEligible)
+            ) { onView(item) }
+        }
+
         private fun visibleIf(condition: Boolean) = if (condition) View.VISIBLE else View.GONE
     }
 
@@ -106,12 +134,13 @@ class BeneficiaryAdapter(
                 "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
                 "yyyy-MM-dd'T'HH:mm:ss.SSS",
                 "yyyy-MM-dd'T'HH:mm:ss",
-                "yyyy-MM-dd"
+                "yyyy-MM-dd",
+                "MMM d, yyyy h:mm:ss a"
             )
             val out = SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH)
             for (pattern in patterns) {
                 try {
-                    val parsed = SimpleDateFormat(pattern, Locale.ENGLISH).parse(raw)
+                    val parsed = SimpleDateFormat(pattern, Locale.ENGLISH).parse(raw.replace('\u202F', ' '))
                     if (parsed != null) return out.format(parsed)
                 } catch (_: Exception) {
                     // try the next pattern
