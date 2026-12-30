@@ -70,5 +70,6 @@ val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     Migration77To78,
     Migration78To79,
     Migration79To80,
-    Migration80To81
+    Migration80To81,
+    Migration81To82
 )

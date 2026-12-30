@@ -130,6 +130,67 @@
                     />
             </LinearLayout>
 
+            <!-- FLW-1250: registered/total members, migrant icon, Migrant In/Out badge and toggle -->
+            <LinearLayout
+                android:id="@+id/ll_migrant_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/padding_normal"
+                app:layout_constraintTop_toBottomOf="@id/ll_ben_details">
+
+                <TextView
+                    android:id="@+id/tv_members_ratio"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="@dimen/padding_small"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="?attr/colorOnPrimary"
+                    android:textStyle="bold"
+                    tools:text="2/4 Members Registered" />
+
+                <ImageView
+                    android:id="@+id/iv_migrant"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="@dimen/padding_small"
+                    android:background="@drawable/bg_migrant_badge"
+                    android:padding="2dp"
+                    android:src="@drawable/ic_home_import_outline"
+                    android:visibility="gone"
+                    android:contentDescription="@string/migrant_household"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/tv_migrant_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/padding_small"
+                    android:background="@drawable/bg_migrant_badge"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                    android:visibility="gone"
+                    tools:text="Migrant In"
+                    tools:visibility="visible" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/sw_migrant_in"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/migrant_in"
+                    android:textColor="?attr/colorOnPrimary"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button4"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -145,7 +206,7 @@
                 android:backgroundTint="@android:color/holo_green_dark"
                 android:textColor="?attr/colorOnPrimary"
                 android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                app:layout_constraintTop_toBottomOf="@+id/ll_ben_details"
+                app:layout_constraintTop_toBottomOf="@+id/ll_migrant_row"
                 app:layout_constraintStart_toEndOf="@+id/button3"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintHorizontal_weight="1" />
@@ -162,7 +223,7 @@
                 android:textColor="@color/md_theme_light_onTertiary"
                 android:text="@string/str_duplicate_record"
                 app:layout_constraintBottom_toBottomOf="@+id/button3"
-                app:layout_constraintTop_toBottomOf="@+id/ll_ben_details"
+                app:layout_constraintTop_toBottomOf="@+id/ll_migrant_row"
                 app:layout_constraintStart_toEndOf="@+id/button3"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintHorizontal_weight="1"/>
@@ -181,7 +242,7 @@
                 android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
                 android:backgroundTint="@android:color/holo_green_dark"
                 android:textColor="?attr/colorOnPrimary"
-                app:layout_constraintTop_toBottomOf="@+id/ll_ben_details"
+                app:layout_constraintTop_toBottomOf="@+id/ll_migrant_row"
                 app:layout_constraintStart_toEndOf="@+id/button3"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintHorizontal_weight="1" />
@@ -220,7 +281,7 @@
                 android:backgroundTint="@android:color/holo_green_dark"
                 android:textColor="?attr/colorOnPrimary"
                 android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                app:layout_constraintTop_toBottomOf="@+id/ll_ben_details"
+                app:layout_constraintTop_toBottomOf="@+id/ll_migrant_row"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/button4"
                 app:layout_constraintHorizontal_weight="1"

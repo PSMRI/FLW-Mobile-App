@@ -55,6 +55,20 @@ enum class BenStatus {
     Death,
 }
 
+/**
+ * FLW-1250: beneficiaries who belong in ASHA due / work lists. This is the same as
+ * [BenBasicCache] without the members of Migrant Out households. Registries (All
+ * Beneficiaries, household members, single-ben lookups) keep reading BEN_BASIC_CACHE.
+ * Queries on this view map rows to [BenBasicCache], because the columns are identical.
+ */
+@DatabaseView(
+    viewName = "BEN_DUE_CACHE",
+    value = "SELECT * FROM BEN_BASIC_CACHE WHERE hhMigrantOut = 0"
+)
+data class BenDueCache(
+    val benId: Long,
+)
+
 // In your BenBasicCache.kt file, REPLACE the old @DatabaseView with this one.
 @DatabaseView(
     viewName = "BEN_BASIC_CACHE",
@@ -63,6 +77,8 @@ enum class BenStatus {
             ", b.isHrpStatus as hrpStatus, b.syncState, b.gen_reproductiveStatusId as reproductiveStatusId, b.isKid, b.immunizationStatus" +
             ", b.loc_village_id as villageId, b.abha_healthIdNumber as abhaId" +
             ", b.isNewAbha" + // FIX: Using only one, correct source for isNewAbha.
+            ", IFNULL(h.isMigrant, 0) as hhIsMigrant, h.migrationStatus as hhMigrationStatus" + // FLW-1250
+            ", (IFNULL(h.isMigrant, 0) = 1 AND IFNULL(h.migrationStatus, '') = 'Migrant Out') as hhMigrantOut" + // FLW-1250
             ", IFNULL(cbac.benId IS NOT NULL, 0) as cbacFilled, cbac.syncState as cbacSyncState" +
             ", IFNULL(cdr.benId IS NOT NULL, 0) as cdrFilled, cdr.syncState as cdrSyncState" +
             ", IFNULL(mdsr.benId IS NOT NULL, 0) as mdsrFilled, mdsr.syncState as mdsrSyncState" +
@@ -195,7 +211,11 @@ data class BenBasicCache(
     var noOfAliveChildren: Int = 0,
     var isDeactivate: Boolean =false,
     val createdDate: Long? = null,
-    val updatedDate: Long? = null
+    val updatedDate: Long? = null,
+    // FLW-1250: migrant flags of the beneficiary's household
+    val hhIsMigrant: Boolean = false,
+    val hhMigrationStatus: String? = null,
+    val hhMigrantOut: Boolean = false,
 ) : Parcelable {
     fun lifoMillis(): Long = maxOf(updatedDate ?: 0L, createdDate ?: 0L, regDate)
     companion object {
@@ -315,7 +335,9 @@ data class BenBasicCache(
             isDeactivate = isDeactivate,
             createdDate = createdDate,
             updatedDate = updatedDate,
-            regDateMillis = regDate
+            regDateMillis = regDate,
+            hhIsMigrant = hhIsMigrant,
+            hhMigrantOut = hhMigrantOut
         )
     }
 
@@ -903,6 +925,9 @@ data class BenBasicDomain(
     val createdDate: Long? = null,
     val updatedDate: Long? = null,
     val regDateMillis: Long = 0L,
+    // FLW-1250: drives the migrant icon in the Non-Household icon slot of the ben card
+    val hhIsMigrant: Boolean = false,
+    val hhMigrantOut: Boolean = false,
     val hasDpdpConsent: Boolean = false
 
 ) : Parcelable{

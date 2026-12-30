@@ -46,7 +46,7 @@ class HouseholdMembersViewModelTest : BaseViewModelTest() {
         super.setUp()
         every { benRepo.getBenBasicListFromHousehold(any()) } returns flowOf(emptyList())
         every { consentRepo.observeBeneficiaryIdsWithConsent() } returns flowOf(emptyList())
-        viewModel = HouseholdMembersViewModel(savedStateHandle, benRepo, consentRepo)
+        viewModel = HouseholdMembersViewModel(savedStateHandle, benRepo, mockk(relaxed = true), consentRepo)
     }
 
     @Test
@@ -56,7 +56,7 @@ class HouseholdMembersViewModelTest : BaseViewModelTest() {
         every { benRepo.getBenBasicListFromHousehold(1L) } returns flowOf(listOf(withConsent, withoutConsent))
         coEvery { benRepo.getChildBenListFromHousehold(any(), any(), any()) } returns emptyList()
         every { consentRepo.observeBeneficiaryIdsWithConsent() } returns flowOf(listOf(101L))
-        val vm = HouseholdMembersViewModel(savedStateHandle, benRepo, consentRepo)
+        val vm = HouseholdMembersViewModel(savedStateHandle, benRepo, mockk(relaxed = true), consentRepo)
 
         val byId = vm.benListWithChildren.first().associateBy { it.benId }
 
@@ -68,7 +68,7 @@ class HouseholdMembersViewModelTest : BaseViewModelTest() {
     fun `benListWithChildren marks nobody when no consent is stored`() = runTest {
         every { benRepo.getBenBasicListFromHousehold(1L) } returns flowOf(listOf(benBasicDomain(benId = 103L)))
         coEvery { benRepo.getChildBenListFromHousehold(any(), any(), any()) } returns emptyList()
-        val vm = HouseholdMembersViewModel(savedStateHandle, benRepo, consentRepo)
+        val vm = HouseholdMembersViewModel(savedStateHandle, benRepo, mockk(relaxed = true), consentRepo)
 
         assertFalse(vm.benListWithChildren.first().single().hasDpdpConsent)
     }

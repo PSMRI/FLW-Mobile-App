@@ -33,6 +33,7 @@ import org.piramalswasthya.sakhi.helpers.Languages
 import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.model.EligibleCoupleRegCache
 import org.piramalswasthya.sakhi.model.HouseholdCache
+import org.piramalswasthya.sakhi.model.HouseholdMembers
 import org.piramalswasthya.sakhi.model.LocationEntity
 import org.piramalswasthya.sakhi.model.LocationRecord
 import org.piramalswasthya.sakhi.model.User
@@ -121,6 +122,39 @@ class NewChildBenViewModelTest : BaseViewModelTest() {
         coEvery { benRepo.getChildAbove15(any(), any(), any()) } returns 0
         coEvery { ecrRepo.getBenFromId(any()) } returns null
         coEvery { ecrRepo.getSavedRecord(any()) } returns null
+        coEvery { householdRepo.getAddMemberBlock(any(), any()) } returns null
+    }
+
+    // FLW-1250: household member limit
+
+    @Test
+    fun `opening the form for a full household is blocked`() = runTest {
+        coEvery { benRepo.getBeneficiaryRecord(any(), any()) } returns mockk<BenRegCache>(relaxed = true)
+        coEvery { householdRepo.getAddMemberBlock(any(), any()) } returns HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL
+        val vm = buildVm(selectedBenId = 5L)
+        advanceUntilIdle()
+        assertEquals(HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL, vm.addMemberBlock.value)
+        assertTrue(vm.isBlockedOnOpen)
+    }
+
+    @Test
+    fun `saving more children than the household has room for saves nothing`() = runTest {
+        coEvery { householdRepo.getAddMemberBlock(any(), 3) } returns HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL
+        // Counted by hand: with Dispatchers mocked, coVerify(exactly = 0) matches Dispatchers calls.
+        var saves = 0
+        coEvery { benRepo.persistRecord(any()) } answers { saves++ }
+        coEvery { ecrRepo.persistRecord(any()) } answers { saves++ }
+        val vm = buildVm()
+        advanceUntilIdle()
+        vm.dataset.noOfChildren.value = "3"
+        vm.saveForm()
+        advanceUntilIdle()
+        assertEquals(HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL, vm.addMemberBlock.value)
+        assertEquals(NewChildBenViewModel.State.IDLE, vm.state.value)
+        assertFalse(vm.isBlockedOnOpen)
+        assertEquals(0, saves)
+        vm.addMemberBlockShown()
+        assertEquals(null, vm.addMemberBlock.value)
     }
 
     private fun buildVm(

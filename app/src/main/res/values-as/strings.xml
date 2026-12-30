@@ -1637,6 +1637,27 @@
     <string name="visit_completed_starting_next_visit_screening">ভিজিট সম্পূৰ্ণ হৈছে! পৰৱৰ্তী ভিজিটৰ স্ক্ৰীনিং আৰম্ভ কৰা হৈছে।</string>
     <string name="failed_to_save_follow_up">ফ’ল’-আপ সংৰক্ষণ কৰাত বিফল হৈছে</string>
     <string name="speech_to_text_unavailable">এই ডিভাইচত ভইচ ইনপুট উপলব্ধ নহয়</string>
+
+    <!-- FLW-1250 Migrant Household -->
+    <string name="nhhr_total_family_members">পৰিয়ালৰ মুঠ সদস্যৰ সংখ্যা</string>
+    <string name="nhhr_is_migrant_household">এইটো প্ৰব্ৰজনকাৰী পৰিয়াল নেকি?</string>
+    <string name="nhhr_migration_status">প্ৰব্ৰজনৰ স্থিতি</string>
+    <string name="migrant_in">প্ৰব্ৰজনকাৰী আগমন</string>
+    <string name="migrant_out">প্ৰব্ৰজনকাৰী প্ৰস্থান</string>
+    <string name="migrant_household">প্ৰব্ৰজনকাৰী পৰিয়াল</string>
+    <string name="date_of_moving_out">গুচি যোৱাৰ তাৰিখ</string>
+    <string name="hh_members_registered">%1$d/%2$d জন সদস্য পঞ্জীভুক্ত</string>
+    <string name="migrant_out_on_date">প্ৰব্ৰজনকাৰী প্ৰস্থান · %1$s</string>
+    <string name="icon_title_migrant_households">প্ৰব্ৰজনকাৰী পৰিয়াল</string>
+    <string name="migrant_out_saved">পৰিয়ালটো প্ৰব্ৰজনকাৰী প্ৰস্থান হিচাপে চিহ্নিত কৰা হ\'ল। ইয়াৰ সদস্যসকল সকলো হিতাধিকাৰীত থাকিব।</string>
+    <string name="migrant_in_saved">পৰিয়ালটো প্ৰব্ৰজনকাৰী আগমন হিচাপে চিহ্নিত কৰা হ\'ল।</string>
+    <string name="cannot_add_member">সদস্য যোগ কৰিব নোৱাৰি</string>
+    <string name="hh_full_add_member_msg">এই পৰিয়ালৰ সকলো সদস্য পঞ্জীভুক্ত। আন এজন সদস্য যোগ কৰিবলৈ পৰিয়ালটো সম্পাদনা কৰি পৰিয়ালৰ মুঠ সদস্যৰ সংখ্যা বৃদ্ধি কৰক।</string>
+    <string name="hh_migrant_out_add_member_msg">এই পৰিয়ালটো গুচি গৈছে। সদস্য যোগ কৰিবলৈ ইয়াক প্ৰব্ৰজনকাৰী আগমন হিচাপে চিহ্নিত কৰক।</string>
+    <string name="migrant_tab_active">সক্ৰিয়</string>
+    <string name="migrant_tab_migrated_out">গুচি যোৱা</string>
+    <string name="no_migrant_households">কোনো সক্ৰিয় প্ৰব্ৰজনকাৰী পৰিয়াল নাই</string>
+    <string name="no_migrated_out_households">গুচি যোৱা কোনো পৰিয়াল নাই</string>
     <!-- DPDP consent -->
     <string name="dpdp_title">হিতাধিকাৰীৰ সন্মতি</string>
     <string name="dpdp_child_title">শিশুৰ বাবে সন্মতি</string>

@@ -1050,6 +1050,95 @@ class BenRepoTest : BaseRepositoryTest() {
         assertEquals(1, upsertedHouseholds)
     }
 
+    // ---------------- FLW-1250 pullHouseholdsFromServer ----------------
+
+    /** getHouseholdData page holding the household of [benPullPayload] without any member. */
+    private fun householdPullPayload(extra: String, totalPage: Int = 0, hhId: Long = 900L): String {
+        val house = org.json.JSONObject(benPullPayload()).getJSONObject("data").getJSONArray("data")
+            .getJSONObject(0).getJSONObject("householdDetails")
+        house.put("houseoldId", hhId).put("ashaid", 42).put("villageid", 1).put("villages", "Village")
+        val more = org.json.JSONObject(extra)
+        more.keys().forEach { house.put(it, more.get(it)) }
+        return """{"statusCode":200,"data":{"totalPage":$totalPage,"data":[$house]}}"""
+    }
+
+    private val migratedOut = """{"totalHhMembers":4,"isMigrantHousehold":true,"migrationStatus":"MIGRANT_OUT",
+        "migrantInDate":"Jan 15, 2026 10:30:00 AM","migrantOutDate":"Feb 20, 2026 10:30:00 AM"}"""
+
+    @Test
+    fun `pullHouseholdsFromServer restores a migrant household without members`() = runTest {
+        loggedIn()
+        stubLocationRecord()
+        coEvery { householdDao.getHousehold(900L) } returns null
+        val saved = mutableListOf<HouseholdCache>()
+        coEvery { householdDao.upsert(*varargAll { saved.add(it) }) } returns Unit
+        coEvery { tmcNetworkApiService.getHouseholds(any()) } returns jsonResponse(householdPullPayload(migratedOut))
+
+        repo.pullHouseholdsFromServer()
+
+        val hh = saved.first()
+        assertEquals(900L, hh.householdId)
+        assertEquals(42, hh.ashaId)
+        assertEquals("P", hh.processed)
+        assertEquals(4, hh.totalFamilyMembers)
+        assertTrue(hh.isMigrantOut)
+        assertEquals(1, hh.locationRecord.village.id)
+        val out = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH).format(hh.migrationStatusDate!!)
+        assertEquals("2026-02-20", out)
+    }
+
+    @Test
+    fun `pullHouseholdsFromServer only refreshes the migrant fields of a known household`() = runTest {
+        loggedIn()
+        coEvery { householdDao.getHousehold(900L) } returns mockk(relaxed = true)
+        coEvery { tmcNetworkApiService.getHouseholds(any()) } returns jsonResponse(householdPullPayload(migratedOut))
+
+        repo.pullHouseholdsFromServer()
+
+        coVerify { householdDao.updateMigrationFromServer(900L, 4, true, "Migrant Out", any()) }
+        coVerify(exactly = 0) { householdDao.upsert(*anyVararg()) }
+    }
+
+    @Test
+    fun `pullHouseholdsFromServer reads every page and skips household zero`() = runTest {
+        loggedIn()
+        coEvery { tmcNetworkApiService.getHouseholds(any()) } answers {
+            jsonResponse(householdPullPayload("{}", totalPage = 2, hhId = 0L))
+        }
+
+        repo.pullHouseholdsFromServer()
+
+        coVerify(exactly = 3) { tmcNetworkApiService.getHouseholds(any()) }
+        coVerify(exactly = 0) { householdDao.getHousehold(any()) }
+        coVerify(exactly = 0) { householdDao.upsert(*anyVararg()) }
+    }
+
+    @Test
+    fun `pullHouseholdsFromServer does not fail when the server has no such api`() = runTest {
+        loggedIn()
+        coEvery { tmcNetworkApiService.getHouseholds(any()) } returns jsonResponse("{}", code = 404)
+        repo.pullHouseholdsFromServer()
+        coEvery { tmcNetworkApiService.getHouseholds(any()) } throws IOException("offline")
+        repo.pullHouseholdsFromServer()
+        coVerify(exactly = 0) { householdDao.upsert(*anyVararg()) }
+    }
+
+    @Test
+    fun `getBeneficiariesFromServerForWorker takes migrant fields for a known household`() = runTest {
+        loggedIn()
+        stubLocationRecord()
+        coEvery { householdDao.getHousehold(any()) } returns mockk(relaxed = true)
+        val payload = org.json.JSONObject(benPullPayload())
+        payload.getJSONObject("data").getJSONArray("data").getJSONObject(0).getJSONObject("householdDetails")
+            .put("totalHhMembers", 5).put("isMigrantHousehold", true).put("migrationStatus", "MIGRANT_IN")
+        val body = payload.toString()
+        coEvery { tmcNetworkApiService.getBeneficiaries(any()) } returns jsonResponse(body)
+
+        repo.getBeneficiariesFromServerForWorker(0)
+
+        coVerify { householdDao.updateMigrationFromServer(any(), 5, true, "Migrant In", null) }
+    }
+
     @Test
     fun `getBeneficiariesFromServerForWorker parses beneficiary cache when household exists`() =
         runTest {
@@ -1852,7 +1941,7 @@ class BenRepoTest : BaseRepositoryTest() {
         val household = mockk<HouseholdCache>(relaxed = true)
         val householdNetwork = mockk<HouseholdNetwork>(relaxed = true)
         every { householdNetwork.householdId } returns "20"
-        every { household.asNetworkModel(any()) } returns householdNetwork
+        every { household.asNetworkModel(any(), any(), any()) } returns householdNetwork
         coEvery { householdDao.getHousehold(20L) } returns household
         coEvery { tmcNetworkApiService.submitRmnchDataAmrit(any()) } returns
                 jsonResponse("""{"statusCode":200}""")

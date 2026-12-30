@@ -35,13 +35,13 @@ interface ImmunizationDao {
     @Query("SELECT * FROM IMMUNIZATION WHERE  syncState = :syncState")
     suspend fun getUnsyncedImmunization(syncState: SyncState): List<ImmunizationCache>
 
-    @Query("SELECT COUNT(*) FROM (SELECT ben.benId FROM BEN_BASIC_CACHE ben INNER JOIN VACCINE v ON v.category = 'CHILD' AND (strftime('%s', 'now') * 1000) - ben.dob BETWEEN v.minAllowedAgeInMillis AND v.maxAllowedAgeInMillis AND v.vaccineId NOT IN (SELECT vaccineId FROM IMMUNIZATION i WHERE i.beneficiaryId = ben.benId) WHERE ben.dob BETWEEN :minDob AND :maxDob GROUP BY ben.benId)")
+    @Query("SELECT COUNT(*) FROM (SELECT ben.benId FROM BEN_DUE_CACHE ben INNER JOIN VACCINE v ON v.category = 'CHILD' AND (strftime('%s', 'now') * 1000) - ben.dob BETWEEN v.minAllowedAgeInMillis AND v.maxAllowedAgeInMillis AND v.vaccineId NOT IN (SELECT vaccineId FROM IMMUNIZATION i WHERE i.beneficiaryId = ben.benId) WHERE ben.dob BETWEEN :minDob AND :maxDob GROUP BY ben.benId)")
     fun getChildrenImmunizationDueListCount(minDob: Long, maxDob: Long): Flow<Int>
 
 
     @Transaction
     @Query(
-        "SELECT ben.* FROM BEN_BASIC_CACHE ben LEFT OUTER JOIN IMMUNIZATION imm WHERE ben.dob BETWEEN :minDob AND :maxDob group by ben.benId" + BenListOrder.LIFO_BEN
+        "SELECT ben.* FROM BEN_DUE_CACHE ben LEFT OUTER JOIN IMMUNIZATION imm WHERE ben.dob BETWEEN :minDob AND :maxDob group by ben.benId" + BenListOrder.LIFO_BEN
     )
     fun getBenWithImmunizationRecords(
         minDob: Long,
@@ -51,7 +51,7 @@ interface ImmunizationDao {
 
     @Transaction
     @Query(
-        "SELECT ben.*, reg.lmpDate as lmp, imm.* FROM BEN_BASIC_CACHE ben inner join pregnancy_register reg on ben.benId = reg.benId LEFT OUTER JOIN IMMUNIZATION imm WHERE ben.reproductiveStatusId = :reproductiveStatusId " + BenListOrder.LIFO_BEN
+        "SELECT ben.*, reg.lmpDate as lmp, imm.* FROM BEN_DUE_CACHE ben inner join pregnancy_register reg on ben.benId = reg.benId LEFT OUTER JOIN IMMUNIZATION imm WHERE ben.reproductiveStatusId = :reproductiveStatusId " + BenListOrder.LIFO_BEN
     )
     fun getBenWithImmunizationRecords(
         reproductiveStatusId: Int = 2

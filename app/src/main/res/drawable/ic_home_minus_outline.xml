@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FLW-1250: Migrant Out household. Material Design Icons "home-minus-outline" (Apache-2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/holo_orange_dark"
+        android:pathData="M14,17H22V19H14ZM5,20V12H2L12,3L22,12H17V10.19L12,5.69L7,10.19V18H12C12,18.7 12.12,19.37 12.34,20Z" />
+</vector>

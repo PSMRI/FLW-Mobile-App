@@ -12,6 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.piramalswasthya.sakhi.model.HouseholdMembers
 import org.piramalswasthya.sakhi.configuration.NewChildBenRegDataset
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
@@ -120,6 +121,16 @@ class NewChildBenViewModel @Inject constructor(
     val listUpdateState: LiveData<ListUpdateState>
         get() = _listUpdateState
 
+    private val _addMemberBlock = MutableLiveData<HouseholdMembers.AddMemberBlock?>(null)
+    /** FLW-1250: set when the household is full or Migrant Out, so nothing was saved. */
+    val addMemberBlock: LiveData<HouseholdMembers.AddMemberBlock?>
+        get() = _addMemberBlock
+    fun addMemberBlockShown() { _addMemberBlock.value = null }
+
+    /** True when the block was found on opening the form: the screen then closes. */
+    var isBlockedOnOpen = false
+        private set
+
     private val _recordExists = MutableLiveData(SelectedbenIdFromArgs != 0L)
     val recordExists: LiveData<Boolean>
         get() = _recordExists
@@ -209,6 +220,13 @@ class NewChildBenViewModel @Inject constructor(
         val childList = benRepo.getChildBenListFromHousehold(hhId,SelectedbenIdFromArgs,selectedben?.firstName)
        val  recordExistsLocal = childList.isNotEmpty()
         oldChildCount = childList.size
+        // FLW-1250: nothing to show or add when the household is full or Migrant Out.
+        // With children already registered the form still opens, to view or edit them.
+        if (childList.isEmpty()) householdRepo.getAddMemberBlock(hhId)?.let { block ->
+            isBlockedOnOpen = true
+            _addMemberBlock.postValue(block)
+            return
+        }
         val above15Childcount = benRepo.getChildAbove15(hhId, SelectedbenIdFromArgs,selectedben?.firstName)
 
         _recordExists.postValue(recordExistsLocal)
@@ -237,6 +255,16 @@ class NewChildBenViewModel @Inject constructor(
 
                 try {
                     _state.postValue(State.SAVING)
+
+                    val childCount = dataset.noOfChildren.value?.toIntOrNull() ?: 0
+
+                    // FLW-1250: all new children must fit in the household's total
+                    val newChildren = childCount - oldChildCount
+                    if (newChildren > 0) householdRepo.getAddMemberBlock(hhId, newChildren)?.let { block ->
+                        _addMemberBlock.postValue(block)
+                        _state.postValue(State.IDLE)
+                        return@withContext
+                    }
 
                     val consentId = dpdpConsentId
                     if (consentId != null) {

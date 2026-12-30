@@ -814,6 +814,7 @@ class FormInputAdapterOld(
             DATE_PICKER -> DatePickerInputViewHolder.from(parent)
             TEXT_VIEW -> TextViewInputViewHolder.from(parent)
             org.piramalswasthya.sakhi.model.InputType.TEXT_VIEW_PAIR -> TextViewInputViewHolder.from(parent)
+            org.piramalswasthya.sakhi.model.InputType.SWITCH -> RadioInputViewHolder.from(parent) // FLW-1250: Yes/No shown as radio here
             IMAGE_VIEW -> ImageViewInputViewHolder.from(parent)
             CHECKBOXES -> CheckBoxesInputViewHolder.from(parent)
             TIME_PICKER -> TimePickerInputViewHolder.from(parent)
@@ -835,6 +836,7 @@ class FormInputAdapterOld(
             DATE_PICKER -> (holder as DatePickerInputViewHolder).bind(item, isEnabled)
             TEXT_VIEW -> (holder as TextViewInputViewHolder).bind(item)
             org.piramalswasthya.sakhi.model.InputType.TEXT_VIEW_PAIR -> (holder as TextViewInputViewHolder).bind(item)
+            org.piramalswasthya.sakhi.model.InputType.SWITCH -> (holder as RadioInputViewHolder).bind(item, isEnabled)
             IMAGE_VIEW -> (holder as ImageViewInputViewHolder).bind(
                 item,
                 imageClickListener,

@@ -93,8 +93,25 @@ class BenListAdapter(
             } else {
                 binding.ivCall.visibility = View.GONE
             }
-            binding.ivNonHousehold.visibility =
-                if (item.hhId == 0L) View.VISIBLE else View.GONE
+            // FLW-1250: same slot shows Non-household, Migrant In or Migrant Out household
+            when {
+                item.hhId == 0L -> {
+//                    binding.ivNonHousehold.setImageResource(R.drawable.ic_non_household_vector)
+                    binding.ivNonHousehold.setImageResource(R.drawable.ic_no_hh)
+                    binding.ivNonHousehold.contentDescription = context.getString(R.string.non_households_title)
+                    binding.ivNonHousehold.visibility = View.VISIBLE
+                }
+                item.hhIsMigrant -> {
+                    binding.ivNonHousehold.setImageResource(
+                        if (item.hhMigrantOut) R.drawable.ic_home_minus_outline else R.drawable.ic_home_import_outline
+                    )
+                    binding.ivNonHousehold.contentDescription = context.getString(
+                        if (item.hhMigrantOut) R.string.migrant_out else R.string.migrant_in
+                    )
+                    binding.ivNonHousehold.visibility = View.VISIBLE
+                }
+                else -> binding.ivNonHousehold.visibility = View.GONE
+            }
 
             binding.age.text = getLocalizedAge(context, item.dob)
             val isMatched = benIdList.contains(item.benId)

@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.piramalswasthya.sakhi.base.BaseRepositoryTest
@@ -18,6 +19,10 @@ import org.piramalswasthya.sakhi.database.room.dao.BenDao
 import org.piramalswasthya.sakhi.database.room.dao.HouseholdDao
 import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.model.HouseholdCache
+import org.piramalswasthya.sakhi.model.MigrationStatus
+import org.piramalswasthya.sakhi.model.HouseholdMigrationLog
+import org.piramalswasthya.sakhi.model.HouseholdMembers
+import org.piramalswasthya.sakhi.database.room.SyncState
 
 /**
  * Unit tests for [HouseholdRepo]. Consolidated from the previously separate
@@ -179,5 +184,97 @@ class HouseholdRepoTest : BaseRepositoryTest() {
 
         coVerify { householdDao.upsert(household) }
         coVerify(exactly = 0) { householdDao.update(household) }
+    }
+
+    // ---------------- FLW-1250 Migrant Household ----------------
+
+    private fun migrantHousehold(status: String?, processed: String = "P") = HouseholdCache(
+        householdId = 77L,
+        ashaId = 1,
+        locationRecord = mockk(relaxed = true),
+        processed = processed,
+        isDraft = false,
+    ).apply {
+        isMigrant = status != null
+        migrationStatus = status
+        totalFamilyMembers = 3
+    }
+
+    @Test
+    fun `changeMigrationStatus moves a synced household to migrant out and logs it`() = runTest {
+        val hh = migrantHousehold(MigrationStatus.IN)
+        val log = io.mockk.slot<HouseholdMigrationLog>()
+        coEvery { householdDao.getHousehold(77L) } returns hh
+        coEvery { householdDao.update(any()) } returns Unit
+        coEvery { householdDao.insertMigrationLog(capture(log)) } returns 1L
+        coEvery { benDao.updateBenToSync(any(), any(), any(), any()) } returns Unit
+
+        val changed = repo.changeMigrationStatus(77L, MigrationStatus.OUT, 5_000L, "asha")
+
+        assertTrue(changed)
+        assertEquals(MigrationStatus.OUT, hh.migrationStatus)
+        assertEquals(5_000L, hh.migrationStatusDate)
+        assertEquals("U", hh.processed)
+        assertEquals(2, hh.serverUpdatedStatus)
+        assertEquals("asha", hh.updatedBy)
+        assertEquals(MigrationStatus.IN, log.captured.oldStatus)
+        assertEquals(MigrationStatus.OUT, log.captured.newStatus)
+        assertEquals(5_000L, log.captured.statusDate)
+        coVerify { householdDao.update(hh) }
+        coVerify { benDao.updateBenToSync(77L, SyncState.UNSYNCED, "U", 2) }
+    }
+
+    @Test
+    fun `moving out on the registration day keeps the date at registration time`() = runTest {
+        val hh = migrantHousehold(MigrationStatus.IN).apply { createdTimeStamp = 8_000L }
+        coEvery { householdDao.getHousehold(77L) } returns hh
+        coEvery { householdDao.update(any()) } returns Unit
+        coEvery { householdDao.insertMigrationLog(any()) } returns 1L
+        coEvery { benDao.updateBenToSync(any(), any(), any(), any()) } returns Unit
+
+        assertTrue(repo.changeMigrationStatus(77L, MigrationStatus.OUT, 5_000L, "asha"))
+        assertEquals(8_000L, hh.migrationStatusDate)
+        coVerify { householdDao.insertMigrationLog(match { it.statusDate == 8_000L }) }
+    }
+
+    @Test
+    fun `changeMigrationStatus keeps a never synced household as new`() = runTest {
+        val hh = migrantHousehold(MigrationStatus.OUT, processed = "N")
+        coEvery { householdDao.getHousehold(77L) } returns hh
+        coEvery { householdDao.update(any()) } returns Unit
+        coEvery { householdDao.insertMigrationLog(any()) } returns 1L
+        coEvery { benDao.updateBenToSync(any(), any(), any(), any()) } returns Unit
+
+        assertTrue(repo.changeMigrationStatus(77L, MigrationStatus.IN, 6_000L, "asha"))
+        assertEquals("N", hh.processed)
+        assertEquals(MigrationStatus.IN, hh.migrationStatus)
+    }
+
+    @Test
+    fun `changeMigrationStatus ignores a non migrant household and an unchanged status`() = runTest {
+        coEvery { householdDao.getHousehold(1L) } returns migrantHousehold(null)
+        coEvery { householdDao.getHousehold(2L) } returns migrantHousehold(MigrationStatus.OUT)
+        coEvery { householdDao.getHousehold(3L) } returns null
+
+        assertFalse(repo.changeMigrationStatus(1L, MigrationStatus.OUT, 1L, "asha"))
+        assertFalse(repo.changeMigrationStatus(2L, MigrationStatus.OUT, 1L, "asha"))
+        assertFalse(repo.changeMigrationStatus(3L, MigrationStatus.OUT, 1L, "asha"))
+        coVerify(exactly = 0) { householdDao.update(any()) }
+        coVerify(exactly = 0) { householdDao.insertMigrationLog(any()) }
+    }
+
+    @Test
+    fun `getAddMemberBlock uses the stored total and status`() = runTest {
+        coEvery { householdDao.getHousehold(77L) } returns migrantHousehold(MigrationStatus.IN)
+        coEvery { householdDao.getRegisteredMemberCount(77L) } returns 3
+        assertEquals(HouseholdMembers.AddMemberBlock.HOUSEHOLD_FULL, repo.getAddMemberBlock(77L))
+
+        coEvery { householdDao.getRegisteredMemberCount(77L) } returns 2
+        assertNull(repo.getAddMemberBlock(77L))
+
+        coEvery { householdDao.getHousehold(77L) } returns migrantHousehold(MigrationStatus.OUT)
+        assertEquals(HouseholdMembers.AddMemberBlock.MIGRANT_OUT, repo.getAddMemberBlock(77L))
+
+        assertNull(repo.getAddMemberBlock(0L))
     }
 }

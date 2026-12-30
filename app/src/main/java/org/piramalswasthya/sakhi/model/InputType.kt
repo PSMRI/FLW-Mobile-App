@@ -16,5 +16,6 @@ enum class InputType {
     MULTIFILE_UPLOAD,
     BUTTON,
     NUMBER_PICKER,
-    TEXT_VIEW_PAIR
+    TEXT_VIEW_PAIR,
+    SWITCH // FLW-1250: Yes/No toggle; entries = [No, Yes]
 }

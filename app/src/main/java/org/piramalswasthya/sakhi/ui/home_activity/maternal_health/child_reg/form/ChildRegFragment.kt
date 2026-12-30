@@ -21,6 +21,7 @@ import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import org.piramalswasthya.sakhi.ui.home_activity.all_household.showAddMemberBlockedDialog
 import org.piramalswasthya.sakhi.BuildConfig
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.adapters.FormInputAdapter
@@ -230,6 +231,12 @@ class ChildRegFragment : Fragment() {
             submitInfantRegForm()
         }
 
+        viewModel.addMemberBlock.observe(viewLifecycleOwner) { block ->
+            block ?: return@observe
+            viewModel.addMemberBlockShown()
+            showAddMemberBlockedDialog(requireContext(), block)
+        }
+
         viewModel.state.observe(viewLifecycleOwner) {
             when (it) {
                 ChildRegViewModel.State.SAVE_SUCCESS -> {
@@ -253,7 +260,16 @@ class ChildRegFragment : Fragment() {
                 navController.navigateUp()
                 return false
             }
-            else -> {
+            else -> viewLifecycleOwner.lifecycleScope.launch {
+                // FLW-1250: a full or Migrant Out household cannot take the child, so stop here
+                val block = viewModel.findAddMemberBlock()
+                if (navController.currentDestination?.id != R.id.childRegFragment) return@launch
+                if (block != null) {
+                    showAddMemberBlockedDialog(requireContext(), block) {
+                        if (isAdded) navController.navigateUp()
+                    }
+                    return@launch
+                }
                 viewModel.dpdpConsentRequested = true
                 navController.navigate(
                     R.id.action_childRegFragment_to_consentCaptureFragment,

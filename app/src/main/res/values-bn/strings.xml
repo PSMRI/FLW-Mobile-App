@@ -1594,6 +1594,27 @@
         <item>জেলা যক্ষ্মা কেন্দ্র (DTC)</item>
         <item>সরকারি মেডিকেল কলেজ</item>
     </string-array>
+
+    <!-- FLW-1250 Migrant Household -->
+    <string name="nhhr_total_family_members">পরিবারের মোট সদস্য সংখ্যা</string>
+    <string name="nhhr_is_migrant_household">এটি কি অভিবাসী পরিবার?</string>
+    <string name="nhhr_migration_status">অভিবাসনের অবস্থা</string>
+    <string name="migrant_in">অভিবাসী আগমন</string>
+    <string name="migrant_out">অভিবাসী প্রস্থান</string>
+    <string name="migrant_household">অভিবাসী পরিবার</string>
+    <string name="date_of_moving_out">চলে যাওয়ার তারিখ</string>
+    <string name="hh_members_registered">%1$d/%2$d জন সদস্য নিবন্ধিত</string>
+    <string name="migrant_out_on_date">অভিবাসী প্রস্থান · %1$s</string>
+    <string name="icon_title_migrant_households">অভিবাসী পরিবার</string>
+    <string name="migrant_out_saved">পরিবারটিকে অভিবাসী প্রস্থান হিসেবে চিহ্নিত করা হয়েছে। এর সদস্যরা সকল সুবিধাভোগীতে থাকবেন।</string>
+    <string name="migrant_in_saved">পরিবারটিকে অভিবাসী আগমন হিসেবে চিহ্নিত করা হয়েছে।</string>
+    <string name="cannot_add_member">সদস্য যোগ করা যাবে না</string>
+    <string name="hh_full_add_member_msg">এই পরিবারের সকল সদস্য নিবন্ধিত। আরেকজন সদস্য যোগ করতে পরিবারটি সম্পাদনা করে পরিবারের মোট সদস্য সংখ্যা বাড়ান।</string>
+    <string name="hh_migrant_out_add_member_msg">এই পরিবারটি চলে গেছে। সদস্য যোগ করতে এটিকে অভিবাসী আগমন হিসেবে চিহ্নিত করুন।</string>
+    <string name="migrant_tab_active">সক্রিয়</string>
+    <string name="migrant_tab_migrated_out">চলে গেছে</string>
+    <string name="no_migrant_households">কোনো সক্রিয় অভিবাসী পরিবার নেই</string>
+    <string name="no_migrated_out_households">চলে যাওয়া কোনো পরিবার নেই</string>
     <!-- DPDP consent -->
     <string name="dpdp_title">সুবিধাভোগীর সম্মতি</string>
     <string name="dpdp_child_title">শিশুর জন্য সম্মতি</string>

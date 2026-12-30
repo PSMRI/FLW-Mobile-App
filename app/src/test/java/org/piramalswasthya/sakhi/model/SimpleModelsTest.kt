@@ -15,7 +15,7 @@ class SimpleModelsTest {
     // =====================================================
 
     @Test fun `InputType has all expected values`() {
-        assertEquals(15, InputType.values().size)
+        assertEquals(16, InputType.values().size)
     }
 
     @Test fun `InputType EDIT_TEXT exists`() { assertNotNull(InputType.EDIT_TEXT) }
@@ -33,12 +33,14 @@ class SimpleModelsTest {
     @Test fun `InputType BUTTON exists`() { assertNotNull(InputType.BUTTON) }
     @Test fun `InputType NUMBER_PICKER exists`() { assertNotNull(InputType.NUMBER_PICKER) }
     @Test fun `InputType TEXT_VIEW_PAIR exists`() { assertNotNull(InputType.TEXT_VIEW_PAIR) }
+    @Test fun `InputType SWITCH exists`() { assertNotNull(InputType.SWITCH) }
 
     @Test fun `InputType existing ordinals are unchanged by TEXT_VIEW_PAIR`() {
         assertEquals(0, InputType.EDIT_TEXT.ordinal)
         assertEquals(4, InputType.TEXT_VIEW.ordinal)
         assertEquals(13, InputType.NUMBER_PICKER.ordinal)
         assertEquals(14, InputType.TEXT_VIEW_PAIR.ordinal)
+        assertEquals(15, InputType.SWITCH.ordinal)
     }
 
     @Test fun `InputType valueOf works`() {

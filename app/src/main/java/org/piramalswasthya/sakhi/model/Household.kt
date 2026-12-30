@@ -77,11 +77,39 @@ data class HouseholdCache(
     var updatedTimeStamp: Long? = null,
     var processed: String,
     var isDraft: Boolean,
-    var isDeactivate: Boolean =false
+    var isDeactivate: Boolean =false,
+    // FLW-1250: declared "Total no. of family members" (members living in the house).
+    @ColumnInfo(defaultValue = "0") var totalFamilyMembers: Int = 0,
+    // FLW-1250: "Is this a Migrant Household?"
+    @ColumnInfo(defaultValue = "0") var isMigrant: Boolean = false,
+    // FLW-1250: MigrationStatus.IN / MigrationStatus.OUT, null when not migrant.
+    var migrationStatus: String? = null,
+    // FLW-1250: Migrant In date (registration date) or date of moving out.
+    var migrationStatusDate: Long? = null,
 ) : FormDataModel {
 
+    val isMigrantOut: Boolean
+        get() = isMigrant && migrationStatus == MigrationStatus.OUT
 
-    fun asNetworkModel(user: User): HouseholdNetwork {
+    /**
+     * @param migrationLog status changes not yet sent to the server
+     * @param migrationHistory all local status changes of this household, oldest first. Gives
+     * the Migrant In date of a household that is now Migrant Out, and who changed the status.
+     * What is not known locally is sent as null, and the server keeps its saved value.
+     */
+    fun asNetworkModel(
+        user: User,
+        migrationLog: List<HouseholdMigrationLog> = emptyList(),
+        migrationHistory: List<HouseholdMigrationLog> = migrationLog,
+    ): HouseholdNetwork {
+        val status = migrationStatus.takeIf { isMigrant }
+        // Ignore the local history when it does not lead to the current status (changed elsewhere).
+        val history = migrationHistory.takeIf { status != null && it.lastOrNull()?.newStatus == status }.orEmpty()
+        val migrantInDate = when (status) {
+            MigrationStatus.IN -> migrationStatusDate
+            MigrationStatus.OUT -> history.lastOrNull { it.newStatus == MigrationStatus.IN }?.statusDate
+            else -> null
+        }
         return HouseholdNetwork(
             Countyid = locationRecord.country.id,
             Processed = processed,
@@ -135,7 +163,16 @@ data class HouseholdCache(
             mohallaName = family?.mohallaName,
             rationCardDetails = family?.rationCardDetails,
             districtname = locationRecord.district.name,
-            isDeactivate = isDeactivate
+            isDeactivate = isDeactivate,
+            totalHhMembers = totalFamilyMembers.takeIf { it > 0 },
+            isMigrantHousehold = isMigrant,
+            migrationStatus = MigrationStatus.toServer(status),
+            migrantInDate = getDateTimeStringFromLong(migrantInDate),
+            migrantOutDate = getDateTimeStringFromLong(
+                migrationStatusDate.takeIf { status == MigrationStatus.OUT }
+            ),
+            migrationStatusUpdatedBy = history.lastOrNull()?.changedBy,
+            migrationLog = migrationLog.map { it.asNetworkModel() }.takeIf { it.isNotEmpty() }
         )
 
     }
@@ -254,7 +291,18 @@ data class HouseholdNetwork(
     @Json(name = "blockid") val blockid: Int = 0,
 
     @Json(name = "villageid") val villageid: Int = 0,
-    @Json(name = "isDeactivate")var isDeactivate: Boolean =false
+    @Json(name = "isDeactivate")var isDeactivate: Boolean =false,
+    // FLW-1250 Migrant Household (names as in the FLW-API / Identity-API design, 24 Dec 2026)
+    @Json(name = "totalHhMembers") val totalHhMembers: Int? = null,
+    @Json(name = "isMigrantHousehold") val isMigrantHousehold: Boolean = false,
+    /** MIGRANT_IN / MIGRANT_OUT, null when not migrant. */
+    @Json(name = "migrationStatus") val migrationStatus: String? = null,
+    @Json(name = "migrantInDate") val migrantInDate: String? = null,
+    @Json(name = "migrantOutDate") val migrantOutDate: String? = null,
+    @Json(name = "migrationStatusUpdatedBy") val migrationStatusUpdatedBy: String? = null,
+    // Not in the server design yet: the server logs the change it sees and ignores this list.
+    // It carries every offline change, including ones that were reversed before the sync.
+    @Json(name = "migrationLog") val migrationLog: List<HouseholdMigrationLogNetwork>? = null,
 
     )
 
@@ -273,7 +321,11 @@ data class HouseholdBasicCache(
             numMembers = numMembers,
             isDeactivate = household.isDeactivate,
             createdTimeStamp = household.createdTimeStamp,
-            updatedTimeStamp = household.updatedTimeStamp
+            updatedTimeStamp = household.updatedTimeStamp,
+            totalFamilyMembers = household.totalFamilyMembers,
+            isMigrant = household.isMigrant,
+            migrationStatus = household.migrationStatus,
+            migrationStatusDate = household.migrationStatusDate
 
         )
     }
@@ -289,5 +341,17 @@ data class HouseHoldBasicDomain(
     var isDeactivate: Boolean =false,
     var createdTimeStamp: Long? = null,
     var updatedTimeStamp: Long? = null,
+    val totalFamilyMembers: Int = 0,
+    val isMigrant: Boolean = false,
+    val migrationStatus: String? = null,
+    val migrationStatusDate: Long? = null,
+) {
+    val isMigrantIn: Boolean get() = isMigrant && migrationStatus != MigrationStatus.OUT
+    val isMigrantOut: Boolean get() = isMigrant && migrationStatus == MigrationStatus.OUT
 
-    )
+    /** Why a new member cannot be added right now, or null when it can. */
+    val addMemberBlock: HouseholdMembers.AddMemberBlock?
+        get() = HouseholdMembers.addMemberBlock(
+            hhId, numMembers, totalFamilyMembers, isMigrant, migrationStatus
+        )
+}

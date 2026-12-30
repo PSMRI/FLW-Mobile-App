@@ -71,6 +71,13 @@ class RecordsRepo @Inject constructor(
         }
     val hhListCount = householdDao.getAllHouseholdsCount(selectedVillage)
 
+    // FLW-1250: Migrant Households tile and list (Active = Migrant In, Migrated Out)
+    val migrantInHhList = householdDao.getMigrantInHouseholdsWithNumMembers(selectedVillage)
+        .map { list -> list.map { it.asBasicDomainModel() } }
+    val migrantOutHhList = householdDao.getMigrantOutHouseholdsWithNumMembers(selectedVillage)
+        .map { list -> list.map { it.asBasicDomainModel() } }
+    val migrantInHhCount = householdDao.getMigrantInHouseholdsCount(selectedVillage)
+
     val hhListforAsha = householdDao.getAllHouseholdForAshaFamilyMembers(selectedVillage)
         .map { list ->
             list.sortedByDescending {
@@ -78,8 +85,9 @@ class RecordsRepo @Inject constructor(
             }.map { it.asBasicDomainModel() }
         }
 
+    // FLW-1250: only consumed by the NCD list and General Check-up list, which are due lists.
     val allBenList =
-        benDao.getAllBen(selectedVillage).toLifoDomain()
+        benDao.getAllBenForDueList(selectedVillage).toLifoDomain()
 
     val nonHouseholdBenListCount = benDao.getNonHouseholdBenCount(selectedVillage)
 

@@ -10,8 +10,8 @@ class MigrationsTest {
     private fun pairs() = ALL_MIGRATIONS.map { it.startVersion to it.endVersion }
 
     @Test
-    fun `registry lists all 68 migrations`() {
-        assertEquals(68, ALL_MIGRATIONS.size)
+    fun `registry lists all 69 migrations`() {
+        assertEquals(69, ALL_MIGRATIONS.size)
     }
 
     @Test
@@ -27,9 +27,9 @@ class MigrationsTest {
     }
 
     @Test
-    fun `oldest supported version is 13 and newest is 81`() {
+    fun `oldest supported version is 13 and newest is 82`() {
         assertEquals(13, ALL_MIGRATIONS.minOf { it.startVersion })
-        assertEquals(81, ALL_MIGRATIONS.maxOf { it.endVersion })
+        assertEquals(82, ALL_MIGRATIONS.maxOf { it.endVersion })
     }
 
     @Test
@@ -39,28 +39,28 @@ class MigrationsTest {
     }
 
     @Test
-    fun `every version from 13 to 80 has a path up to 81`() {
+    fun `every version from 13 to 81 has a path up to 82`() {
         val byStart = ALL_MIGRATIONS.groupBy { it.startVersion }
-        for (start in 13..80) {
+        for (start in 13..81) {
             var version = start
-            while (version < 81) {
+            while (version < 82) {
                 val next = byStart[version]?.maxOf { it.endVersion }
                 assertNotNull("no migration from $version", next)
                 version = next!!
             }
-            assertEquals(81, version)
+            assertEquals(82, version)
         }
     }
 
     @Test
-    fun `current production version 64 upgrades through 65 to 81 one step at a time`() {
+    fun `current production version 64 upgrades through 65 to 82 one step at a time`() {
         val path = mutableListOf(64)
         var version = 64
-        while (version < 81) {
+        while (version < 82) {
             version = ALL_MIGRATIONS.single { it.startVersion == version }.endVersion
             path.add(version)
         }
-        assertEquals(listOf(64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81), path)
+        assertEquals(listOf(64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82), path)
     }
 
     @Test
@@ -79,5 +79,6 @@ class MigrationsTest {
         assertTrue(ALL_MIGRATIONS.contains(Migration78To79))
         assertTrue(ALL_MIGRATIONS.contains(Migration79To80))
         assertTrue(ALL_MIGRATIONS.contains(Migration80To81))
+        assertTrue(ALL_MIGRATIONS.contains(Migration81To82))
     }
 }

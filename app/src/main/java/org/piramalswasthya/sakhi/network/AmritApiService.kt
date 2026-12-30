@@ -155,6 +155,10 @@ interface AmritApiService {
     @POST("flw-api/beneficiary/getBeneficiaryData")
     suspend fun getBeneficiaries(@Body userDetail: GetDataPaginatedRequest): Response<ResponseBody>
 
+    // FLW-1250: households of the ASHA, including those without any member
+    @POST("flw-api/beneficiary/getHouseholdData")
+    suspend fun getHouseholds(@Body userDetail: GetDataPaginatedRequest): Response<ResponseBody>
+
     @POST("flw-api/generalOpd/getBeneficiaries")
     suspend fun getgeneralOPDBeneficiaries(@Body userDetail: GetDataPaginatedRequestForGeneralOPD): Response<ResponseBody>
 

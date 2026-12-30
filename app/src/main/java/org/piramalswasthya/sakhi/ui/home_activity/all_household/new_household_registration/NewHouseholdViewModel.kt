@@ -17,6 +17,7 @@ import org.piramalswasthya.sakhi.database.shared_preferences.PreferenceDao
 import org.piramalswasthya.sakhi.helpers.HofAbhaPrefillCache
 import org.piramalswasthya.sakhi.model.FamilyMember
 import org.piramalswasthya.sakhi.model.HouseholdCache
+import org.piramalswasthya.sakhi.model.MigrationStatusResolver
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.network.NetworkResult
 import org.piramalswasthya.sakhi.repositories.BenRepo
@@ -85,7 +86,10 @@ class NewHouseholdViewModel @Inject constructor(
                     locationRecord = locationRecord
                 )
                 dataset.setVillages(user.villages)
-                dataset.setupPage(household)
+                val registeredMembers =
+                    if (household.householdId == 0L) 0
+                    else householdRepo.getRegisteredMemberCount(household.householdId)
+                dataset.setupPage(household, registeredMembers)
             }
         }
 
@@ -96,6 +100,10 @@ class NewHouseholdViewModel @Inject constructor(
             withContext(Dispatchers.IO) {
                 try {
                     _state.postValue(State.SAVING)
+                    // FLW-1250: migrant state before this save, for the status-change log
+                    val isNewRegistration = household.householdId == 0L
+                    val wasMigrant = household.isMigrant
+                    val oldMigrationStatus = household.migrationStatus
                     dataset.mapValues(household, 1)
                     dataset.mapValues(household, 2)
                     dataset.mapValues(household, 3)
@@ -121,7 +129,29 @@ class NewHouseholdViewModel @Inject constructor(
                         updatedTimeStamp = System.currentTimeMillis()
                         updatedBy = user.userName
                     }
+                    val migration = MigrationStatusResolver.resolve(
+                        isNewRegistration = isNewRegistration,
+                        wasMigrant = wasMigrant,
+                        oldStatus = oldMigrationStatus,
+                        oldDate = household.migrationStatusDate,
+                        isMigrant = household.isMigrant,
+                        requestedStatus = dataset.requestedMigrationStatus(),
+                        movingOutDate = dataset.movingOutDate(),
+                        registrationDate = household.createdTimeStamp ?: System.currentTimeMillis(),
+                        now = System.currentTimeMillis(),
+                    )
+                    household.migrationStatus = migration.status
+                    household.migrationStatusDate = migration.date
                     householdRepo.persistRecord(household)
+                    if (migration.differsFrom(wasMigrant, oldMigrationStatus)) {
+                        householdRepo.logMigrationChange(
+                            hhId = household.householdId,
+                            oldStatus = oldMigrationStatus.takeIf { wasMigrant },
+                            newStatus = migration.status,
+                            statusDate = migration.date ?: System.currentTimeMillis(),
+                            userName = user.userName
+                        )
+                    }
                     if (linkBenId != 0L) {
                         benRepo.linkBeneficiaryToHousehold(linkBenId, household.householdId, "Self", 19)
                     }

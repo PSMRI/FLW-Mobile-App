@@ -56,6 +56,8 @@ class PullFromAmritWorkerTest : BaseRepositoryTest() {
         val result = worker().doWork()
 
         assertTrue(result is ListenableWorker.Result.Success)
+        // FLW-1250: households without members are pulled even when there are no beneficiaries
+        coVerify(exactly = 1) { benRepo.pullHouseholdsFromServer() }
     }
 
     @Test
@@ -89,6 +91,7 @@ class PullFromAmritWorkerTest : BaseRepositoryTest() {
         val result = worker().doWork()
 
         assertTrue(result is ListenableWorker.Result.Success)
+        coVerify(exactly = 1) { benRepo.pullHouseholdsFromServer() }
     }
 
     @Test
