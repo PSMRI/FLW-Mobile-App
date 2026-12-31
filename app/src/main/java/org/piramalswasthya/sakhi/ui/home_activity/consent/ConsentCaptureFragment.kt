@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -341,9 +342,12 @@ class ConsentCaptureFragment : Fragment() {
             container.addView(MaterialCheckBox(requireContext()).apply {
                 this.tag = purpose.purposeCode
                 text = label
+                setBackgroundResource(R.drawable.consent_capture_choice)
+                minimumHeight = dp(56)
+                setPaddingRelative(dp(12), dp(10), dp(12), dp(10))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (6 * resources.displayMetrics.density).toInt() }
+                ).apply { topMargin = dp(8) }
                 setOnCheckedChangeListener { _, checked ->
                     if (!bindingViews) viewModel.setPurposeGranted(purpose.purposeCode, checked)
                 }
@@ -378,6 +382,12 @@ class ConsentCaptureFragment : Fragment() {
             group.addView(RadioButton(requireContext()).apply {
                 id = View.generateViewId()
                 tag = mode
+                setBackgroundResource(R.drawable.consent_capture_choice)
+                minimumHeight = dp(52)
+                setPaddingRelative(dp(12), dp(8), dp(12), dp(8))
+                layoutParams = RadioGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
                 text = getString(
                     when (mode) {
                         ConsentMode.SELF_READ -> R.string.dpdp_mode_self_read
@@ -396,6 +406,8 @@ class ConsentCaptureFragment : Fragment() {
             viewModel.selectMode(mode)
         }
     }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun renderModeDetails() {
         val b = binding
@@ -519,9 +531,11 @@ class ConsentCaptureFragment : Fragment() {
         b.btnPlayNotice.isEnabled = supported
         b.btnPlayDeclaration.isEnabled = supported
         b.tvTtsUnavailable.isVisible = !supported
-        b.btnPlayNotice.setText(
-            if (speaker?.isSpeaking == true) R.string.dpdp_stop_reading else R.string.dpdp_play_notice
-        )
+        val speaking = speaker?.isSpeaking == true
+        val label = getString(if (speaking) R.string.dpdp_stop_reading else R.string.dpdp_play_notice)
+        b.btnPlayNotice.setIconResource(if (speaking) R.drawable.consent_audio_stop else R.drawable.consent_audio_play)
+        b.btnPlayNotice.contentDescription = label
+        b.tvNoticeAudioLabel.text = label
     }
 
     private fun renderBottomBar(missing: Int?) {

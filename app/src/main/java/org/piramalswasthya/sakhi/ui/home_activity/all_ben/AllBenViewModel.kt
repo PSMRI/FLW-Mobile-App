@@ -61,7 +61,9 @@ class AllBenViewModel @Inject constructor(
             recordsRepo.searchBenPagedSource(text, kind, sourceFromArgs)
         }.flow.map { pagingData ->
             pagingData.map { cached ->
-                cached.asBasicDomainModel().copy(hasDpdpConsent = cached.benId in consentedIds)
+                cached.asBasicDomainModel().apply {
+                    hasDpdpConsent = benId in consentedIds
+                }
             }
         }
     }
