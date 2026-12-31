@@ -1,9 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-<domain-config>
-<domain includeSubdomains="true">piramalswasthya.org</domain>
-<trust-anchors>
-<certificates src="@raw/wildcard"/>
-</trust-anchors>
-</domain-config>
+    <!--
+        FLW-1312: two checks for our servers, and both must pass.
+        1. The certificate is valid and from a CA that Android trusts.
+        2. The server uses one of the keys below (SHA-256 fingerprint of the public key).
+        Certificates can be renewed without an app update if the server keeps one of these keys.
+        No expiration on the pin-set: Android stops checking the keys after that date.
+    -->
+    <domain-config>
+        <domain includeSubdomains="true">piramalswasthya.org</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+        <pin-set>
+            <!-- Current server key -->
+            <pin digest="SHA-256">JGqJd7U274LfGeeFeTusrC/wPBdAmCbEWr2cETRW4uc=</pin>
+            <!-- TODO FLW-1312: DUMMY, replace with the spare key 1 fingerprint from IT -->
+            <pin digest="SHA-256">AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</pin>
+            <!-- TODO FLW-1312: DUMMY, replace with the spare key 2 fingerprint from IT -->
+            <pin digest="SHA-256">BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=</pin>
+        </pin-set>
+    </domain-config>
+
+    <!-- Old rule: trusted only the bundled certificate for our domain.
+    <domain-config>
+        <domain includeSubdomains="true">piramalswasthya.org</domain>
+        <trust-anchors>
+            <certificates src="@raw/wildcard"/>
+        </trust-anchors>
+    </domain-config>
+    -->
 </network-security-config>
