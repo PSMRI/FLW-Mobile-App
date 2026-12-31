@@ -45,7 +45,6 @@ import org.piramalswasthya.sakhi.model.LocationRecord
 import org.piramalswasthya.sakhi.model.dynamicEntity.anc.ANCFormResponseJsonEntity
 import org.piramalswasthya.sakhi.utils.HelperUtil
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -688,10 +687,10 @@ class RecordsRepoTest : BaseRepositoryTest() {
         assertEquals(1, result)
     }
 
-    // ---------------- getHomeVisitUiState same-calendar-month branch ----------------
+    // ---------------- getHomeVisitUiState visit interval ----------------
 
     @Test
-    fun `getHomeVisitUiState blocks add when a visit already exists this calendar month`() = runTest {
+    fun `getHomeVisitUiState blocks add when a visit already exists today`() = runTest {
         val visit = homeVisitMock(visitDate = dateString(System.currentTimeMillis()))
         coEvery { ancHomeVisitDao.getSyncedVisitsByRchId(11L) } returns listOf(visit)
 
@@ -702,16 +701,15 @@ class RecordsRepoTest : BaseRepositoryTest() {
     }
 
     @Test
-    fun `getHomeVisitUiState blocks add for any day within the current calendar month`() = runTest {
-        val firstOfThisMonth = Calendar.getInstance().apply {
-            set(Calendar.DAY_OF_MONTH, 1)
-        }.timeInMillis
-        val visit = homeVisitMock(visitDate = dateString(firstOfThisMonth))
+    fun `getHomeVisitUiState allows add when the last visit was over thirty days ago`() = runTest {
+        val visit = homeVisitMock(
+            visitDate = dateString(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(31))
+        )
         coEvery { ancHomeVisitDao.getSyncedVisitsByRchId(13L) } returns listOf(visit)
 
         val state = repo.getHomeVisitUiState(13L)
 
-        assertFalse(state.canAddHomeVisit)
+        assertTrue(state.canAddHomeVisit)
     }
 
 }

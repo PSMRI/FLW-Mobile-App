@@ -5,6 +5,11 @@ import android.media.MediaScannerConnection
 import android.os.Environment
 import android.widget.Toast
 import androidx.lifecycle.SavedStateHandle
+import androidx.paging.AsyncPagingDataDiffer
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListUpdateCallback
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
@@ -14,6 +19,8 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -24,6 +31,7 @@ import org.junit.Test
 import org.piramalswasthya.sakhi.base.BaseViewModelTest
 import org.piramalswasthya.sakhi.database.room.SyncState
 import org.piramalswasthya.sakhi.model.BenBasicDomain
+import org.piramalswasthya.sakhi.model.BenBasicCache
 import org.piramalswasthya.sakhi.model.BenRegCache
 import org.piramalswasthya.sakhi.repositories.ABHAGenratedRepo
 import org.piramalswasthya.sakhi.repositories.BenRepo
@@ -65,6 +73,42 @@ class AllBenViewModelTest : BaseViewModelTest() {
     @Test
     fun `benList is not null`() {
         assertNotNull(viewModel.benList)
+    }
+
+    @Test
+    fun `benList marks consent on the matching paged beneficiaries`() = runTest(testDispatcher) {
+        every { android.util.Log.isLoggable(any(), any()) } returns false
+        val cachedWithConsent = mockk<BenBasicCache>()
+        val cachedWithoutConsent = mockk<BenBasicCache>()
+        every { cachedWithConsent.asBasicDomainModel() } returns sampleBen(101L)
+        every { cachedWithoutConsent.asBasicDomainModel() } returns sampleBen(102L)
+        every { consentRepo.observeBeneficiaryIdsWithConsent() } returns flowOf(listOf(101L))
+        every { recordsRepo.searchBenPagedSource(any(), any(), any()) } returns object : PagingSource<Int, BenBasicCache>() {
+            override fun getRefreshKey(state: PagingState<Int, BenBasicCache>): Int? = null
+            override suspend fun load(params: LoadParams<Int>): LoadResult<Int, BenBasicCache> =
+                LoadResult.Page(listOf(cachedWithConsent, cachedWithoutConsent), null, null)
+        }
+        val vm = AllBenViewModel(savedStateHandle, recordsRepo, abhaGenratedRepo, benRepo, consentRepo)
+        val differ = AsyncPagingDataDiffer(
+            diffCallback = object : DiffUtil.ItemCallback<BenBasicDomain>() {
+                override fun areItemsTheSame(oldItem: BenBasicDomain, newItem: BenBasicDomain) = oldItem.benId == newItem.benId
+                override fun areContentsTheSame(oldItem: BenBasicDomain, newItem: BenBasicDomain) = oldItem == newItem
+            },
+            updateCallback = object : ListUpdateCallback {
+                override fun onInserted(position: Int, count: Int) = Unit
+                override fun onRemoved(position: Int, count: Int) = Unit
+                override fun onMoved(fromPosition: Int, toPosition: Int) = Unit
+                override fun onChanged(position: Int, count: Int, payload: Any?) = Unit
+            },
+            mainDispatcher = testDispatcher,
+            workerDispatcher = testDispatcher,
+        )
+        val collection = launch { vm.benList.collectLatest { differ.submitData(it) } }
+        advanceUntilIdle()
+        val items = differ.snapshot().items.associateBy { it.benId }
+        assertEquals(true, items.getValue(101L).hasDpdpConsent)
+        assertEquals(false, items.getValue(102L).hasDpdpConsent)
+        collection.cancel()
     }
 
     @Test
