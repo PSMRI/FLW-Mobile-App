@@ -90,27 +90,6 @@ jobs:
         run: |
           echo "${{ secrets.GOOGLE_SERVICES_JSON_GENERIC }}" | base64 --decode > app/google-services.json
 
-      # The app trusts only the certificate in res/raw/wildcard.crt. Set SSL_CERT_FILE (base64)
-      # in an environment when its server uses a different certificate from the one in Git.
-      # Certificates only: never put the server's private key here.
-      - name: Add SSL certificate
-        env:
-          SSL_CERT_FILE: ${{ secrets.SSL_CERT_FILE }}
-        run: |
-          CRT=app/src/main/res/raw/wildcard.crt
-          if [ -n "$SSL_CERT_FILE" ]; then
-            echo "$SSL_CERT_FILE" | base64 --decode > "$CRT"
-            echo "Using the certificate from the SSL_CERT_FILE secret"
-          else
-            echo "::notice::SSL_CERT_FILE is not set for this environment, using the certificate in Git"
-          fi
-          if grep -q "PRIVATE KEY" "$CRT"; then
-            echo "::error::The certificate file contains a private key"
-            exit 1
-          fi
-          openssl x509 -in "$CRT" -noout -subject -issuer -enddate
-          openssl x509 -in "$CRT" -noout -checkend 0 || echo "::warning::This certificate has expired"
-
       - name: Decode debug keystore
         if: inputs.build_type == 'debug'
         run: |
