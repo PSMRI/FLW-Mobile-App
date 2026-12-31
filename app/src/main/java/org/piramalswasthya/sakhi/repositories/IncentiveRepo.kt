@@ -121,6 +121,9 @@ class IncentiveRepo @Inject constructor(
     suspend fun pullAndSaveAllIncentiveRecords(user: User): Boolean {
         return withContext(Dispatchers.IO) {
             try {
+                // FLW-1297: a session-expired sign-out keeps the database (it may hold unsynced
+                // forms), so the previous ASHA's incentives would add to this ASHA's amounts.
+                incentiveDao.deleteRecordsOfOtherAshas(user.userId)
                 val localRecordCount = incentiveDao.getRecordCount()
                 val fromTimestamp = if (localRecordCount == 0) {
                     Konstants.defaultTimeStamp

@@ -32,6 +32,7 @@ import org.piramalswasthya.sakhi.model.UploadResponse
 import org.piramalswasthya.sakhi.model.User
 import org.piramalswasthya.sakhi.network.AmritApiService
 import org.piramalswasthya.sakhi.repositories.IncentiveRepo
+import org.piramalswasthya.sakhi.repositories.MeetingParticipantsRepo
 import org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerification.viewModel.ActionState
 import retrofit2.Response
 
@@ -41,6 +42,7 @@ class IncentivesViewModelTest : BaseViewModelTest() {
     @MockK private lateinit var pref: PreferenceDao
     @MockK private lateinit var incentiveRepo: IncentiveRepo
     @MockK private lateinit var apiService: AmritApiService
+    @MockK private lateinit var meetingParticipantsRepo: MeetingParticipantsRepo
 
     private lateinit var viewModel: IncentivesViewModel
 
@@ -54,7 +56,7 @@ class IncentivesViewModelTest : BaseViewModelTest() {
         every { incentiveRepo.list } returns flowOf(emptyList())
         coEvery { incentiveRepo.pullAndSaveAllIncentiveActivities(any()) } returns true
         coEvery { incentiveRepo.pullAndSaveAllIncentiveRecords(any()) } returns true
-        viewModel = IncentivesViewModel(pref, incentiveRepo, apiService)
+        viewModel = IncentivesViewModel(pref, incentiveRepo, apiService, meetingParticipantsRepo)
     }
 
     // =====================================================
@@ -314,6 +316,34 @@ class IncentivesViewModelTest : BaseViewModelTest() {
     // =====================================================
 
     @Test
+    fun `getRecordsForActivity adds the participants of a meeting claim`() = runTest {
+        val meeting = activityCache(id = 1L, name = "FP_SAAS_BAHU")
+        every { incentiveRepo.list } returns flowOf(
+            listOf(IncentiveCache(recordCache(benId = 0L), meeting, null))
+        )
+        coEvery { meetingParticipantsRepo.getParticipantsByDay("FP_SAAS_BAHU") } returns
+                mapOf(MeetingParticipantsRepo.dayOf(0L) to 20)
+        val vm = buildVm()
+        vm.setRange(100L, 200L)
+        advanceUntilIdle()
+
+        assertEquals(20, vm.getRecordsForActivity(1L).first().single().participants)
+    }
+
+    @Test
+    fun `getRecordsForActivity does not look up meetings for a beneficiary claim`() = runTest {
+        every { incentiveRepo.list } returns flowOf(
+            listOf(IncentiveCache(recordCache(benId = 5L), activityCache(), null))
+        )
+        val vm = buildVm()
+        vm.setRange(100L, 200L)
+        advanceUntilIdle()
+
+        assertEquals(null, vm.getRecordsForActivity(1L).first().single().participants)
+        coVerify(exactly = 0) { meetingParticipantsRepo.getParticipantsByDay(any()) }
+    }
+
+    @Test
     fun `getRecordsForActivity with zero id returns flow`() {
         val result = viewModel.getRecordsForActivity(0L)
         assertNotNull(result)
@@ -352,8 +382,8 @@ class IncentivesViewModelTest : BaseViewModelTest() {
 
     @Test
     fun `multiple instances are independent`() {
-        val vm1 = IncentivesViewModel(pref, incentiveRepo, apiService)
-        val vm2 = IncentivesViewModel(pref, incentiveRepo, apiService)
+        val vm1 = IncentivesViewModel(pref, incentiveRepo, apiService, meetingParticipantsRepo)
+        val vm2 = IncentivesViewModel(pref, incentiveRepo, apiService, meetingParticipantsRepo)
         assertNotNull(vm1)
         assertNotNull(vm2)
     }
@@ -434,7 +464,7 @@ class IncentivesViewModelTest : BaseViewModelTest() {
         supervisorRole = ""
     )
 
-    private fun buildVm() = IncentivesViewModel(pref, incentiveRepo, apiService)
+    private fun buildVm() = IncentivesViewModel(pref, incentiveRepo, apiService, meetingParticipantsRepo)
 
     private val jsonMediaType = "application/json".toMediaTypeOrNull()
     private fun jsonBody(json: String) = json.toResponseBody(jsonMediaType)

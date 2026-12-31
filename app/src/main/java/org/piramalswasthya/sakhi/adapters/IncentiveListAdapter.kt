@@ -7,11 +7,12 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import org.piramalswasthya.sakhi.BuildConfig
-import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.databinding.RvItemIncentiveBinding
 import org.piramalswasthya.sakhi.model.ClaimDocument
 import org.piramalswasthya.sakhi.model.IncentiveDomain
+import org.piramalswasthya.sakhi.repositories.MeetingParticipantsRepo
 import org.piramalswasthya.sakhi.ui.claim_documents.bindClaimDocuments
+import org.piramalswasthya.sakhi.ui.claim_documents.claimDateText
 import org.piramalswasthya.sakhi.ui.claim_documents.claimDocumentStatus
 import org.piramalswasthya.sakhi.ui.claim_documents.formatClaimDate
 
@@ -74,8 +75,12 @@ class IncentiveListAdapter(
             binding.hideBeneficiary = item.record.benId == 0L
             val date = formatClaimDate(item.record.startDate)
             binding.tvClaimDate.isVisible = date.isNotEmpty()
-            binding.tvClaimDate.text =
-                binding.root.context.getString(R.string.claim_document_date, date)
+            binding.tvClaimDate.text = claimDateText(
+                binding.root.context,
+                date,
+                MeetingParticipantsRepo.isMeeting(item.activity.name),
+                item.participants
+            )
             bindClaimDocuments(
                 binding.tvDocumentStatus,
                 binding.btnViewDocuments,

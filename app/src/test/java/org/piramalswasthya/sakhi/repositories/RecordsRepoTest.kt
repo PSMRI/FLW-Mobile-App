@@ -702,11 +702,12 @@ class RecordsRepoTest : BaseRepositoryTest() {
     }
 
     @Test
-    fun `getHomeVisitUiState blocks add for any day within the current calendar month`() = runTest {
-        val firstOfThisMonth = Calendar.getInstance().apply {
-            set(Calendar.DAY_OF_MONTH, 1)
+    fun `getHomeVisitUiState blocks add when the last visit was less than 30 days ago`() = runTest {
+        // Not the 1st of this month: on the 31st that is 30 days ago, when adding is allowed again.
+        val tenDaysAgo = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_MONTH, -10)
         }.timeInMillis
-        val visit = homeVisitMock(visitDate = dateString(firstOfThisMonth))
+        val visit = homeVisitMock(visitDate = dateString(tenDaysAgo))
         coEvery { ancHomeVisitDao.getSyncedVisitsByRchId(13L) } returns listOf(visit)
 
         val state = repo.getHomeVisitUiState(13L)

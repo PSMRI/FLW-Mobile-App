@@ -13,6 +13,7 @@ import org.piramalswasthya.sakhi.databinding.ItemBeneficiaryBinding
 import org.piramalswasthya.sakhi.databinding.LayoutMtInnerBinding
 import org.piramalswasthya.sakhi.ui.asha_supervisor.supervisor.incentiveVerification.viewModel.BeneficiaryRecordUI
 import org.piramalswasthya.sakhi.ui.claim_documents.bindClaimDocuments
+import org.piramalswasthya.sakhi.ui.claim_documents.claimDateText
 import org.piramalswasthya.sakhi.ui.claim_documents.claimDocumentStatus
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -108,8 +109,12 @@ class BeneficiaryAdapter(
 
             val date = formatClaimDate(item.startDate)
             binding.tvClaimDate.visibility = visibleIf(date.isNotBlank())
-            binding.tvClaimDate.text =
-                binding.root.context.getString(R.string.claim_document_date, date)
+            binding.tvClaimDate.text = claimDateText(
+                binding.root.context,
+                date,
+                isMeeting = !hasBeneficiary && item.participants != null,
+                participants = item.participants
+            )
             bindClaimDocuments(
                 binding.tvDocumentStatus,
                 binding.btnViewDocuments,

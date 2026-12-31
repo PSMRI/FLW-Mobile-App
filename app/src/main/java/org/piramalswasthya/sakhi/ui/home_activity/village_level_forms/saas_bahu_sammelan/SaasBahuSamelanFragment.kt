@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -23,7 +24,10 @@ import org.piramalswasthya.sakhi.ui.checkFileSize
 import org.piramalswasthya.sakhi.utils.HelperUtil.getMimeFromUri
 import org.piramalswasthya.sakhi.utils.HelperUtil.showFileLoadedMessage
 import org.piramalswasthya.sakhi.utils.HelperUtil.showImageLoadedMessage
+import org.piramalswasthya.sakhi.utils.UploadSourceDialog
+import org.piramalswasthya.sakhi.utils.createCameraPhotoUri
 import org.piramalswasthya.sakhi.work.WorkerUtils
+import timber.log.Timber
 
 
 @AndroidEntryPoint
@@ -41,11 +45,49 @@ class SaasBahuSamelanFragment : Fragment() {
     private val selectedFiles = mutableListOf<Uri>()
 
 
-    private fun showFileChooser() {
+    private var cameraPhotoUri: Uri? = null
+
+    private val cameraLauncher =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+            val uri = cameraPhotoUri
+            // No size check: the photo is compressed when it is uploaded.
+            if (success && uri != null) {
+                viewModel.setUploadUriFor(lastFileFormId, uri)
+                showImageLoadedMessage(requireContext())
+                (binding.form.rvInputForm.adapter as? FormInputAdapter)?.notifyDataSetChanged()
+            }
+        }
+
+    private fun setupUploadSourceListener() {
+        childFragmentManager.setFragmentResultListener(
+            UploadSourceDialog.REQUEST_KEY, viewLifecycleOwner
+        ) { _, bundle ->
+            when (bundle.getString(UploadSourceDialog.RESULT_SOURCE)) {
+                UploadSourceDialog.SOURCE_CAMERA -> openCamera()
+                UploadSourceDialog.SOURCE_GALLERY -> showFileChooser("image/jpeg", "image/png")
+                UploadSourceDialog.SOURCE_DOCUMENT -> showFileChooser("application/pdf")
+            }
+        }
+    }
+
+    private fun openCamera() {
+        try {
+            val uri = createCameraPhotoUri(requireContext())
+            cameraPhotoUri = uri
+            cameraLauncher.launch(uri)
+        } catch (e: Exception) {
+            Timber.e(e, "Could not open the camera")
+            Toast.makeText(
+                requireContext(), "Unable to open camera", Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun showFileChooser(vararg mimeTypes: String) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png", "application/pdf"))
+            putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
         startActivityForResult(intent, 1010)
@@ -97,6 +139,7 @@ class SaasBahuSamelanFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        setupUploadSourceListener()
 
 
         viewModel.recordExists.observe(viewLifecycleOwner) { notIt ->
@@ -108,7 +151,9 @@ class SaasBahuSamelanFragment : Fragment() {
                     },
                     selectImageClickListener = FormInputAdapter.SelectUploadImageClickListener { formId ->
                         lastFileFormId = formId
-                        showFileChooser()
+                        // showFileChooser()
+                        UploadSourceDialog.newInstance()
+                            .show(childFragmentManager, "UploadSourceDialog")
                     },
                     isEnabled = !recordExists,
                     viewDocumentListner = FormInputAdapter.ViewDocumentOnClick { formId ->
