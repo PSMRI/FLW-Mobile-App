@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import io.mockk.coEvery
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
@@ -99,6 +100,20 @@ class IncentiveRepoTest : BaseRepositoryTest() {
         coEvery { amritApiService.getAllIncentiveActivities(requestBody = any()) } returns jsonResponse(json)
 
         assertTrue(repo.pullAndSaveAllIncentiveActivities(mockk(relaxed = true)))
+    }
+
+    @Test
+    fun `pullAndSaveAllIncentiveRecords removes other ASHAs records before counting`() = runTest {
+        coEvery { incentiveDao.getRecordCount() } returns 0
+        coEvery { amritApiService.getAllIncentiveRecords(requestBody = any()) } returns
+            jsonResponse("""{"statusCode":5000,"errorMessage":"No record found"}""")
+
+        repo.pullAndSaveAllIncentiveRecords(mockk<User>(relaxed = true) { every { userId } returns 42 })
+
+        coVerifyOrder {
+            incentiveDao.deleteRecordsOfOtherAshas(42)
+            incentiveDao.getRecordCount()
+        }
     }
 
     @Test

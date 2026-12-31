@@ -37,6 +37,10 @@ interface IncentiveDao {
     @Query("select * from INCENTIVE_ACTIVITY where id = :id")
     fun getActivityById(id: Long): IncentiveActivityCache?
 
+    /** FLW-1297: the pull only ever saves the logged-in ASHA's records, so others are left over. */
+    @Query("delete from INCENTIVE_RECORD where ashaId != :ashaId")
+    suspend fun deleteRecordsOfOtherAshas(ashaId: Int)
+
     @Query("select count(*) from INCENTIVE_RECORD")
     suspend fun getRecordCount(): Int
 

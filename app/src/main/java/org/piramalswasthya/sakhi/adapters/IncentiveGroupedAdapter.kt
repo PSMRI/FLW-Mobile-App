@@ -9,6 +9,8 @@ import org.piramalswasthya.sakhi.BuildConfig
 import org.piramalswasthya.sakhi.R
 import org.piramalswasthya.sakhi.databinding.RvItemIncentiveGroupedBinding
 import org.piramalswasthya.sakhi.model.IncentiveGrouped
+import org.piramalswasthya.sakhi.repositories.MeetingParticipantsRepo
+import org.piramalswasthya.sakhi.utils.isUtpreronaBuild
 
 class IncentiveGroupedAdapter(
     private val onItemClick: (Long, String) -> Unit
@@ -35,6 +37,8 @@ class IncentiveGroupedAdapter(
             binding.serialNo = serialNo
             binding.clickListener = clickListener
             binding.isMitanin = isMitanin
+            binding.isMeeting =
+                isUtpreronaBuild() && MeetingParticipantsRepo.isMeeting(item.activityName)
 
             if (isMitanin) {
 //                binding.guideline75.setGuidelinePercent(0.9f)
