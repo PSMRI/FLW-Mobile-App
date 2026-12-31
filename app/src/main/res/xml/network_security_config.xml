@@ -15,10 +15,10 @@
         <pin-set>
             <!-- Current server key -->
             <pin digest="SHA-256">JGqJd7U274LfGeeFeTusrC/wPBdAmCbEWr2cETRW4uc=</pin>
-            <!-- TODO FLW-1312: DUMMY, replace with the spare key 1 fingerprint from IT -->
+            <!-- TODO FLW-1312: replace these dummy values with the two spare key fingerprints from IT, then uncomment.
             <pin digest="SHA-256">AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</pin>
-            <!-- TODO FLW-1312: DUMMY, replace with the spare key 2 fingerprint from IT -->
             <pin digest="SHA-256">BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=</pin>
+            -->
         </pin-set>
     </domain-config>
 
